@@ -24,6 +24,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Prepare PWA icons
+        run: |
+          mkdir -p public
+          cp icon-192.png icon-512.png apple-touch-icon.png public/
       - name: Install dependencies
         run: npm install
       - name: Build React app

@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "https://mmhdi0991-ai.github.io/Mysocialll/",
   "name": "My Social",
   "short_name": "My Social",
   "description": "Connect, share moments and stay in touch with your community.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "https://mmhdi0991-ai.github.io/Mysocialll/",
+  "scope": "https://mmhdi0991-ai.github.io/Mysocialll/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
@@ -12,11 +12,8 @@
   "theme_color": "#050505",
   "categories": ["social", "communication"],
   "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    {"src": "https://mmhdi0991-ai.github.io/Mysocialll/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "https://mmhdi0991-ai.github.io/Mysocialll/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+    {"src": "https://mmhdi0991-ai.github.io/Mysocialll/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
   ]
 }

@@ -240,6 +240,13 @@ drop policy if exists "Members send messages as themselves" on public.messages;
 create policy "Members send messages as themselves" on public.messages
   for insert to authenticated with check (
     auth.uid() = sender_id and public.is_conversation_member(conversation_id)
+    and not exists (
+      select 1 from public.conversation_members mine
+      join public.conversation_members theirs on theirs.conversation_id = mine.conversation_id
+      where mine.conversation_id = messages.conversation_id
+        and mine.user_id = auth.uid() and theirs.user_id <> auth.uid()
+        and public.is_blocked_between(mine.user_id, theirs.user_id)
+    )
     and exists (select 1 from public.conversations c where c.id = conversation_id and c.status = 'accepted')
   );
 

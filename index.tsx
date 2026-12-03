@@ -1433,6 +1433,54 @@ const rankPosts = (
     .sort((a, b) => b.score - a.score)
     .map((x) => x.p);
 
+const ExploreReelPreview: React.FC<{ post: Post }> = ({ post }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const video = container.querySelector("video");
+    if (!video) return;
+
+    video.muted = true;
+    video.playsInline = true;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          video.play().catch(() => undefined);
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: [0, 0.6, 1] });
+
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [post.videoKey, post.videoUrl]);
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 bg-black">
+      <img src={post.image} alt={post.caption} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+      {(post.videoUrl || post.videoKey) && (
+        <StoredVideo
+          videoKey={post.videoKey}
+          videoUrl={post.videoUrl}
+          poster={post.image}
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="auto"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+      )}
+    </div>
+  );
+};
+
 const ExploreView: React.FC<{
   savedPostIds: number[];
   onToggleSave: (postId: number) => void;
@@ -1675,12 +1723,16 @@ const ExploreView: React.FC<{
                   post.isReel ? "aspect-[9/16] rounded-xl" : "aspect-square rounded-lg"
                 }`}
               >
-                <img
-                  src={post.image}
-                  alt={post.caption}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
+                {post.isReel ? (
+                  <ExploreReelPreview post={post} />
+                ) : (
+                  <img
+                    src={post.image}
+                    alt={post.caption}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                )}
                 {post.isReel && (
                   <span className="absolute top-2 right-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.15em] text-white">
                     Reel

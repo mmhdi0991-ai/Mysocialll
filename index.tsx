@@ -1620,7 +1620,7 @@ const ExploreView: React.FC<{
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto pb-36">
       <header className="sticky top-0 z-20 bg-black/70 backdrop-blur-xl border-b border-white/[0.06] px-4 pt-5 pb-3">
         <div className="flex items-end justify-between mb-4">
-          <h2 className="font-display text-3xl font-medium tracking-wide text-white">Explore</h2>
+          <h2 className="text-2xl font-bold text-white">Explore</h2>
           <div className="flex items-center gap-3">
             <span className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 tabular-nums">
               {isLoading ? "" : `${visiblePosts.length} posts`}

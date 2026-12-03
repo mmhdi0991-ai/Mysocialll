@@ -2001,7 +2001,7 @@ interface NavBarProps {
 const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
   { key: "home", label: "Home", icon: Home },
   { key: "search", label: "Explore", icon: Search },
-  { key: "create", label: "Create post", icon: Plus },
+  { key: "create", label: "Create post", icon: PlusSquare },
   { key: "inbox", label: "Inbox", icon: MessageCircle },
   { key: "profile", label: "Profile", icon: User },
 ];

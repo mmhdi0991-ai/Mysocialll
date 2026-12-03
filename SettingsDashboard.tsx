@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { LockKeyhole } from 'lucide-react';
+import { PrivacySettings } from './PrivacySettings';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, Shield, Palette, Bell, 
@@ -41,7 +43,7 @@ const ACCENT_COLORS = [
 ];
 
 export const SettingsDashboard: React.FC<{ onSignOut?: () => void }> = ({ onSignOut }) => {
-  const [activeCategory, setActiveCategory] = useState<'account' | 'security' | 'appearance' | 'notifications'>('account');
+  const [activeCategory, setActiveCategory] = useState<'account' | 'security' | 'appearance' | 'notifications' | 'privacy'>('account');
   const [settings, setSettings] = useState<SettingsData>(DEFAULT_SETTINGS);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -82,6 +84,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void }> = ({ onSign
   const categories = [
     { id: 'account', label: 'Account', description: 'Profile and personal details', icon: User },
     { id: 'security', label: 'Security', description: 'Password and sign-in protection', icon: Shield },
+    { id: 'privacy', label: 'Privacy', description: 'Account visibility and interactions', icon: LockKeyhole },
     { id: 'appearance', label: 'Appearance', description: 'Theme and accent colors', icon: Palette },
     { id: 'notifications', label: 'Notifications', description: 'Alerts and activity updates', icon: Bell },
   ] as const;
@@ -202,6 +205,9 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void }> = ({ onSign
             </div>
           </motion.div>
         );
+
+      case 'privacy':
+        return <motion.div key="privacy" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}><PrivacySettings /></motion.div>;
 
       case 'security':
         return (

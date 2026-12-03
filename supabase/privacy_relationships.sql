@@ -124,6 +124,9 @@ create policy "Stories visible according to audience" on public.stories
   for select using (expires_at > now() and public.can_view_story(user_id, audience));
 
 drop policy if exists "Users follow as themselves" on public.follows;
+drop policy if exists "Users unfollow as themselves" on public.follows;
+create policy "Users can remove a follow relationship" on public.follows
+  for delete to authenticated using (auth.uid() = follower_id or auth.uid() = following_id);
 create policy "Users follow as themselves" on public.follows
   for insert to authenticated with check (
     auth.uid() = follower_id
@@ -185,8 +188,8 @@ begin
   if not found then raise exception 'Account not found'; end if;
   allowed_now := preference = 'everyone'
     or (preference = 'following' and exists (
-      select 1 from public.follows f where f.follower_id = auth.uid()
-        and f.following_id = other_user and f.status = 'accepted'
+      select 1 from public.follows f where f.follower_id = other_user
+        and f.following_id = auth.uid() and f.status = 'accepted'
     ))
     or (preference = 'mutual' and exists (
       select 1 from public.follows a where a.follower_id = auth.uid()
@@ -224,6 +227,13 @@ drop policy if exists "Members can read messages" on public.messages;
 create policy "Members can read messages" on public.messages
   for select to authenticated using (
     public.is_conversation_member(conversation_id)
+    and not exists (
+      select 1 from public.conversation_members mine
+      join public.conversation_members theirs on theirs.conversation_id = mine.conversation_id
+      where mine.conversation_id = messages.conversation_id
+        and mine.user_id = auth.uid() and theirs.user_id <> auth.uid()
+        and public.is_blocked_between(mine.user_id, theirs.user_id)
+    )
     and exists (select 1 from public.conversations c where c.id = conversation_id and c.status = 'accepted')
   );
 drop policy if exists "Members send messages as themselves" on public.messages;

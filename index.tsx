@@ -1404,7 +1404,7 @@ const MOCK_EXPLORE_POSTS: Post[] = [
   { id: 1006, user: "foodie_eats", avatar: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=100&h=100&fit=crop", caption: "Delicious breakfast", image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&h=1066&fit=crop", likes: 420, liked: false, isReel: true },
   { id: 1007, user: "sport_live", avatar: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=100&h=100&fit=crop", caption: "Pushing the limits", image: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&fit=crop", likes: 8900, liked: false },
   { id: 1008, user: "minimal_design", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop", caption: "Less is more", image: "https://images.unsplash.com/photo-1490138139357-fc819d02e344?w=600&h=1066&fit=crop", likes: 1100, liked: false, isReel: true },
-  { id: 1009, user: "cars_daily", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop", caption: "Classic beauty", image: "https://images.unsplash.com/photo-1503376712341-ea1cd84e597c?w=600&fit=crop", likes: 6700, liked: false },
+  { id: 1009, user: "cars_daily", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop", caption: "Classic beauty", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=85", likes: 6700, liked: false },
   { id: 1010, user: "art_gallery", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop", caption: "Abstract thoughts", image: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&h=1066&fit=crop", likes: 2300, liked: false, isReel: true },
   { id: 1011, user: "interior_decors", avatar: "https://images.unsplash.com/photo-1520023602497-76798a39d846?w=100&h=100&fit=crop", caption: "Cozy spaces", image: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&fit=crop", likes: 3400, liked: false },
   { id: 1012, user: "fitness_journey", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop", caption: "Morning grind", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&h=1066&fit=crop", likes: 5600, liked: false, isReel: true },
@@ -1579,7 +1579,13 @@ const ExploreView: React.FC<{
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) loaded = parsed.filter((p: Post) => p.image);
+        if (Array.isArray(parsed)) {
+          loaded = parsed
+            .filter((p: Post) => p.image)
+            .map((p: Post) => p.id === 1009 ? { ...p, image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=85" } : p);
+          // Persist the repaired URL so the stale broken image is not reused next visit.
+          localStorage.setItem("aura_posts_v2", JSON.stringify(loaded));
+        }
       } catch (e) {
         console.error("Failed to load posts in Explore", e);
       }
@@ -2489,7 +2495,9 @@ const App: React.FC = () => {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
           // Filter out black/invalid posts
-          const validPosts = parsed.filter(p => p && p.image && typeof p.image === 'string' && p.image.trim() !== '');
+          const validPosts = parsed
+            .filter(p => p && p.image && typeof p.image === 'string' && p.image.trim() !== '')
+            .map(p => p.id === 1009 ? { ...p, image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=85" } : p);
           if (validPosts.length > 0) {
             return validPosts;
           }

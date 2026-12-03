@@ -154,7 +154,29 @@ create policy "Authenticated users create conversations" on public.conversations
 drop policy if exists "Members can view conversation membership" on public.conversation_members;
 create policy "Members can view conversation membership" on public.conversation_members for select to authenticated using (public.is_conversation_member(conversation_id));
 drop policy if exists "Users add themselves to conversations" on public.conversation_members;
-create policy "Users add themselves to conversations" on public.conversation_members for insert to authenticated with check (auth.uid() = user_id);
+
+-- Create a conversation and both memberships atomically; clients cannot join arbitrary conversations.
+create or replace function public.create_conversation(other_user uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  new_conversation uuid;
+begin
+  if auth.uid() is null or other_user is null or other_user = auth.uid() then
+    raise exception 'A valid other participant is required';
+  end if;
+  insert into public.conversations default values returning id into new_conversation;
+  insert into public.conversation_members (conversation_id, user_id)
+    values (new_conversation, auth.uid()), (new_conversation, other_user);
+  return new_conversation;
+end;
+$;
+
+revoke all on function public.create_conversation(uuid) from public;
+grant execute on function public.create_conversation(uuid) to authenticated;
 
 drop policy if exists "Members can read messages" on public.messages;
 create policy "Members can read messages" on public.messages for select to authenticated using (public.is_conversation_member(conversation_id));

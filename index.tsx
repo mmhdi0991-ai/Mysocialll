@@ -2564,7 +2564,22 @@ const App: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
 
-  const handleUpdateProfile = (updatedProfile: UserProfile) => {
+  const handleUpdateProfile = async (updatedProfile: UserProfile) => {
+    if (!session?.user) return;
+    const { error } = await supabase.from("profiles").upsert({
+      id: session.user.id,
+      username: updatedProfile.username.trim().toLowerCase(),
+      display_name: updatedProfile.name.trim(),
+      bio: updatedProfile.bio,
+      website: updatedProfile.website,
+      avatar_url: updatedProfile.avatar,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) {
+      console.error("Could not save profile to Supabase", error);
+      alert("Your profile could not be saved. Please try again.");
+      return;
+    }
     setUserProfile(updatedProfile);
   };
 

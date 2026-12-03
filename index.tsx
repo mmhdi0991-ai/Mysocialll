@@ -1931,7 +1931,7 @@ const ExploreView: React.FC<{
   );
 };
 
-// 7. Navigation Bar (bottom, minimal)
+// 7. Navigation Bar (bottom, refined mobile dock)
 interface NavBarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -1942,7 +1942,7 @@ const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
   { key: "home", label: "Home", icon: Home },
   { key: "search", label: "Explore", icon: Search },
   { key: "create", label: "Create", icon: PlusSquare },
-  { key: "inbox", label: "Messages", icon: MessageCircle },
+  { key: "inbox", label: "Inbox", icon: MessageCircle },
   { key: "profile", label: "Profile", icon: User },
   { key: "settings", label: "Settings", icon: Settings },
 ];
@@ -1951,21 +1951,24 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-black/70 backdrop-blur-2xl"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#080808]/90 backdrop-blur-2xl shadow-[0_-12px_35px_rgba(0,0,0,0.28)]"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <ul className="mx-auto flex max-w-xl items-stretch justify-between px-2">
+      <ul className="mx-auto flex max-w-xl items-center justify-between px-1.5 sm:px-3">
         {NAV_ITEMS.map((item) => {
           if (item.key === "create") {
             return (
-              <li key={item.key} className="flex flex-1 items-center justify-center">
+              <li key={item.key} className="flex min-w-0 flex-1 justify-center">
                 <button
                   type="button"
                   onClick={onOpenCreate}
                   aria-label="Create post"
-                  className="flex h-10 w-12 items-center justify-center rounded-xl bg-gold text-black shadow-[0_0_0_1px_rgba(212,185,140,0.35)] transition-transform hover:scale-105 active:scale-95"
+                  className="group flex min-h-[68px] w-full flex-col items-center justify-center gap-1 text-zinc-400 transition-colors"
                 >
-                  <PlusSquare className="h-5 w-5" strokeWidth={1.5} />
+                  <span className="relative flex h-10 w-10 items-center justify-center rounded-[15px] bg-gradient-to-br from-[#f0d7a9] via-[#d4b98c] to-[#a98a5d] text-[#100e0b] shadow-[0_5px_18px_rgba(212,185,140,0.22)] ring-1 ring-white/20 transition duration-200 group-hover:-translate-y-0.5 group-active:scale-95">
+                    <PlusSquare className="h-[21px] w-[21px]" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <span className="text-[9px] font-medium tracking-wide text-zinc-400">Create</span>
                 </button>
               </li>
             );
@@ -1974,24 +1977,38 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
           const Icon = item.icon;
           const isActive = activeTab === item.key;
           return (
-            <li key={item.key} className="flex flex-1">
+            <li key={item.key} className="flex min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setActiveTab(item.key)}
                 aria-label={item.label}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative flex h-16 w-full items-center justify-center transition-colors ${
-                  isActive ? "text-gold" : "text-zinc-500 hover:text-zinc-300"
-                }`}
+                className={`group relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 transition-colors ${isActive ? "text-[#e2c79b]" : "text-zinc-500 hover:text-zinc-300"}`}
               >
+                <span className={`relative flex h-9 w-11 items-center justify-center rounded-2xl transition-all duration-200 ${isActive ? "bg-[#d4b98c]/[0.13] text-[#e2c79b]" : "group-active:scale-90"}`}>
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active-glow"
+                      className="absolute inset-0 rounded-2xl bg-[#d4b98c]/[0.08]"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <Icon
+                    className="relative z-10 h-[21px] w-[21px] transition-transform duration-200 group-hover:-translate-y-0.5"
+                    strokeWidth={isActive ? 2 : 1.55}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className={`text-[9px] leading-none tracking-wide transition-colors ${isActive ? "font-semibold text-[#e2c79b]" : "font-medium text-zinc-500"}`}>
+                  {item.label}
+                </span>
                 {isActive && (
                   <motion.span
-                    layoutId="nav-indicator"
-                    className="absolute bottom-2.5 h-1 w-1 rounded-full bg-gold"
-                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    layoutId="nav-active-dot"
+                    className="absolute bottom-0 h-[3px] w-4 rounded-full bg-[#d4b98c]"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}
-                <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 1.75 : 1.25} aria-hidden="true" />
               </button>
             </li>
           );

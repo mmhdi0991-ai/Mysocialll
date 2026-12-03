@@ -395,7 +395,7 @@ export const SettingsDashboard: React.FC = () => {
   return (
     <div className="pb-32 pt-10 min-h-screen font-sans selection:bg-white/20 selection:text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 className="font-display text-4xl md:text-5xl font-medium tracking-wide mb-8 md:mb-12 text-white">
+            <h1 className="text-2xl font-bold mb-8 md:mb-12 text-white">
                 Settings
             </h1>
 

@@ -1268,62 +1268,122 @@ interface InboxViewProps {
 }
 
 const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversation }) => {
+  const [query, setQuery] = useState("");
+  const [showNewMessage, setShowNewMessage] = useState(false);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredConversations = conversations.filter((conv) =>
+    [conv.user.name, conv.user.username, conv.messages[conv.messages.length - 1]?.text ?? ""]
+      .some((value) => value.toLowerCase().includes(normalizedQuery))
+  );
+
   return (
-    <div className="pb-32 pt-2">
-      <div className="flex items-center justify-between px-4 py-2 mb-4">
-        <h1 className="text-2xl font-bold">Messages</h1>
-        <PlusSquare className="w-7 h-7 text-white" />
+    <div className="min-h-screen pb-32 pt-3">
+      <div className="flex items-center justify-between px-4 py-3 mb-3">
+        <div>
+          <h1 className="text-2xl font-bold">Messages</h1>
+          <p className="text-xs text-zinc-500 mt-1">{conversations.length} conversations</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => { setShowNewMessage((value) => !value); setQuery(""); }}
+          aria-label={showNewMessage ? "Close new message" : "Start a conversation"}
+          aria-expanded={showNewMessage}
+          className={`h-11 w-11 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${showNewMessage ? "border-gold/40 bg-gold/10 text-gold" : "border-white/10 bg-white/[0.05] text-white hover:border-gold/40"}`}
+        >
+          {showNewMessage ? <X className="w-5 h-5" /> : <PlusSquare className="w-5 h-5" />}
+        </button>
       </div>
+
+      {showNewMessage && (
+        <div className="mx-4 mb-4 rounded-2xl border border-gold/20 bg-gold/[0.06] px-4 py-3">
+          <p className="text-sm font-semibold text-white">Start a conversation</p>
+          <p className="text-xs text-zinc-400 mt-1">Choose someone from your existing conversations.</p>
+        </div>
+      )}
 
       <div className="px-4 mb-4">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-          <input 
-            placeholder="Search" 
-            className="w-full bg-white/5 border border-white/10 rounded-xl py-2 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-white/20"
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={showNewMessage ? "Find a person..." : "Search messages or people"}
+            aria-label="Search messages or people"
+            className="w-full bg-white/[0.05] border border-white/10 rounded-xl py-3 pl-10 pr-10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-gold/40 transition-colors"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 
+      <div className="px-4 pb-2 flex items-center justify-between">
+        <h2 className="text-[11px] uppercase tracking-[0.18em] text-zinc-500 font-semibold">
+          {showNewMessage ? "Choose a conversation" : "Recent"}
+        </h2>
+        {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
+      </div>
+
       <div className="space-y-1">
-        {conversations.map((conv) => (
-          <motion.div 
+        {filteredConversations.map((conv) => (
+          <button
             key={conv.id}
-            whileTap={{ backgroundColor: "rgba(255,255,255,0.05)" }}
-            onClick={() => onSelectConversation(conv.id)}
-            className="flex items-center px-4 py-3 cursor-pointer"
+            type="button"
+            onClick={() => { onSelectConversation(conv.id); setShowNewMessage(false); setQuery(""); }}
+            className="w-full flex items-center px-4 py-3 text-left transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]"
           >
-            <div className="relative mr-4">
+            <div className="relative mr-4 shrink-0">
               <div className="w-14 h-14 rounded-full p-[1px] bg-white/10">
-                 <img src={conv.user.avatar} className="w-full h-full rounded-full object-cover" />
+                {conv.user.avatar ? (
+                  <img src={conv.user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+                ) : (
+                  <div className="w-full h-full rounded-full bg-zinc-800 flex items-center justify-center text-lg text-zinc-300">
+                    {conv.user.name.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
               </div>
               {conv.user.isOnline && (
-                 <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-black" />
+                <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-black" />
               )}
             </div>
-            
-            <div className="flex-1 min-w-0">
-               <div className="flex justify-between items-baseline mb-1">
-                 <h3 className="font-semibold text-white truncate">{conv.user.name}</h3>
-                 <span className="text-xs text-gray-500">
-                    {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length-1].timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                 </span>
-               </div>
-               <div className="flex justify-between items-center">
-                 <p className={`text-sm truncate pr-4 ${conv.unreadCount > 0 ? 'text-white font-medium' : 'text-gray-400'}`}>
-                    {conv.messages.length > 0 
-                       ? `${conv.messages[conv.messages.length-1].senderId === 'me' ? 'You: ' : ''}${conv.messages[conv.messages.length-1].text}`
-                       : 'No messages yet'}
-                 </p>
-                 {conv.unreadCount > 0 && (
-                   <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
-                     <span className="text-[10px] font-bold text-black">{conv.unreadCount}</span>
-                   </div>
-                 )}
-               </div>
+
+            <div className="flex-1 min-w-0 border-b border-white/[0.045] py-1">
+              <div className="flex justify-between items-baseline mb-1 gap-3">
+                <h3 className="font-semibold text-white truncate">{conv.user.name}</h3>
+                <span className="text-[11px] text-zinc-500 shrink-0">
+                  {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
+              <div className="flex justify-between items-center gap-3">
+                <p className={`text-sm truncate ${conv.unreadCount > 0 ? "text-white font-medium" : "text-zinc-500"}`}>
+                  {conv.messages.length > 0
+                    ? `${conv.messages[conv.messages.length - 1].senderId === "me" ? "You: " : ""}${conv.messages[conv.messages.length - 1].text}`
+                    : "No messages yet"}
+                </p>
+                {conv.unreadCount > 0 && (
+                  <span className="min-w-5 h-5 px-1 rounded-full bg-gold flex items-center justify-center text-[10px] font-bold text-black">
+                    {conv.unreadCount}
+                  </span>
+                )}
+              </div>
             </div>
-          </motion.div>
+          </button>
         ))}
+        {filteredConversations.length === 0 && (
+          <div className="px-6 py-14 text-center">
+            <Search className="w-7 h-7 text-zinc-600 mx-auto mb-3" />
+            <p className="text-sm text-zinc-300 font-medium">No conversations found</p>
+            <p className="text-xs text-zinc-500 mt-1">Try another name or keyword.</p>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -172,8 +172,8 @@ begin
   insert into public.conversation_members (conversation_id, user_id)
     values (new_conversation, auth.uid()), (new_conversation, other_user);
   return new_conversation;
-end;
-$;
+end;$
+;
 
 revoke all on function public.create_conversation(uuid) from public;
 grant execute on function public.create_conversation(uuid) to authenticated;

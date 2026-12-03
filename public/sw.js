@@ -1,10 +1,13 @@
 const CACHE_PREFIX = 'my-social-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v3';
+const CACHE_NAME = CACHE_PREFIX + 'v4';
 const APP_SCOPE = self.registration.scope;
 const APP_SHELL = [
   APP_SCOPE,
   new URL('manifest.webmanifest', APP_SCOPE).href,
-  new URL('icon.svg', APP_SCOPE).href
+  new URL('icon.svg', APP_SCOPE).href,
+  new URL('icon-192.png', APP_SCOPE).href,
+  new URL('icon-512.png', APP_SCOPE).href,
+  new URL('apple-touch-icon.png', APP_SCOPE).href
 ];
 
 self.addEventListener('install', (event) => {

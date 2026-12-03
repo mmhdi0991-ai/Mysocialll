@@ -80,10 +80,10 @@ export const SettingsDashboard: React.FC = () => {
   };
 
   const categories = [
-    { id: 'account', label: 'Account', icon: User },
-    { id: 'security', label: 'Security', icon: Shield },
-    { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'account', label: 'Account', description: 'Profile and personal details', icon: User },
+    { id: 'security', label: 'Security', description: 'Password and sign-in protection', icon: Shield },
+    { id: 'appearance', label: 'Appearance', description: 'Theme and accent colors', icon: Palette },
+    { id: 'notifications', label: 'Notifications', description: 'Alerts and activity updates', icon: Bell },
   ] as const;
 
   const currentAccent = ACCENT_COLORS.find(c => c.id === settings.accentColor) || ACCENT_COLORS[0];
@@ -393,36 +393,45 @@ export const SettingsDashboard: React.FC = () => {
   };
 
   return (
-    <div className="pb-32 pt-10 min-h-screen font-sans selection:bg-white/20 selection:text-white">
+    <div className="pb-32 pt-8 min-h-screen font-sans selection:bg-white/20 selection:text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 className="text-2xl font-bold mb-8 md:mb-12 text-white">
+            <h1 className="text-2xl font-bold mb-7 text-white tracking-tight">
                 Settings
             </h1>
 
-            <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
-                {/* Sidebar Navigation */}
-                <div className="w-full md:w-64 shrink-0 flex flex-row md:flex-col gap-2 overflow-x-auto pb-4 md:pb-0 scrollbar-default md:scrollbar-hide">
+            <div className="grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-5 lg:gap-8 items-start">
+                {/* Vertical settings navigation */}
+                <aside className="w-full flex flex-col gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-2">
+                    <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">Preferences</p>
                     {categories.map((cat) => {
                         const isActive = activeCategory === cat.id;
                         return (
                             <button
                                 key={cat.id}
+                                type="button"
                                 onClick={() => setActiveCategory(cat.id)}
-                                className={`flex items-center space-x-3 px-4 py-3.5 rounded-2xl transition-all duration-300 font-medium whitespace-nowrap md:whitespace-normal group ${
-                                    isActive 
-                                        ? 'bg-white/10 text-white shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-white/10' 
-                                        : 'text-gray-400 hover:bg-white/5 hover:text-white border border-transparent'
+                                aria-current={isActive ? 'page' : undefined}
+                                className={`group relative flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                                    isActive
+                                        ? 'border-white/[0.12] bg-white/[0.09] text-white shadow-sm'
+                                        : 'border-transparent text-zinc-400 hover:border-white/[0.06] hover:bg-white/[0.045] hover:text-zinc-100'
                                 }`}
                             >
-                                <cat.icon className={`w-5 h-5 transition-colors duration-300 ${isActive ? 'text-white' : 'text-gray-500 group-hover:text-gray-300'}`} />
-                                <span>{cat.label}</span>
+                                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${isActive ? 'bg-white/10 text-white' : 'bg-white/[0.04] text-zinc-500 group-hover:text-zinc-300'}`}>
+                                    <cat.icon className="h-[18px] w-[18px]" strokeWidth={1.7} />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-semibold leading-5">{cat.label}</span>
+                                    <span className="mt-0.5 block text-[11px] leading-4 text-zinc-500">{cat.description}</span>
+                                </span>
+                                {isActive && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d4b98c]" />}
                             </button>
                         );
                     })}
-                </div>
+                </aside>
 
                 {/* Main Content Area */}
-                <div className="flex-1 bg-black/40 backdrop-blur-2xl border border-white/10 rounded-[2rem] p-6 lg:p-10 shadow-2xl relative overflow-hidden min-h-[600px]">
+                <div className="min-w-0 bg-[#090909]/90 backdrop-blur-2xl border border-white/[0.08] rounded-2xl lg:rounded-3xl p-5 sm:p-7 lg:p-9 shadow-[0_18px_60px_rgba(0,0,0,0.28)] relative overflow-hidden min-h-[600px]">
                     {/* Futuristic Glassmorphism Orbs */}
                     <div className={`absolute top-[-15%] right-[-10%] w-[500px] h-[500px] ${currentAccent.bg} rounded-full blur-[140px] opacity-10 pointer-events-none transition-colors duration-1000`} />
                     <div className="absolute bottom-[-15%] left-[-10%] w-[500px] h-[500px] bg-blue-600 rounded-full blur-[140px] opacity-10 pointer-events-none transition-colors duration-1000" />

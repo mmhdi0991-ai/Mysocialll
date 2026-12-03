@@ -1573,9 +1573,19 @@ const ExploreView: React.FC<{
       <header className="sticky top-0 z-20 bg-black/70 backdrop-blur-xl border-b border-white/[0.06] px-4 pt-5 pb-3">
         <div className="flex items-end justify-between mb-4">
           <h2 className="font-display text-3xl font-medium tracking-wide text-white">Explore</h2>
-          <span className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 tabular-nums">
-            {isLoading ? "" : `${visiblePosts.length} posts`}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 tabular-nums">
+              {isLoading ? "" : `${visiblePosts.length} posts`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setJitter(Object.fromEntries(allPosts.map((post) => [post.id, Math.random() * 20])))}
+              className="h-8 px-3 rounded-full border border-white/10 text-[10px] uppercase tracking-widest text-zinc-300 hover:text-white hover:border-gold/50 transition"
+              aria-label="Refresh Explore order"
+            >
+              Discover
+            </button>
+          </div>
         </div>
 
         <div className="relative">
@@ -1651,7 +1661,7 @@ const ExploreView: React.FC<{
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1 md:gap-2">
+          <div className="columns-3 md:columns-4 lg:columns-5 gap-1 [column-fill:_balance]">
             {visiblePosts.map((post, idx) => (
               <motion.button
                 key={post.id}
@@ -1661,7 +1671,7 @@ const ExploreView: React.FC<{
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.3, delay: Math.min(idx * 0.02, 0.3) }}
                 aria-label={`Open post by ${post.user}`}
-                className={`group relative overflow-hidden bg-zinc-950 ring-1 ring-white/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                className={`group relative mb-1 inline-block w-full break-inside-avoid overflow-hidden bg-zinc-950 ring-1 ring-white/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   post.isReel ? "aspect-[9/16] rounded-xl" : "aspect-square rounded-lg"
                 }`}
               >

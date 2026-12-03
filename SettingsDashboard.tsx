@@ -40,7 +40,7 @@ const ACCENT_COLORS = [
   { id: 'pink', name: 'Sunrise Pink', bg: 'bg-rose-500', shadow: 'shadow-rose-500/40', ring: 'ring-rose-500', glow: 'shadow-[0_0_15px_rgba(244,63,94,0.5)]' },
 ];
 
-export const SettingsDashboard: React.FC = () => {
+export const SettingsDashboard: React.FC<{ onSignOut?: () => void }> = ({ onSignOut }) => {
   const [activeCategory, setActiveCategory] = useState<'account' | 'security' | 'appearance' | 'notifications'>('account');
   const [settings, setSettings] = useState<SettingsData>(DEFAULT_SETTINGS);
   const [isSaving, setIsSaving] = useState(false);
@@ -163,6 +163,13 @@ export const SettingsDashboard: React.FC = () => {
               </div>
             </div>
 
+            {onSignOut && (
+              <div className="border-t border-white/[0.07] pt-5">
+                <button type="button" onClick={onSignOut} className="w-full rounded-xl border border-red-400/20 bg-red-400/[0.06] px-4 py-3 text-sm font-medium text-red-300 transition hover:bg-red-400/[0.10]">
+                  Sign out
+                </button>
+              </div>
+            )}
             <div className="border-t border-white/[0.07] pt-5">
               <motion.button
                 whileHover={{ y: -1 }}

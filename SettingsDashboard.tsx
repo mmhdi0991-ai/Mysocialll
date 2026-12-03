@@ -105,78 +105,90 @@ export const SettingsDashboard: React.FC = () => {
               <p className="text-gray-400 text-sm mb-6">Manage your public profile and private information.</p>
             </div>
             
-            <div className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Username</label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <AtSign className={`h-5 w-5 text-gray-500 transition-colors duration-300 group-focus-within:text-[${currentAccent.bg.replace('bg-', '')}]`} />
-                  </div>
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <label className="text-sm font-semibold text-zinc-200">Username</label>
+                  <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500">Public identity</span>
+                </div>
+                <div className="flex items-center gap-3 rounded-xl border border-white/[0.09] bg-black/30 px-4 transition-colors focus-within:border-[#d4b98c]/50 focus-within:bg-black/40">
+                  <AtSign className="h-[18px] w-[18px] shrink-0 text-[#d4b98c]/75" strokeWidth={1.7} />
                   <input
                     type="text"
                     value={settings.username}
                     onChange={(e) => setSettings({ ...settings, username: e.target.value })}
-                    className="block w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-white focus:outline-none focus:ring-1 focus:border-transparent transition-all duration-300"
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
+                    aria-label="Username"
+                    className="min-w-0 w-full bg-transparent py-3.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <label className="text-sm font-semibold text-zinc-200">Email address</label>
+                  <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500">Private</span>
+                </div>
                 <input
                   type="email"
                   value={settings.email}
                   onChange={(e) => setSettings({ ...settings, email: e.target.value })}
-                  className="block w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-1 focus:border-transparent transition-all duration-300"
+                  aria-label="Email address"
+                  className="block w-full rounded-xl border border-white/[0.09] bg-black/30 px-4 py-3.5 text-sm text-white placeholder:text-zinc-600 transition-colors focus:border-[#d4b98c]/50 focus:bg-black/40 focus:outline-none"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2 flex justify-between">
-                   <span>Bio</span>
-                   <span className="text-xs text-gray-500">{settings.bio.length} / 160</span>
-                </label>
-                <div className="relative group">
-                  <div className="absolute top-3.5 left-0 pl-4 flex items-start pointer-events-none">
-                    <AlignLeft className="h-5 w-5 text-gray-500 transition-colors duration-300" />
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <label htmlFor="account-bio" className="text-sm font-semibold text-zinc-200">Bio</label>
+                    <p className="mt-1 text-xs text-zinc-500">A few words that tell people about you.</p>
                   </div>
-                  <textarea
-                    value={settings.bio}
-                    onChange={(e) => setSettings({ ...settings, bio: e.target.value.slice(0, 160) })}
-                    rows={4}
-                    className="block w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-white focus:outline-none focus:ring-1 focus:border-transparent transition-all duration-300 resize-none"
-                  />
+                  <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] tabular-nums ${settings.bio.length >= 150 ? 'border-amber-400/20 bg-amber-400/[0.07] text-amber-200' : 'border-white/[0.08] bg-black/20 text-zinc-400'}`}>
+                    {settings.bio.length}<span className="text-zinc-600"> / 160</span>
+                  </span>
+                </div>
+                <textarea
+                  id="account-bio"
+                  value={settings.bio}
+                  onChange={(e) => setSettings({ ...settings, bio: e.target.value.slice(0, 160) })}
+                  rows={4}
+                  maxLength={160}
+                  placeholder="Write a short introduction..."
+                  className="block min-h-[116px] w-full resize-y rounded-xl border border-white/[0.09] bg-black/30 px-4 py-3.5 text-sm leading-6 text-white placeholder:text-zinc-600 transition-colors focus:border-[#d4b98c]/50 focus:bg-black/40 focus:outline-none"
+                />
+                <div className="mt-3 flex items-center gap-2 text-[11px] text-zinc-500">
+                  <AlignLeft className="h-3.5 w-3.5 text-[#d4b98c]/70" strokeWidth={1.8} />
+                  <span>Your bio appears on your public profile.</span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-6 flex justify-end">
+            <div className="border-t border-white/[0.07] pt-5">
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={handleManualSave}
                 disabled={isSaving}
-                className={`flex items-center justify-center space-x-2 px-7 py-3 rounded-xl font-medium transition-all duration-300 ${
-                  saveSuccess 
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]' 
-                    : `${currentAccent.bg} hover:brightness-110 text-white shadow-lg ${currentAccent.shadow}`
+                className={`flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl px-6 py-3 text-sm font-semibold transition-all duration-300 sm:ml-auto sm:w-auto sm:min-w-[190px] ${
+                  saveSuccess
+                    ? 'border border-emerald-400/25 bg-emerald-400/[0.10] text-emerald-300'
+                    : `${currentAccent.bg} text-[#17130d] shadow-[0_8px_24px_rgba(212,185,140,0.12)] hover:brightness-105`
                 }`}
               >
                 {isSaving ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Saving Changes...</span>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
+                    <span>Saving changes</span>
                   </>
                 ) : saveSuccess ? (
                   <>
-                    <Check className="w-5 h-5" />
-                    <span>Saved Successfully</span>
+                    <Check className="h-4 w-4" strokeWidth={2.2} />
+                    <span>Changes saved</span>
                   </>
                 ) : (
                   <>
-                    <Save className="w-5 h-5" />
-                    <span>Save Changes</span>
+                    <Save className="h-4 w-4" strokeWidth={1.8} />
+                    <span>Save changes</span>
                   </>
                 )}
               </motion.button>

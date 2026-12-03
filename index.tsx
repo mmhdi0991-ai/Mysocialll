@@ -10,6 +10,9 @@ import {
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
+import { AuthScreen } from "./AuthScreen";
+import { supabase } from "./supabaseClient";
+import type { Session } from "@supabase/supabase-js";
 
 // --- Configuration & Constants ---
 const APP_NAME = "My Social";
@@ -2371,6 +2374,78 @@ const ComingSoon: React.FC<ComingSoonProps> = ({ title, icon: Icon }) => (
 
 // --- Main App Component ---
 const App: React.FC = () => {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) console.error("Could not restore Supabase session", error);
+      if (mounted) {
+        setSession(data.session);
+        setAuthLoading(false);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session?.user) return;
+    let cancelled = false;
+    const loadProfile = async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("username, display_name, bio, website, avatar_url")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        console.error("Could not load profile", error);
+        return;
+      }
+      if (data) {
+        setUserProfile(prev => ({
+          ...prev,
+          name: data.display_name || data.username || prev.name,
+          username: data.username || prev.username,
+          bio: data.bio || "",
+          website: data.website || "",
+          avatar: data.avatar_url || prev.avatar,
+        }));
+      } else {
+        const metadata = session.user.user_metadata || {};
+        const emailName = (session.user.email || "member").split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "");
+        const username = String(metadata.username || emailName || "member").slice(0, 24);
+        const initial = {
+          id: session.user.id,
+          username,
+          display_name: String(metadata.display_name || username),
+          bio: "",
+          website: "",
+          avatar_url: "",
+        };
+        const { error: insertError } = await supabase.from("profiles").upsert(initial);
+        if (insertError) console.error("Could not create profile", insertError);
+        if (!cancelled) setUserProfile(prev => ({
+          ...prev,
+          name: initial.display_name,
+          username: initial.username,
+          bio: initial.bio,
+          website: initial.website,
+        }));
+      }
+    };
+    void loadProfile();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+
   const [activeTab, setActiveTab] = useState("home");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
@@ -2640,10 +2715,13 @@ const App: React.FC = () => {
                 following={following} 
             />
         );
-        case 'settings': return <SettingsDashboard />;
+        case 'settings': return <SettingsDashboard onSignOut={() => { void supabase.auth.signOut(); }} />;
         default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} />;
     }
   };
+
+  if (authLoading) return <div className="min-h-screen bg-[#070707] flex items-center justify-center text-[#d4b98c] text-sm">Loading My Social...</div>;
+  if (!session) return <AuthScreen />;
 
   return (
     <div className="min-h-screen bg-background text-white font-sans selection:bg-gold/30 selection:text-white overflow-hidden">

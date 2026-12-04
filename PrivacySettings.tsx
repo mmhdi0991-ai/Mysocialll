@@ -67,22 +67,26 @@ export const PrivacySettings: React.FC = () => {
     setQuery(value);
     const term = value.trim().replace(/^@+/, "");
     setError("");
-    if (term.length < 2) { setResults([]); setSearching(false); return; }
+    if (term.length < 2) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
     setSearching(true);
-    const pattern = `%${term.replace(/[\\%_]/g, "\\  const search = async (value: string) => {
-    setQuery(value);
-    if(value.trim().length<2){setResults([]);return;}
-    const {data,error:e}=await supabase.from("profiles").select("id,username,display_name,avatar_url").neq("id",userId).ilike("username",`%${value.trim()}%`).limit(8);
-    if(e) setError(e.message); else setResults((data||[]) as Person[]);
-  };")} %`.replace(" %", "%");
-    const { data, error: e } = await supabase
-      .from("profiles")
-      .select("id,username,display_name,avatar_url")
-      .neq("id", userId)
-      .or(`username.ilike.${pattern},display_name.ilike.${pattern}`)
-      .limit(10);
-    if (e) { setError(`خطا در جست‌وجو: ${e.message}`); setResults([]); }
-    else setResults((data || []) as Person[]);
+    const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+    const [byUsername, byName] = await Promise.all([
+      supabase.from("profiles").select("id,username,display_name,avatar_url").neq("id", userId).ilike("username", pattern).limit(10),
+      supabase.from("profiles").select("id,username,display_name,avatar_url").neq("id", userId).ilike("display_name", pattern).limit(10),
+    ]);
+    const failure = byUsername.error || byName.error;
+    if (failure) {
+      setError(`خطا در جست‌وجو: ${failure.message}`);
+      setResults([]);
+    } else {
+      const unique = new Map<string, Person>();
+      [...(byUsername.data || []), ...(byName.data || [])].forEach(person => unique.set(person.id, person as Person));
+      setResults(Array.from(unique.values()).slice(0, 10));
+    }
     setSearching(false);
   };
 

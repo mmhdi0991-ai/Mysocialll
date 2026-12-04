@@ -6,7 +6,7 @@ import {
   Home, Search, PlusSquare, MessageCircle, User, 
   Heart, Share2, MoreHorizontal, Camera, Sparkles, 
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
-  Trash2,
+  Trash2, Bell, ArrowLeft, CheckCheck, Heart as HeartIcon, UserPlus, UserCheck, Clock3,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -665,9 +665,10 @@ interface PostCardProps {
   onToggleFollow: () => void;
   onDelete: (id: number) => void;
   onOpenUser: (username: string) => void;
+  onLike: (username: string, postId: number) => void;
 }
 
-const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser }) => {
+const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike }) => {
   const [isLiked, setIsLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [showHeart, setShowHeart] = useState(false);
@@ -700,6 +701,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
     if (!isLiked) {
       setIsLiked(true);
       setLikes(l => l + 1);
+      if (!isOwn) onLike(post.user, post.id);
     }
     setShowHeart(true);
     setTimeout(() => setShowHeart(false), 800);
@@ -710,6 +712,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       setLikes(l => l - 1);
     } else {
       setLikes(l => l + 1);
+      if (!isOwn) onLike(post.user, post.id);
     }
     setIsLiked(!isLiked);
   };
@@ -2066,6 +2069,123 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
 
 
 // 7. Views
+
+type ActivityNotification = {
+  id: string;
+  recipient_id: string;
+  actor_id: string;
+  actor_username: string;
+  actor_display_name: string;
+  actor_avatar_url: string;
+  type: "like" | "follow" | "follow_request" | "follow_accepted";
+  post_ref: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+
+const NotificationsView: React.FC<{
+  userId: string;
+  onBack: () => void;
+  onOpenUser: (username: string) => void;
+  onUnreadChange: (count: number) => void;
+}> = ({ userId, onBack, onOpenUser, onUnreadChange }) => {
+  const [items, setItems] = useState<ActivityNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadNotifications = async () => {
+    const { data, error: loadError } = await supabase
+      .from("notifications")
+      .select("id,recipient_id,actor_id,actor_username,actor_display_name,actor_avatar_url,type,post_ref,created_at,read_at")
+      .eq("recipient_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (loadError) {
+      setError("اعلان‌ها بارگذاری نشدند. مطمئن شو فایل notifications.sql را در Supabase اجرا کرده‌ای.");
+      setLoading(false);
+      return;
+    }
+    const rows = (data || []) as ActivityNotification[];
+    setItems(rows);
+    onUnreadChange(rows.filter(item => !item.read_at).length);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    let alive = true;
+    void loadNotifications();
+    const channel = supabase.channel(`notifications-${userId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` }, () => {
+        if (alive) void loadNotifications();
+      })
+      .subscribe();
+    return () => {
+      alive = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
+  const markRead = async (item: ActivityNotification) => {
+    if (item.read_at) return;
+    const now = new Date().toISOString();
+    setItems(prev => prev.map(row => row.id === item.id ? { ...row, read_at: now } : row));
+    onUnreadChange(Math.max(0, items.filter(row => !row.read_at && row.id !== item.id).length));
+    const { error: updateError } = await supabase.from("notifications").update({ read_at: now }).eq("id", item.id).eq("recipient_id", userId);
+    if (updateError) {
+      setError("وضعیت خوانده‌شدن اعلان ذخیره نشد.");
+      void loadNotifications();
+    }
+  };
+
+  const markAllRead = async () => {
+    const now = new Date().toISOString();
+    setItems(prev => prev.map(row => ({ ...row, read_at: row.read_at || now })));
+    onUnreadChange(0);
+    const { error: updateError } = await supabase.from("notifications").update({ read_at: now }).eq("recipient_id", userId).is("read_at", null);
+    if (updateError) {
+      setError("اعلان‌ها خوانده‌شده علامت‌گذاری نشدند.");
+      void loadNotifications();
+    }
+  };
+
+  const messageFor = (item: ActivityNotification) => {
+    const actor = item.actor_display_name || (item.actor_username ? `@${item.actor_username}` : "یک کاربر");
+    if (item.type === "like") return <><strong>{actor}</strong> پستت را پسندید.</>;
+    if (item.type === "follow") return <><strong>{actor}</strong> تو را دنبال کرد.</>;
+    if (item.type === "follow_request") return <><strong>{actor}</strong> درخواست دنبال‌کردن فرستاد.</>;
+    return <><strong>{actor}</strong> درخواست دنبال‌کردنت را پذیرفت.</>;
+  };
+
+  return (
+    <div className="min-h-screen bg-[#080808] text-white pb-28 pt-3">
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.07] bg-[#080808]/95 px-4 py-4 backdrop-blur-xl">
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={onBack} aria-label="Back" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-zinc-200"><ArrowLeft className="h-4 w-4" /></button>
+          <div><h1 className="text-lg font-semibold">اعلان‌ها</h1><p className="text-[11px] text-zinc-500">فعالیت‌های اخیر حساب تو</p></div>
+        </div>
+        {items.some(item => !item.read_at) && <button type="button" onClick={markAllRead} className="flex items-center gap-1.5 text-[11px] text-[#d4b98c]"><CheckCheck className="h-4 w-4" /> خواندن همه</button>}
+      </div>
+      {error && <p className="mx-4 mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-300">{error}</p>}
+      {loading ? <div className="py-20 text-center text-sm text-zinc-500">در حال دریافت اعلان‌ها…</div> :
+        items.length === 0 ? <div className="flex flex-col items-center justify-center px-8 py-24 text-center"><div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]"><Bell className="h-7 w-7 text-zinc-500" /></div><h2 className="text-base font-medium">هنوز اعلانی نداری</h2><p className="mt-2 max-w-xs text-xs leading-6 text-zinc-500">وقتی کسی پستت را لایک کند یا تو را دنبال کند، اعلانش اینجا نمایش داده می‌شود.</p></div> :
+        <div className="divide-y divide-white/[0.06]">
+          {items.map(item => <button key={item.id} type="button" onClick={() => { void markRead(item); if (item.actor_username) onOpenUser(item.actor_username); }} className={`flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/[0.035] ${!item.read_at ? "bg-[#d4b98c]/[0.045]" : ""}`}>
+            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white/10">
+              {item.actor_avatar_url ? <img src={item.actor_avatar_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-sm text-zinc-400">{(item.actor_username || "?").slice(0,1).toUpperCase()}</div>}
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#080808] bg-[#d4b98c] text-black">
+                {item.type === "like" ? <HeartIcon className="h-2.5 w-2.5 fill-current" /> : item.type === "follow_accepted" ? <UserCheck className="h-2.5 w-2.5" /> : item.type === "follow_request" ? <Clock3 className="h-2.5 w-2.5" /> : <UserPlus className="h-2.5 w-2.5" />}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1"><p className="text-[13px] leading-6 text-zinc-200">{messageFor(item)}</p><p className="mt-0.5 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleString("fa-IR")}</p></div>
+            {!item.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-[#d4b98c]" />}
+          </button>)}
+        </div>
+      }
+    </div>
+  );
+};
+
+
 interface HomeViewProps {
   stories: Story[];
   onAddStory: (img: string, videoFile?: File) => void;
@@ -2079,15 +2199,22 @@ interface HomeViewProps {
   onDeleteStory: (id: number) => void;
   onOpenUser: (username: string) => void;
   onStoryReply: (username: string, text: string) => void;
+  onLike: (username: string, postId: number) => void;
+  onOpenNotifications: () => void;
+  unreadNotifications: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, unreadNotifications }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
 
     return (
         <div className="pb-32 pt-2">
             <div className="flex items-center justify-between px-4 py-2 mb-2">
                 <h1 className="font-script text-[24px] font-normal text-white leading-none">{APP_NAME}</h1>
+                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-200 active:scale-95 transition">
+                    <Bell className="h-5 w-5" strokeWidth={1.7} />
+                    {unreadNotifications > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#d4b98c] text-[#100e0b] text-[9px] font-bold flex items-center justify-center">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+                </button>
             </div>
             
             <StoriesRail 
@@ -2110,6 +2237,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                         onToggleFollow={() => onToggleFollow(post.user)}
                         onDelete={onDeletePost}
                         onOpenUser={onOpenUser}
+                        onLike={onLike}
                     />
                 ))}
             </div>
@@ -2453,7 +2581,22 @@ const App: React.FC = () => {
   }, [session?.user?.id]);
 
   const [activeTab, setActiveTab] = useState("home");
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user?.id) { setUnreadNotifications(0); return; }
+    let alive = true;
+    const refreshCount = async () => {
+      const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", session.user.id).is("read_at", null);
+      if (alive && !error) setUnreadNotifications(count || 0);
+    };
+    void refreshCount();
+    const channel = supabase.channel(`notification-count-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${session.user.id}` }, () => { void refreshCount(); })
+      .subscribe();
+    return () => { alive = false; void supabase.removeChannel(channel); };
+  }, [session?.user?.id]);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile>(() => {
     try {
@@ -2549,8 +2692,36 @@ const App: React.FC = () => {
     localStorage.setItem('aura_following', JSON.stringify(following));
   }, [following]);
 
-  const handleToggleFollow = (username: string) => {
-    setFollowing(prev => (prev.includes(username) ? prev.filter(u => u !== username) : [...prev, username]));
+  const handleToggleFollow = async (username: string) => {
+    if (!session?.user?.id || !username || username === userProfile.username) return;
+    const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (lookupError || !target?.id) { console.error("Could not find follow target", lookupError); return; }
+    const isFollowingNow = following.includes(username);
+    if (isFollowingNow) {
+      const { error } = await supabase.from("follows").delete().eq("follower_id", session.user.id).eq("following_id", target.id);
+      if (error) { console.error("Could not unfollow", error); return; }
+      setFollowing(prev => prev.filter(u => u !== username));
+    } else {
+      const { error } = await supabase.rpc("request_follow", { target_user: target.id });
+      if (error) { console.error("Could not follow", error); return; }
+      setFollowing(prev => prev.includes(username) ? prev : [...prev, username]);
+    }
+  };
+
+  const handleLikeNotification = async (username: string, postId: number) => {
+    if (!session?.user?.id || !username || username === userProfile.username) return;
+    const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (lookupError || !target?.id) return;
+    const { error } = await supabase.from("notifications").insert({
+      recipient_id: target.id,
+      actor_id: session.user.id,
+      actor_username: userProfile.username,
+      actor_display_name: userProfile.name,
+      actor_avatar_url: userProfile.avatar,
+      type: "like",
+      post_ref: String(postId),
+    });
+    if (error) console.error("Could not create like notification", error);
   };
 
   const handleDeletePost = (postId: number) => {
@@ -2720,8 +2891,9 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
+        case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
         case 'inbox': return (
            <InboxView 
              conversations={conversations} 
@@ -2739,7 +2911,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard onSignOut={() => { void supabase.auth.signOut(); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
     }
   };
 

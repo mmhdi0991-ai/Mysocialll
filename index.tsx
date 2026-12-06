@@ -1188,6 +1188,46 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
       transition={{ type: "spring", damping: 26, stiffness: 280 }}
       className="chat-shell fixed inset-0 z-[60] flex flex-col overflow-hidden"
     >
+      <style>{`
+        .chat-shell { background:#090909; color:#f7f5f0; }
+        .chat-header { background:rgba(13,13,13,.94); border-bottom:1px solid rgba(255,255,255,.07); box-shadow:0 8px 30px rgba(0,0,0,.12); backdrop-filter:blur(22px); }
+        .chat-icon-btn { display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.1); border-radius:15px; background:rgba(255,255,255,.055); color:#e7d2ad; }
+        .chat-avatar-status { border-color:#111; }
+        .chat-muted { color:#92908b; }
+        .chat-primary { color:#f7f5f0; }
+        .chat-secure-tag { color:#cbb38e; background:rgba(212,185,140,.09); border:1px solid rgba(212,185,140,.16); }
+        .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(212,185,140,.055),transparent 48%),#101010; }
+        .chat-date-pill { color:#99948a; background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.07); }
+        .chat-bubble { border:1px solid rgba(255,255,255,.055); border-radius:19px; }
+        .chat-bubble-outgoing { color:#17130d; background:linear-gradient(145deg,#ead8b8,#c9aa7b); border-color:rgba(255,255,255,.16); border-bottom-right-radius:6px; }
+        .chat-bubble-incoming { color:#f0eee9; background:#242424; border-bottom-left-radius:6px; }
+        .chat-outgoing-meta { color:rgba(35,27,17,.62); }
+        .chat-composer-wrap { background:rgba(12,12,12,.96); border-top:1px solid rgba(255,255,255,.07); backdrop-filter:blur(22px); }
+        .chat-composer { border:1px solid rgba(212,185,140,.2); background:rgba(255,255,255,.055); box-shadow:0 12px 38px rgba(0,0,0,.24); }
+        .chat-tool-btn { display:flex; align-items:center; justify-content:center; border:1px solid rgba(212,185,140,.22); border-radius:50%; background:rgba(212,185,140,.09); color:#d4b98c; }
+        .chat-message-input { color:#f7f5f0; }
+        .chat-message-input::placeholder { color:#77736d; }
+        .chat-send-btn { background:linear-gradient(145deg,#ead8b8,#bd9965); color:#17130d; box-shadow:0 4px 14px rgba(189,153,101,.2); }
+        html[data-ms-theme="light"] .chat-shell { background:#f7f6f2; color:#24221e; }
+        html[data-ms-theme="light"] .chat-header { background:rgba(250,249,246,.97); border-bottom-color:#e8e3da; box-shadow:0 8px 28px rgba(40,32,20,.045); }
+        html[data-ms-theme="light"] .chat-icon-btn { color:#66563e; border-color:#e6e0d6; background:#fff; }
+        html[data-ms-theme="light"] .chat-avatar-status { border-color:#faf9f6; }
+        html[data-ms-theme="light"] .chat-muted { color:#858078; }
+        html[data-ms-theme="light"] .chat-primary { color:#24221e; }
+        html[data-ms-theme="light"] .chat-secure-tag { color:#8d7048; background:#f4eee3; border-color:#e9dfcf; }
+        html[data-ms-theme="light"] .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(212,185,140,.13),transparent 48%),#f5f3ee; }
+        html[data-ms-theme="light"] .chat-date-pill { color:#8d877d; background:rgba(255,255,255,.8); border-color:#e8e2d8; }
+        html[data-ms-theme="light"] .chat-bubble { border-color:rgba(55,45,30,.07); box-shadow:0 3px 12px rgba(40,32,20,.045); }
+        html[data-ms-theme="light"] .chat-bubble-incoming { color:#35312b; background:#fff; }
+        html[data-ms-theme="light"] .chat-bubble-outgoing { color:#211a10; background:linear-gradient(145deg,#ead8b8,#d6b98d); }
+        html[data-ms-theme="light"] .chat-outgoing-meta { color:rgba(35,27,17,.62); }
+        html[data-ms-theme="light"] .chat-composer-wrap { background:rgba(250,249,246,.98); border-top-color:#e8e2d8; }
+        html[data-ms-theme="light"] .chat-composer { background:#fff; border-color:#e6ddce; box-shadow:0 8px 28px rgba(40,32,20,.07); }
+        html[data-ms-theme="light"] .chat-tool-btn { color:#92764e; border-color:#eadfce; background:#f8f4ec; }
+        html[data-ms-theme="light"] .chat-message-input { color:#29251f; }
+        html[data-ms-theme="light"] .chat-message-input::placeholder { color:#a09a90; }
+        html[data-ms-theme="light"] .chat-send-btn { background:linear-gradient(145deg,#e7d2ad,#c5a16d); color:#211a10; }
+      `}</style>
       <header className="chat-header relative z-10 flex items-center gap-3 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onBack} aria-label="Back to messages" className="chat-icon-btn h-10 w-10 shrink-0">
           <ChevronLeft className="h-5 w-5" />
@@ -2655,6 +2695,29 @@ const ComingSoon: React.FC<ComingSoonProps> = ({ title, icon: Icon }) => (
 const App: React.FC = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const email = session?.user?.email || "guest";
+    const key = `mysocial_settings_${email}`;
+    const migrationKey = `mysocial_theme_default_light_v1_${email}`;
+    try {
+      const saved = localStorage.getItem(key);
+      const preferences = saved ? JSON.parse(saved) : {};
+      if (!localStorage.getItem(migrationKey)) {
+        const migrated = { ...preferences, theme: "light" };
+        localStorage.setItem(key, JSON.stringify(migrated));
+        localStorage.setItem(migrationKey, "1");
+        document.documentElement.dataset.msTheme = "light";
+      } else {
+        document.documentElement.dataset.msTheme = preferences.theme === "dark" || preferences.theme === "system"
+          ? (preferences.theme === "system" ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : "dark")
+          : "light";
+      }
+    } catch (error) {
+      document.documentElement.dataset.msTheme = "light";
+      console.error("Could not restore appearance preferences", error);
+    }
+  }, [session?.user?.email]);
 
   useEffect(() => {
     let mounted = true;

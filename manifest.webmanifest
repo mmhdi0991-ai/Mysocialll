@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#050505",
-  "theme_color": "#050505",
+  "background_color": "#f5f4f0",
+  "theme_color": "#f5f4f0",
   "categories": ["social", "communication"],
   "icons": [
     {"src": "https://mmhdi0991-ai.github.io/Mysocialll/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},

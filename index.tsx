@@ -3038,9 +3038,37 @@ const App: React.FC = () => {
   };
 
   const handleRespondMessageRequest = async (conversationId: string, accept: boolean) => {
-    const { error } = await supabase.rpc("respond_message_request", { target_conversation: conversationId, accept_request: accept });
-    if (error) { alert(error.message || "به‌روزرسانی درخواست پیام انجام نشد."); return; }
+    const { error } = await supabase.rpc("respond_message_request", {
+      target_conversation: conversationId,
+      accept_request: accept,
+    });
+    if (error) {
+      console.error("Respond to message request failed", error);
+      alert(error.message || "به‌روزرسانی درخواست پیام انجام نشد.");
+      return;
+    }
+
+    if (!accept) {
+      await refreshConversations();
+      return;
+    }
+
+    const { data: updatedConversation, error: verifyError } = await supabase
+      .from("conversations")
+      .select("id,status")
+      .eq("id", conversationId)
+      .maybeSingle();
+
+    if (verifyError || updatedConversation?.status !== "accepted") {
+      console.error("Accepted conversation could not be verified", verifyError, updatedConversation);
+      alert(verifyError?.message || "درخواست پذیرفته شد، اما وضعیت گفتگو هنوز تأیید نشده است. Inbox را دوباره بارگذاری کن.");
+      await refreshConversations();
+      return;
+    }
+
     await refreshConversations();
+    setActiveTab("inbox");
+    setActiveConversationId(conversationId);
   };
 
   const handleSendMessage = async (text: string) => {

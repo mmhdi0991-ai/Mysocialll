@@ -2701,6 +2701,12 @@ const App: React.FC = () => {
   }, [session?.user?.id]);
 
   const [activeTab, setActiveTab] = useState("home");
+  useEffect(() => {
+    setConversations([]);
+    setActiveConversationId(null);
+    setViewingUser(null);
+    setActiveTab("home");
+  }, [session?.user?.id]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
@@ -3069,7 +3075,7 @@ const App: React.FC = () => {
                 following={following} 
             />
         );
-        case 'settings': return <SettingsDashboard onSignOut={() => { void supabase.auth.signOut(); }} />;
+        case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
         default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
     }
   };

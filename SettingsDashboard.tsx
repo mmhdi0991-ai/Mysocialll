@@ -48,6 +48,9 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
   const [settings, setSettings] = useState<SettingsData>(DEFAULT_SETTINGS);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordStatus, setPasswordStatus] = useState('');
 
   const settingsKey = `mysocial_settings_${currentEmail || 'guest'}`;
 
@@ -95,6 +98,15 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       console.error("Settings save failed", error);
       window.alert(error instanceof Error ? error.message : "Could not save settings.");
     } finally { setIsSaving(false); }
+  };
+
+  const handlePasswordUpdate = async () => {
+    setPasswordStatus('');
+    if (newPassword.length < 8) { setPasswordStatus('Password must be at least 8 characters.'); return; }
+    if (newPassword !== confirmPassword) { setPasswordStatus('Passwords do not match.'); return; }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) { setPasswordStatus(error.message); return; }
+    setNewPassword(''); setConfirmPassword(''); setPasswordStatus('Password updated successfully.');
   };
 
   const categories = [
@@ -277,25 +289,11 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
                   Change Password
                 </h4>
                 <div className="space-y-4">
-                  <input
-                    type="password"
-                    placeholder="Current Password"
-                    className="block w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-1 focus:ring-white/20 transition-all duration-300"
-                  />
-                  <input
-                    type="password"
-                    placeholder="New Password"
-                    className="block w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-1 focus:ring-white/20 transition-all duration-300"
-                  />
-                  <input
-                    type="password"
-                    placeholder="Confirm New Password"
-                    className="block w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-1 focus:ring-white/20 transition-all duration-300"
-                  />
+                  <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password (at least 8 characters)" className="block w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-1 focus:ring-white/20" />
+                  <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm new password" className="block w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-1 focus:ring-white/20" />
+                  {passwordStatus && <p className="text-xs text-zinc-300">{passwordStatus}</p>}
                   <div className="flex justify-end pt-3">
-                    <button className="bg-white/10 hover:bg-white/20 text-white px-6 py-2.5 rounded-xl text-sm transition-all duration-300 font-medium hover:scale-105 active:scale-95">
-                      Update Password
-                    </button>
+                    <button type="button" onClick={handlePasswordUpdate} className="bg-white/10 hover:bg-white/20 text-white px-6 py-2.5 rounded-xl text-sm transition-all duration-300 font-medium">Update Password</button>
                   </div>
                 </div>
               </div>

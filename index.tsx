@@ -6,7 +6,7 @@ import {
   Home, Search, PlusSquare, MessageCircle, User, 
   Heart, Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
-  Trash2, Bell, ArrowLeft, CheckCheck, Heart as HeartIcon, UserPlus, UserCheck, Clock3,
+  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, Heart as HeartIcon, UserPlus, UserCheck, Clock3,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -1239,7 +1239,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                   ) : <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
                   <div className={`mt-1 flex items-center justify-end gap-1.5 text-[9px] leading-none ${isMe ? "chat-outgoing-meta" : "chat-muted"}`}>
                     <span>{msg.timestamp instanceof Date && !Number.isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
-                    {isMe && <Check className="h-3 w-3 opacity-70" />}
+                    {isMe && <CheckCheck className="h-3 w-3 opacity-70" />}
                   </div>
                 </div>
               </motion.div>

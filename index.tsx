@@ -3072,10 +3072,56 @@ const App: React.FC = () => {
   };
 
   const handleSendMessage = async (text: string) => {
-    if (!activeConversationId || !session?.user?.id || !text.trim()) return;
-    const { error } = await supabase.from("messages").insert({ conversation_id: activeConversationId, sender_id: session.user.id, body: text.trim() });
-    if (error) { console.error("Message send failed", error); alert(error.message || "ارسال پیام انجام نشد."); return; }
-    await refreshConversations();
+    const body = text.trim();
+    const conversationId = activeConversationId;
+    const senderId = session?.user?.id;
+    if (!conversationId || !senderId || !body) return;
+
+    const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const optimisticMessage = {
+      id: optimisticId,
+      text: body,
+      senderId,
+      timestamp: new Date(),
+    };
+
+    setConversations((current) => current.map((conversation) =>
+      conversation.id === conversationId
+        ? { ...conversation, messages: [...conversation.messages, optimisticMessage] }
+        : conversation
+    ));
+
+    const { data: savedMessage, error } = await supabase
+      .from("messages")
+      .insert({ conversation_id: conversationId, sender_id: senderId, body })
+      .select("id,conversation_id,sender_id,body,created_at")
+      .single();
+
+    if (error || !savedMessage) {
+      console.error("Message send failed", error);
+      setConversations((current) => current.map((conversation) =>
+        conversation.id === conversationId
+          ? { ...conversation, messages: conversation.messages.filter((message) => message.id !== optimisticId) }
+          : conversation
+      ));
+      alert(error?.message || "ارسال پیام انجام نشد.");
+      return;
+    }
+
+    const confirmedMessage = {
+      id: savedMessage.id,
+      text: savedMessage.body,
+      senderId: savedMessage.sender_id,
+      timestamp: new Date(savedMessage.created_at),
+    };
+
+    setConversations((current) => current.map((conversation) =>
+      conversation.id === conversationId
+        ? { ...conversation, messages: [...conversation.messages.filter((message) => message.id !== optimisticId), confirmedMessage] }
+        : conversation
+    ));
+
+    void refreshConversations();
   };
 
   // Render content based on tab

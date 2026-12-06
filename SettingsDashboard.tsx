@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS: SettingsData = {
   bio: '',
   email: '',
   twoFactorAuth: false,
-  theme: 'dark',
+  theme: 'light',
   accentColor: 'gold',
   pushNotifications: true,
   notifyLikes: true,

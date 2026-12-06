@@ -74,6 +74,8 @@ interface Message {
 
 interface Conversation {
   id: string;
+  status?: "pending" | "accepted" | "declined";
+  requestedBy?: string;
   user: {
     name: string;
     username: string;
@@ -1227,16 +1229,18 @@ interface InboxViewProps {
   conversations: Conversation[];
   onSelectConversation: (id: string) => void;
   onStartConversation: (username: string) => void;
+  onRespondMessageRequest: (conversationId: string, accept: boolean) => void;
   currentUserId: string;
 }
 
-const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversation, onStartConversation, currentUserId }) => {
+const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversation, onStartConversation, onRespondMessageRequest, currentUserId }) => {
   const [query, setQuery] = useState("");
   const [showNewMessage, setShowNewMessage] = useState(false);
   const [people, setPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
   const [searchingPeople, setSearchingPeople] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
-  const filteredConversations = conversations.filter((conv) =>
+  const incomingRequests = conversations.filter((conv) => conv.status === "pending" && conv.requestedBy !== currentUserId);
+  const filteredConversations = conversations.filter((conv) => conv.status === "accepted").filter((conv) =>
     [conv.user.name, conv.user.username, conv.messages[conv.messages.length - 1]?.text ?? ""]
       .some((value) => value.toLowerCase().includes(normalizedQuery))
   );
@@ -1347,6 +1351,24 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
         </div>
       ) : (
         <>
+          {incomingRequests.length > 0 && (
+            <section className="mx-4 mb-5 rounded-2xl border border-gold/20 bg-gold/[0.05] p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-semibold text-white">Message requests</h2>
+                <span className="text-xs text-gold">{incomingRequests.length}</span>
+              </div>
+              <div className="space-y-3">
+                {incomingRequests.map((request) => (
+                  <div key={request.id} className="flex items-center gap-3">
+                    {request.user.avatar ? <img src={request.user.avatar} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center">{request.user.name.slice(0,1).toUpperCase()}</div>}
+                    <div className="min-w-0 flex-1"><p className="text-sm text-white truncate">{request.user.name}</p><p className="text-xs text-zinc-500">@{request.user.username}</p></div>
+                    <button type="button" onClick={() => onRespondMessageRequest(request.id, false)} className="px-3 py-2 rounded-lg text-xs text-zinc-300 bg-white/5">Decline</button>
+                    <button type="button" onClick={() => onRespondMessageRequest(request.id, true)} className="px-3 py-2 rounded-lg text-xs font-semibold bg-gold text-black">Accept</button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <div className="px-4 pb-2 flex items-center justify-between">
             <h2 className="text-[11px] uppercase tracking-[0.18em] text-zinc-500 font-semibold">Recent</h2>
             {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
@@ -2760,23 +2782,26 @@ const App: React.FC = () => {
     const conversationIds = [...new Set((memberships || []).map(row => row.conversation_id))];
     if (!conversationIds.length) { setConversations([]); return; }
     const [{ data: conversationRows, error: conversationError }, { data: memberRows, error: memberError }, { data: messageRows, error: messageError }] = await Promise.all([
-      supabase.from("conversations").select("id,status").in("id", conversationIds).eq("status", "accepted"),
+      supabase.from("conversations").select("id,status,requested_by").in("id", conversationIds),
       supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
       supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: true }),
     ]);
     if (conversationError || memberError || messageError) { console.error("Could not load direct messages", conversationError || memberError || messageError); return; }
-    const acceptedIds = new Set((conversationRows || []).map(row => row.id));
-    const otherIds = [...new Set((memberRows || []).filter(row => acceptedIds.has(row.conversation_id) && row.user_id !== currentUserId).map(row => row.user_id))];
+    const visibleRows = (conversationRows || []).filter(row => row.status === "accepted" || (row.status === "pending" && row.requested_by !== currentUserId));
+    const visibleIds = new Set(visibleRows.map(row => row.id));
+    const otherIds = [...new Set((memberRows || []).filter(row => visibleIds.has(row.conversation_id) && row.user_id !== currentUserId).map(row => row.user_id))];
     if (!otherIds.length) { setConversations([]); return; }
     const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
     if (profileError) { console.error("Could not load chat profiles", profileError); return; }
     const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
-    const mapped: Conversation[] = (conversationRows || []).map(row => {
+    const mapped: Conversation[] = visibleRows.map(row => {
       const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
       const profile = otherMember ? profileById.get(otherMember.user_id) : null;
       if (!profile) return null;
       return {
         id: row.id,
+        status: row.status,
+        requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
         messages: (messageRows || []).filter(message => message.conversation_id === row.id).map(message => ({ id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) })),
         unreadCount: 0,
@@ -2791,6 +2816,7 @@ const App: React.FC = () => {
     if (!session?.user?.id) return;
     const channel = supabase.channel(`direct-messages-${session.user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => { void refreshConversations(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => { void refreshConversations(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [session?.user?.id]);
@@ -2842,7 +2868,7 @@ const App: React.FC = () => {
 
   const handleStoryReply = async (username: string, text: string) => {
     if (!session?.user?.id || !text.trim()) return;
-    const existing = conversations.find(c => c.user.username === username);
+    const existing = conversations.find(c => c.user.username === username && c.status === "accepted");
     let conversationId = existing?.id;
     if (!conversationId) {
       const { data: target, error: targetError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
@@ -2899,18 +2925,30 @@ const App: React.FC = () => {
 
   const handleOpenChat = async (username: string) => {
     if (!session?.user?.id || !username) return;
-    const existing = conversations.find(c => c.user.username === username);
+    const existing = conversations.find(c => c.user.username === username && c.status === "accepted");
     if (existing) setActiveConversationId(existing.id);
     else {
       const { data: target, error: targetError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
       if (targetError || !target?.id) { alert("این کاربر پیدا نشد."); return; }
       const { data: conversationId, error: createError } = await supabase.rpc("create_conversation", { other_user: target.id });
       if (createError || !conversationId) { alert(createError?.message || "شروع گفتگو ممکن نشد."); return; }
+      const { data: createdConversation, error: statusError } = await supabase.from("conversations").select("status,requested_by").eq("id", conversationId).maybeSingle();
+      if (statusError) { alert("وضعیت گفتگو بررسی نشد: " + statusError.message); return; }
       await refreshConversations();
+      if (createdConversation?.status === "pending") {
+        alert("درخواست پیام ارسال شد. بعد از پذیرش طرف مقابل، گفتگو فعال می‌شود.");
+        return;
+      }
       setActiveConversationId(conversationId);
     }
     setViewingUser(null);
     setActiveTab('inbox');
+  };
+
+  const handleRespondMessageRequest = async (conversationId: string, accept: boolean) => {
+    const { error } = await supabase.rpc("respond_message_request", { target_conversation: conversationId, accept_request: accept });
+    if (error) { alert(error.message || "به‌روزرسانی درخواست پیام انجام نشد."); return; }
+    await refreshConversations();
   };
 
   const handleSendMessage = async (text: string) => {
@@ -2931,6 +2969,7 @@ const App: React.FC = () => {
              conversations={conversations}
              onSelectConversation={setActiveConversationId}
              onStartConversation={handleOpenChat}
+             onRespondMessageRequest={handleRespondMessageRequest}
              currentUserId={session?.user?.id || ""}
            />
         );
@@ -2985,7 +3024,7 @@ const App: React.FC = () => {
 
       {/* Overlays */}
       <AnimatePresence>
-        {activeConversationId && conversations.some(c => c.id === activeConversationId) && (
+        {activeConversationId && conversations.some(c => c.id === activeConversationId && c.status === "accepted") && (
           <ChatDetail 
              key="chat-detail"
              conversation={conversations.find(c => c.id === activeConversationId)!}

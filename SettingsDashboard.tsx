@@ -268,11 +268,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
                   </span>
                   <span className="text-gray-400 text-sm mt-1">Add an extra layer of security to your logins.</span>
                 </div>
-                <ToggleSwitch 
-                  isActive={settings.twoFactorAuth} 
-                  onToggle={() => updateSetting('twoFactorAuth', !settings.twoFactorAuth)}
-                  accentBg={currentAccent.bg}
-                />
+                <span className="rounded-full border border-amber-400/20 bg-amber-400/[0.07] px-3 py-1 text-xs text-amber-200">Not configured</span>
               </div>
 
               <div className="bg-white/5 backdrop-blur-md border border-white/10 hover:border-white/20 transition-all duration-300 rounded-2xl p-6">

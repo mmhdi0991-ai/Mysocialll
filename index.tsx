@@ -2909,17 +2909,44 @@ const App: React.FC = () => {
     );
   };
   
-  const [following, setFollowing] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('aura_following') || '[]');
-    } catch (e) {
-      return [];
-    }
-  });
+  const [following, setFollowing] = useState<string[]>([]);
 
+  // The signed-in account's server relationships are authoritative; never reuse
+  // another account's browser-only follow list on a shared device.
   useEffect(() => {
-    localStorage.setItem('aura_following', JSON.stringify(following));
-  }, [following]);
+    let cancelled = false;
+    const loadFollowing = async () => {
+      const userId = session?.user?.id;
+      if (!userId) {
+        setFollowing([]);
+        return;
+      }
+      const { data: relations, error: relationError } = await supabase
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", userId);
+      if (relationError) {
+        console.error("Could not load following relationships", relationError);
+        return;
+      }
+      const ids = [...new Set((relations || []).map(row => row.following_id))];
+      if (!ids.length) {
+        if (!cancelled) setFollowing([]);
+        return;
+      }
+      const { data: profiles, error: profileError } = await supabase
+        .from("profiles")
+        .select("username")
+        .in("id", ids);
+      if (profileError) {
+        console.error("Could not resolve following usernames", profileError);
+        return;
+      }
+      if (!cancelled) setFollowing((profiles || []).map(row => row.username).filter((name): name is string => Boolean(name)));
+    };
+    void loadFollowing();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
 
   const handleToggleFollow = async (username: string) => {
     if (!session?.user?.id || !username || username === userProfile.username) return;

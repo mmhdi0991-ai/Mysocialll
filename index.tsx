@@ -2801,24 +2801,24 @@ const App: React.FC = () => {
     setStories(prev => [newStory, ...prev]);
   };
 
-  const handleStoryReply = (username: string, text: string) => {
-    setConversations(prev => {
-      const message = { id: Date.now().toString(), text, senderId: 'me', timestamp: new Date() };
-      const exists = prev.some(c => c.user.username === username);
-      if (exists) {
-        return prev.map(c => (c.user.username === username ? { ...c, messages: [...c.messages, message] } : c));
-      }
-      const story = stories.find(st => st.user === username);
-      return [
-        {
-          id: `conv-${username}`,
-          user: { name: username, username, avatar: story?.avatar || story?.img || '', isOnline: false },
-          messages: [message],
-          unreadCount: 0,
-        },
-        ...prev,
-      ];
+  const handleStoryReply = async (username: string, text: string) => {
+    if (!session?.user?.id || !text.trim()) return;
+    const existing = conversations.find(c => c.user.username === username);
+    let conversationId = existing?.id;
+    if (!conversationId) {
+      const { data: target, error: targetError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (targetError || !target?.id) { alert("ارسال پاسخ ممکن نشد؛ حساب کاربر پیدا نشد."); return; }
+      const { data, error } = await supabase.rpc("create_conversation", { other_user: target.id });
+      if (error || !data) { alert(error?.message || "ارسال پاسخ ممکن نشد."); return; }
+      conversationId = data;
+    }
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: session.user.id,
+      body: text.trim(),
     });
+    if (error) { alert(error.message || "ارسال پاسخ انجام نشد."); return; }
+    await refreshConversations();
   };
 
   const handleCreatePost = async (image: string, caption: string, videoUrl?: string, videoFile?: File) => {

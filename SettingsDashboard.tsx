@@ -42,7 +42,7 @@ const ACCENT_COLORS = [
   { id: 'pink', name: 'Sunrise Pink', bg: 'bg-rose-500', shadow: 'shadow-rose-500/40', ring: 'ring-rose-500', glow: 'shadow-[0_0_15px_rgba(244,63,94,0.5)]' },
 ];
 
-export const SettingsDashboard: React.FC<{ onSignOut?: () => void }> = ({ onSignOut }) => {
+export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?: string }> = ({ onSignOut, currentEmail }) => {
   const [activeCategory, setActiveCategory] = useState<'account' | 'security' | 'appearance' | 'notifications' | 'privacy'>('account');
   const [settings, setSettings] = useState<SettingsData>(DEFAULT_SETTINGS);
   const [isSaving, setIsSaving] = useState(false);
@@ -420,9 +420,16 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void }> = ({ onSign
   return (
     <div className="pb-32 pt-8 min-h-screen font-sans selection:bg-white/20 selection:text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 className="text-2xl font-bold mb-7 text-white tracking-tight">
+            <h1 className="text-2xl font-bold mb-3 text-white tracking-tight">
                 Settings
             </h1>
+            <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-500">Currently signed in</p>
+                <p className="mt-1 truncate text-sm font-medium text-zinc-200">{currentEmail || "Account email unavailable"}</p>
+              </div>
+              {onSignOut && <button type="button" onClick={onSignOut} className="shrink-0 rounded-xl border border-red-400/20 px-3 py-2 text-xs font-medium text-red-300 transition hover:bg-red-400/[0.08]">Switch account / Sign out</button>}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-5 lg:gap-8 items-start">
                 {/* Vertical settings navigation */}

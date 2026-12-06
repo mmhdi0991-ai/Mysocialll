@@ -31,7 +31,8 @@ export const AuthScreen: React.FC = () => {
           options: { data: { username: cleanUsername, display_name: username.trim() } },
         });
         if (authError) throw authError;
-        if (data.session) {
+        if (data.session?.user) {
+          await ensureSignupProfile(data.session.user.id);
           setNotice("حساب شما ساخته شد؛ در حال ورود به My Social هستید.");
           setVerificationMode(false);
         } else {
@@ -60,6 +61,21 @@ export const AuthScreen: React.FC = () => {
     }
   };
 
+  const ensureSignupProfile = async (userId: string) => {
+    const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_.]/g, "");
+    if (cleanUsername.length < 3) throw new Error("نام کاربری باید حداقل ۳ کاراکتر داشته باشد.");
+    const { error: profileError } = await supabase.from("profiles").upsert({
+      id: userId,
+      username: cleanUsername,
+      display_name: username.trim(),
+      bio: "",
+      website: "",
+      avatar_url: "",
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "id" });
+    if (profileError) throw profileError;
+  };
+
   const verifyEmailCode = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
@@ -77,6 +93,8 @@ export const AuthScreen: React.FC = () => {
         type: "signup",
       });
       if (verifyError) throw verifyError;
+      const { data: currentUser } = await supabase.auth.getUser();
+      if (currentUser.user) await ensureSignupProfile(currentUser.user.id);
       setNotice("ایمیل با موفقیت تأیید شد. در حال ورود به My Social...");
       setVerificationMode(false);
     } catch (e) {

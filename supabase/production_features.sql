@@ -2,6 +2,14 @@
 -- Run AFTER schema.sql, privacy_relationships.sql and notifications.sql.
 begin;
 
+-- Store media metadata for uploaded post/story files.
+alter table public.posts
+  add column if not exists media_type text not null default 'image'
+    check (media_type in ('image','video'));
+alter table public.stories
+  add column if not exists media_type text not null default 'image'
+    check (media_type in ('image','video'));
+
 -- Durable saves (never stored only in the browser).
 create table if not exists public.saved_posts (
   user_id uuid not null references auth.users(id) on delete cascade,

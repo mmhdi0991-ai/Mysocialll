@@ -123,7 +123,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       html[data-ms-theme="light"] .bg-background, html[data-ms-theme="light"] .bg-black { background-color: #f4f2ee !important; }
       html[data-ms-theme="light"] .text-white { color: #191919 !important; }
       html[data-ms-theme="light"] .text-gray-400, html[data-ms-theme="light"] .text-zinc-400 { color: #686868 !important; }`;
-    return () => { root.style.removeProperty('--ms-accent'); delete root.dataset.msTheme; };
+    // Keep the selected appearance active when the settings panel closes.
   }, [settings.theme, settings.accentColor]);
 
   const renderContent = () => {

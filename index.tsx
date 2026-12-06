@@ -2905,6 +2905,21 @@ const App: React.FC = () => {
     const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
     if (profileError) { console.error("Could not load chat profiles", profileError); return; }
     const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    const mappedMessagesByConversation = new Map<string, Message[]>();
+    for (const conversationId of conversationIds) {
+      const rows = (messageRows || []).filter(message => message.conversation_id === conversationId);
+      const mappedMessages = await Promise.all(rows.map(async message => {
+        if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
+          try {
+            const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
+            const { data: signed } = await supabase.storage.from("chat-media").createSignedUrl(media.path, 3600);
+            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type, mediaUrl: signed?.signedUrl } as Message;
+          } catch (error) { console.error("Could not resolve chat media", error); }
+        }
+        return { id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) } as Message;
+      }));
+      mappedMessagesByConversation.set(conversationId, mappedMessages);
+    }
     const mapped: Conversation[] = visibleRows.map(row => {
       const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
       const profile = otherMember ? profileById.get(otherMember.user_id) : null;
@@ -2914,7 +2929,7 @@ const App: React.FC = () => {
         status: row.status,
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
-        messages: (messageRows || []).filter(message => message.conversation_id === row.id).map(message => ({ id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) })),
+        messages: mappedMessagesByConversation.get(row.id) || [],
         unreadCount: 0,
       };
     }).filter((item): item is Conversation => item !== null);

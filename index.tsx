@@ -1226,16 +1226,52 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
 interface InboxViewProps {
   conversations: Conversation[];
   onSelectConversation: (id: string) => void;
+  onStartConversation: (username: string) => void;
+  currentUserId: string;
 }
 
-const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversation }) => {
+const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversation, onStartConversation, currentUserId }) => {
   const [query, setQuery] = useState("");
   const [showNewMessage, setShowNewMessage] = useState(false);
+  const [people, setPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
+  const [searchingPeople, setSearchingPeople] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
   const filteredConversations = conversations.filter((conv) =>
     [conv.user.name, conv.user.username, conv.messages[conv.messages.length - 1]?.text ?? ""]
       .some((value) => value.toLowerCase().includes(normalizedQuery))
   );
+
+  useEffect(() => {
+    if (!showNewMessage || normalizedQuery.length < 2 || !currentUserId) {
+      setPeople([]);
+      setSearchingPeople(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSearchingPeople(true);
+      const safeQuery = normalizedQuery.replace(/[%,()_]/g, "");
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id,username,display_name,avatar_url")
+        .ilike("username", `%${safeQuery}%`)
+        .neq("id", currentUserId)
+        .limit(15);
+      if (!cancelled) {
+        if (error) {
+          console.error("User search failed", error);
+          setPeople([]);
+        } else {
+          setPeople(data || []);
+        }
+        setSearchingPeople(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [showNewMessage, normalizedQuery, currentUserId]);
 
   return (
     <div className="min-h-screen pb-32 pt-3">
@@ -1246,7 +1282,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
         </div>
         <button
           type="button"
-          onClick={() => { setShowNewMessage((value) => !value); setQuery(""); }}
+          onClick={() => { setShowNewMessage((value) => !value); setQuery(""); setPeople([]); }}
           aria-label={showNewMessage ? "Close new message" : "Start a conversation"}
           aria-expanded={showNewMessage}
           className={`h-11 w-11 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${showNewMessage ? "border-gold/40 bg-gold/10 text-gold" : "border-white/10 bg-white/[0.05] text-white hover:border-gold/40"}`}
@@ -1257,8 +1293,8 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
 
       {showNewMessage && (
         <div className="mx-4 mb-4 rounded-2xl border border-gold/20 bg-gold/[0.06] px-4 py-3">
-          <p className="text-sm font-semibold text-white">Start a conversation</p>
-          <p className="text-xs text-zinc-400 mt-1">Choose someone from your existing conversations.</p>
+          <p className="text-sm font-semibold text-white">New message</p>
+          <p className="text-xs text-zinc-400 mt-1">Search by username to start a real conversation.</p>
         </div>
       )}
 
@@ -1269,83 +1305,86 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={showNewMessage ? "Find a person..." : "Search messages or people"}
+            placeholder={showNewMessage ? "Search username..." : "Search messages or people"}
             aria-label="Search messages or people"
             className="w-full bg-white/[0.05] border border-white/10 rounded-xl py-3 pl-10 pr-10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-gold/40 transition-colors"
           />
           {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white"
-            >
+            <button type="button" onClick={() => setQuery("")} aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white">
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
 
-      <div className="px-4 pb-2 flex items-center justify-between">
-        <h2 className="text-[11px] uppercase tracking-[0.18em] text-zinc-500 font-semibold">
-          {showNewMessage ? "Choose a conversation" : "Recent"}
-        </h2>
-        {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
-      </div>
-
-      <div className="space-y-1">
-        {filteredConversations.map((conv) => (
-          <button
-            key={conv.id}
-            type="button"
-            onClick={() => { onSelectConversation(conv.id); setShowNewMessage(false); setQuery(""); }}
-            className="w-full flex items-center px-4 py-3 text-left transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]"
-          >
-            <div className="relative mr-4 shrink-0">
-              <div className="w-14 h-14 rounded-full p-[1px] bg-white/10">
-                {conv.user.avatar ? (
-                  <img src={conv.user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
-                ) : (
-                  <div className="w-full h-full rounded-full bg-zinc-800 flex items-center justify-center text-lg text-zinc-300">
-                    {conv.user.name.slice(0, 1).toUpperCase()}
-                  </div>
-                )}
-              </div>
-              {conv.user.isOnline && (
-                <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-black" />
+      {showNewMessage ? (
+        <div className="space-y-1 px-2">
+          {normalizedQuery.length < 2 ? (
+            <p className="px-4 py-8 text-center text-xs text-zinc-500">Enter at least 2 characters to search users.</p>
+          ) : searchingPeople ? (
+            <p className="px-4 py-8 text-center text-xs text-zinc-500">Searching accounts...</p>
+          ) : people.length ? people.map((person) => (
+            <button key={person.id} type="button"
+              onClick={() => { onStartConversation(person.username); setShowNewMessage(false); setQuery(""); }}
+              className="w-full flex items-center gap-3 px-4 py-3 text-left rounded-xl hover:bg-white/[0.05]">
+              {person.avatar_url ? (
+                <img src={person.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover" />
+              ) : (
+                <div className="w-11 h-11 rounded-full bg-zinc-800 flex items-center justify-center text-white">
+                  {(person.username || "?").slice(0,1).toUpperCase()}
+                </div>
               )}
-            </div>
-
-            <div className="flex-1 min-w-0 border-b border-white/[0.045] py-1">
-              <div className="flex justify-between items-baseline mb-1 gap-3">
-                <h3 className="font-semibold text-white truncate">{conv.user.name}</h3>
-                <span className="text-[11px] text-zinc-500 shrink-0">
-                  {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white truncate">{person.display_name || person.username}</p>
+                <p className="text-xs text-zinc-500">@{person.username}</p>
               </div>
-              <div className="flex justify-between items-center gap-3">
-                <p className={`text-sm truncate ${conv.unreadCount > 0 ? "text-white font-medium" : "text-zinc-500"}`}>
-                  {conv.messages.length > 0
-                    ? `${conv.messages[conv.messages.length - 1].senderId === "me" ? "You: " : ""}${conv.messages[conv.messages.length - 1].text}`
-                    : "No messages yet"}
-                </p>
-                {conv.unreadCount > 0 && (
-                  <span className="min-w-5 h-5 px-1 rounded-full bg-gold flex items-center justify-center text-[10px] font-bold text-black">
-                    {conv.unreadCount}
-                  </span>
-                )}
-              </div>
-            </div>
-          </button>
-        ))}
-        {filteredConversations.length === 0 && (
-          <div className="px-6 py-14 text-center">
-            <Search className="w-7 h-7 text-zinc-600 mx-auto mb-3" />
-            <p className="text-sm text-zinc-300 font-medium">No conversations found</p>
-            <p className="text-xs text-zinc-500 mt-1">Try another name or keyword.</p>
+              <span className="ml-auto text-xs text-gold">Message</span>
+            </button>
+          )) : (
+            <p className="px-4 py-8 text-center text-sm text-zinc-400">No accounts found.</p>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="px-4 pb-2 flex items-center justify-between">
+            <h2 className="text-[11px] uppercase tracking-[0.18em] text-zinc-500 font-semibold">Recent</h2>
+            {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
           </div>
-        )}
-      </div>
+          <div className="space-y-1">
+            {filteredConversations.map((conv) => (
+              <button key={conv.id} type="button"
+                onClick={() => onSelectConversation(conv.id)}
+                className="w-full flex items-center px-4 py-3 text-left transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]">
+                <div className="relative mr-4 shrink-0">
+                  <div className="w-14 h-14 rounded-full p-[1px] bg-white/10">
+                    {conv.user.avatar ? <img src={conv.user.avatar} alt="" className="w-full h-full rounded-full object-cover" /> :
+                      <div className="w-full h-full rounded-full bg-zinc-800 flex items-center justify-center text-lg text-zinc-300">{conv.user.name.slice(0, 1).toUpperCase()}</div>}
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0 border-b border-white/[0.045] py-1">
+                  <div className="flex justify-between items-baseline mb-1 gap-3">
+                    <h3 className="font-semibold text-white truncate">{conv.user.name}</h3>
+                    <span className="text-[11px] text-zinc-500 shrink-0">
+                      {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                  <p className="text-sm text-zinc-500 truncate">
+                    {conv.messages.length > 0 ? `${conv.messages[conv.messages.length - 1].senderId === currentUserId ? "You: " : ""}${conv.messages[conv.messages.length - 1].text}` : "No messages yet"}
+                  </p>
+                </div>
+              </button>
+            ))}
+            {filteredConversations.length === 0 && (
+              <div className="px-6 py-14 text-center">
+                <Search className="w-7 h-7 text-zinc-600 mx-auto mb-3" />
+                <p className="text-sm text-zinc-300 font-medium">No conversations found</p>
+                <p className="text-xs text-zinc-500 mt-1">Try another name or keyword.</p>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -2888,9 +2927,11 @@ const App: React.FC = () => {
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
         case 'inbox': return (
-           <InboxView 
-             conversations={conversations} 
-             onSelectConversation={setActiveConversationId} 
+           <InboxView
+             conversations={conversations}
+             onSelectConversation={setActiveConversationId}
+             onStartConversation={handleOpenChat}
+             currentUserId={session?.user?.id || ""}
            />
         );
         case 'profile': return (

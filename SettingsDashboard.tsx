@@ -134,7 +134,17 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       html[data-ms-theme="light"] body { background: #f4f2ee !important; color: #181818 !important; }
       html[data-ms-theme="light"] .bg-background, html[data-ms-theme="light"] .bg-black { background-color: #f4f2ee !important; }
       html[data-ms-theme="light"] .text-white { color: #191919 !important; }
-      html[data-ms-theme="light"] .text-gray-400, html[data-ms-theme="light"] .text-zinc-400 { color: #686868 !important; }`;
+      html[data-ms-theme="light"] .text-gray-400, html[data-ms-theme="light"] .text-zinc-400 { color: #686868 !important; }
+      html[data-ms-theme="light"] .explore-header { background: rgba(250,249,246,.94) !important; border-bottom-color: #e8e4dc !important; box-shadow: 0 8px 24px rgba(30,25,15,.045); }
+      html[data-ms-theme="light"] .explore-header h2 { color: #171717 !important; }
+      html[data-ms-theme="light"] .explore-header .text-zinc-500 { color: #858078 !important; }
+      html[data-ms-theme="light"] .explore-header input[type="search"] { background: #fff !important; color: #242424 !important; border-color: #e4e0d8 !important; box-shadow: 0 2px 8px rgba(25,20,10,.035); }
+      html[data-ms-theme="light"] .explore-header input[type="search"]::placeholder { color: #99938a !important; }
+      html[data-ms-theme="light"] .explore-header input[type="search"]:focus { border-color: var(--ms-accent) !important; background: #fff !important; }
+      html[data-ms-theme="light"] .explore-category:not(.bg-gold) { background: #fff !important; color: #625e57 !important; border-color: #e5e1d9 !important; box-shadow: 0 1px 3px rgba(30,25,15,.035); }
+      html[data-ms-theme="light"] .explore-category:not(.bg-gold):hover { background: #f1eee8 !important; color: #222 !important; border-color: #d5cfc4 !important; }
+      html[data-ms-theme="light"] .explore-header button[aria-label="Refresh Explore order"] { background: #fff !important; color: #625e57 !important; border-color: #e5e1d9 !important; }
+      html[data-ms-theme="light"] .explore-header button[aria-label="Refresh Explore order"]:hover { color: #222 !important; border-color: var(--ms-accent) !important; }`;
     // Keep the selected appearance active when the settings panel closes.
   }, [settings.theme, settings.accentColor]);
 

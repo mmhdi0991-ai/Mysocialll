@@ -2531,7 +2531,27 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!session?.user) return;
+    if (!session?.user) {
+      setUserProfile({
+        ...INITIAL_PROFILE,
+        name: "",
+        username: "",
+        bio: "",
+        website: "",
+        avatar: "",
+        stats: { posts: "0", followers: "0", following: "0" },
+      });
+      return;
+    }
+    setUserProfile({
+      ...INITIAL_PROFILE,
+      name: "",
+      username: "",
+      bio: "",
+      website: "",
+      avatar: "",
+      stats: { posts: "0", followers: "0", following: "0" },
+    });
     let cancelled = false;
     const loadProfile = async () => {
       const { data, error } = await supabase
@@ -2608,57 +2628,7 @@ const App: React.FC = () => {
     stats: { posts: "0", followers: "0", following: "0" },
   });
 
-  // Keep profile cache isolated per authenticated account. Never reuse the
-  // previous account's profile from a shared browser-wide localStorage key.
-  useEffect(() => {
-    const userId = session?.user?.id;
-    if (!userId) {
-      setUserProfile({
-        ...INITIAL_PROFILE,
-        name: "",
-        username: "",
-        bio: "",
-        website: "",
-        avatar: "",
-        stats: { posts: "0", followers: "0", following: "0" },
-      });
-      return;
-    }
-    const cacheKey = `aura_user_profile:${userId}`;
-    try {
-      const saved = localStorage.getItem(cacheKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setUserProfile({
-          ...INITIAL_PROFILE,
-          ...parsed,
-          stats: { posts: "0", followers: "0", following: "0", ...(parsed.stats || {}) },
-        });
-      } else {
-        setUserProfile({
-          ...INITIAL_PROFILE,
-          name: "",
-          username: "",
-          bio: "",
-          website: "",
-          avatar: "",
-          stats: { posts: "0", followers: "0", following: "0" },
-        });
-      }
-    } catch (e) {
-      console.error("Could not load account profile cache", e);
-    }
-  }, [session?.user?.id]);
 
-  useEffect(() => {
-    const userId = session?.user?.id;
-    if (!userId) return;
-    try {
-      localStorage.setItem(`aura_user_profile:${userId}`, JSON.stringify(userProfile));
-    } catch (e) {
-      console.error("Failed to save account profile", e);
-    }
-  }, [userProfile, session?.user?.id]);
   const [stories, setStories] = useState<Story[]>(() => {
     try {
       const saved: Story[] = JSON.parse(localStorage.getItem('mysocial_user_stories') || '[]');

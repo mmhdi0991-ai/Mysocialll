@@ -86,16 +86,12 @@ interface Conversation {
 
 // --- Mock Data ---
 const INITIAL_PROFILE: UserProfile = {
-  name: "Alex User",
-  username: "alex_designs",
-  bio: "Digital Artist & Developer 🌐\nBuilding the metaverse one pixel at a time.",
-  website: "mysocial.app/alex",
-  avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop",
-  stats: {
-    posts: "1.2k",
-    followers: "84k",
-    following: "350"
-  }
+  name: "",
+  username: "",
+  bio: "",
+  website: "",
+  avatar: "",
+  stats: { posts: "0", followers: "0", following: "0" }
 };
 
 // --- Media storage (IndexedDB): large videos can't live in localStorage ---

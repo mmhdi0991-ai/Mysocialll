@@ -1808,7 +1808,7 @@ const ExploreView: React.FC<{
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto pb-36">
-      <header className="sticky top-0 z-20 bg-black/70 backdrop-blur-xl border-b border-white/[0.06] px-4 pt-5 pb-3">
+      <header className="explore-header sticky top-0 z-20 bg-black/70 backdrop-blur-xl border-b border-white/[0.06] px-4 pt-5 pb-3">
         <div className="flex items-end justify-between mb-4">
           <h2 className="text-2xl font-bold text-white">Explore</h2>
           <div className="flex items-center gap-3">
@@ -1861,7 +1861,7 @@ const ExploreView: React.FC<{
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => pickCategory(category)}
-                className={`shrink-0 h-8 px-4 rounded-full text-[11px] uppercase tracking-[0.16em] font-medium transition-colors ${
+                className={`explore-category shrink-0 h-8 px-4 rounded-full text-[11px] uppercase tracking-[0.16em] font-medium transition-colors ${
                   isActive
                     ? "bg-gold text-black"
                     : "border border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/20"

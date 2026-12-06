@@ -1359,7 +1359,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
                 <p className="px-2 py-3 text-xs text-zinc-500">Searching accounts...</p>
               ) : people.length ? people.map((person) => (
                 <button key={person.id} type="button"
-                  onClick={() => onStartConversation(person.username)}
+                  onClick={() => { void onStartConversation(person.username); setQuery(""); setPeople([]); setShowNewMessage(false); }}
                   className="w-full flex items-center gap-3 px-2 py-3 text-left rounded-xl hover:bg-white/[0.05]">
                   {person.avatar_url ? <img src={person.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center">{(person.username || "?").slice(0,1).toUpperCase()}</div>}
                   <div className="min-w-0"><p className="text-sm font-semibold text-white truncate">{person.display_name || person.username}</p><p className="text-xs text-zinc-500">@{person.username}</p></div>
@@ -2871,7 +2871,7 @@ const App: React.FC = () => {
       supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: true }),
     ]);
     if (conversationError || memberError || messageError) { console.error("Could not load direct messages", conversationError || memberError || messageError); return; }
-    const visibleRows = (conversationRows || []).filter(row => row.status === "accepted" || (row.status === "pending" && row.requested_by !== currentUserId));
+    const visibleRows = (conversationRows || []).filter(row => row.status === "accepted" || row.status === "pending");
     const visibleIds = new Set(visibleRows.map(row => row.id));
     const otherIds = [...new Set((memberRows || []).filter(row => visibleIds.has(row.conversation_id) && row.user_id !== currentUserId).map(row => row.user_id))];
     if (!otherIds.length) { setConversations([]); return; }

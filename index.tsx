@@ -1240,6 +1240,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
   const [searchingPeople, setSearchingPeople] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
   const incomingRequests = conversations.filter((conv) => conv.status === "pending" && conv.requestedBy !== currentUserId);
+  const sentRequests = conversations.filter((conv) => conv.status === "pending" && conv.requestedBy === currentUserId);
   const filteredConversations = conversations.filter((conv) => conv.status === "accepted").filter((conv) =>
     [conv.user.name, conv.user.username, conv.messages[conv.messages.length - 1]?.text ?? ""]
       .some((value) => value.toLowerCase().includes(normalizedQuery))
@@ -1365,6 +1366,23 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
                   <span className="ml-auto text-xs text-gold">Message</span>
                 </button>
               )) : !searchingPeople ? <p className="px-2 py-3 text-xs text-zinc-500">No matching accounts.</p> : null}
+            </section>
+          )}
+          {sentRequests.length > 0 && (
+            <section className="mx-4 mb-5 rounded-2xl border border-white/10 bg-white/[0.025] p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-semibold text-white">Sent requests</h2>
+                <span className="text-xs text-zinc-500">{sentRequests.length}</span>
+              </div>
+              <div className="space-y-3">
+                {sentRequests.map((request) => (
+                  <div key={request.id} className="flex items-center gap-3">
+                    {request.user.avatar ? <img src={request.user.avatar} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center">{request.user.name.slice(0,1).toUpperCase()}</div>}
+                    <div className="min-w-0 flex-1"><p className="text-sm text-white truncate">{request.user.name}</p><p className="text-xs text-zinc-500">@{request.user.username}</p></div>
+                    <span className="text-xs text-zinc-400">Awaiting response</span>
+                  </div>
+                ))}
+              </div>
             </section>
           )}
           {incomingRequests.length > 0 && (
@@ -3002,7 +3020,9 @@ const App: React.FC = () => {
       if (statusError) { alert("وضعیت گفتگو بررسی نشد: " + statusError.message); return; }
       await refreshConversations();
       if (createdConversation?.status === "pending") {
-        alert("درخواست پیام ارسال شد. بعد از پذیرش طرف مقابل، گفتگو فعال می‌شود.");
+        setActiveConversationId(null);
+        setViewingUser(null);
+        setActiveTab('inbox');
         return;
       }
       setActiveConversationId(conversationId);

@@ -70,15 +70,28 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
     });
   };
 
-  const handleManualSave = () => {
-    setIsSaving(true);
-    setSaveSuccess(false);
-    setTimeout(() => {
-      localStorage.setItem('aura_settings', JSON.stringify(settings));
-      setIsSaving(false);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
-    }, 800);
+  const handleManualSave = async () => {
+    setIsSaving(true); setSaveSuccess(false);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please sign in again.");
+      const { data: existing } = await supabase.from('profiles').select('display_name,website,avatar_url').eq('id', user.id).maybeSingle();
+      const { error } = await supabase.from('profiles').upsert({
+        id: user.id,
+        username: settings.username.trim().replace(/^@/, '').toLowerCase(),
+        display_name: existing?.display_name || settings.username.trim(),
+        bio: settings.bio,
+        website: existing?.website || '',
+        avatar_url: existing?.avatar_url || '',
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      localStorage.setItem(settingsKey, JSON.stringify(settings));
+      setSaveSuccess(true); window.setTimeout(() => setSaveSuccess(false), 2500);
+    } catch (error) {
+      console.error("Settings save failed", error);
+      window.alert(error instanceof Error ? error.message : "Could not save settings.");
+    } finally { setIsSaving(false); }
   };
 
   const categories = [

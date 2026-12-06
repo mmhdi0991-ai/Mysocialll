@@ -1246,7 +1246,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
   );
 
   useEffect(() => {
-    if (!showNewMessage || normalizedQuery.length < 2 || !currentUserId) {
+    if (normalizedQuery.length < 2 || !currentUserId) {
       setPeople([]);
       setSearchingPeople(false);
       return;
@@ -1258,7 +1258,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
       const { data, error } = await supabase
         .from("profiles")
         .select("id,username,display_name,avatar_url")
-        .ilike("username", `%${safeQuery}%`)
+        .or(`username.ilike.%${safeQuery}%,display_name.ilike.%${safeQuery}%`)
         .neq("id", currentUserId)
         .limit(15);
       if (!cancelled) {
@@ -1351,6 +1351,22 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
         </div>
       ) : (
         <>
+          {normalizedQuery.length >= 2 && (
+            <section className="mx-4 mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <p className="px-1 pb-2 text-xs font-semibold text-zinc-400">Matching accounts</p>
+              {searchingPeople ? (
+                <p className="px-2 py-3 text-xs text-zinc-500">Searching accounts...</p>
+              ) : people.length ? people.map((person) => (
+                <button key={person.id} type="button"
+                  onClick={() => onStartConversation(person.username)}
+                  className="w-full flex items-center gap-3 px-2 py-3 text-left rounded-xl hover:bg-white/[0.05]">
+                  {person.avatar_url ? <img src={person.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center">{(person.username || "?").slice(0,1).toUpperCase()}</div>}
+                  <div className="min-w-0"><p className="text-sm font-semibold text-white truncate">{person.display_name || person.username}</p><p className="text-xs text-zinc-500">@{person.username}</p></div>
+                  <span className="ml-auto text-xs text-gold">Message</span>
+                </button>
+              )) : !searchingPeople ? <p className="px-2 py-3 text-xs text-zinc-500">No matching accounts.</p> : null}
+            </section>
+          )}
           {incomingRequests.length > 0 && (
             <section className="mx-4 mb-5 rounded-2xl border border-gold/20 bg-gold/[0.05] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -1579,6 +1595,8 @@ const ExploreView: React.FC<{
   const [jitter, setJitter] = useState<Record<number, number>>({});
   const [activeCategory, setActiveCategory] = useState("For you");
   const [query, setQuery] = useState("");
+  const [matchingPeople, setMatchingPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
+  const [searchingPeople, setSearchingPeople] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1635,6 +1653,37 @@ const ExploreView: React.FC<{
 
   const ranked = rankPosts(allPosts, state, previouslySeen.current, jitter);
   const normalizedQuery = query.trim().toLowerCase();
+
+  useEffect(() => {
+    if (normalizedQuery.length < 2) {
+      setMatchingPeople([]);
+      setSearchingPeople(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSearchingPeople(true);
+      const safeQuery = normalizedQuery.replace(/[%,()_]/g, "");
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id,username,display_name,avatar_url")
+        .or(`username.ilike.%${safeQuery}%,display_name.ilike.%${safeQuery}%`)
+        .limit(12);
+      if (!cancelled) {
+        if (error) {
+          console.error("Explore account search failed", error);
+          setMatchingPeople([]);
+        } else {
+          setMatchingPeople((data || []).filter((person) => person.username?.toLowerCase() !== currentUsername.toLowerCase()));
+        }
+        setSearchingPeople(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [normalizedQuery, currentUsername]);
 
   const visiblePosts = ranked.filter((post) => {
     if (activeCategory === "Reels" && !post.isReel) return false;
@@ -1771,6 +1820,23 @@ const ExploreView: React.FC<{
           })}
         </div>
       </header>
+
+      {normalizedQuery.length >= 2 && (
+        <section className="mx-3 mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
+          <div className="flex items-center justify-between px-1 pb-2">
+            <p className="text-xs font-semibold text-zinc-300">Accounts</p>
+            {searchingPeople && <span className="text-[10px] text-zinc-500">Searching...</span>}
+          </div>
+          {matchingPeople.length ? matchingPeople.map((person) => (
+            <button key={person.id} type="button" onClick={() => onOpenUser(person.username)}
+              className="w-full flex items-center gap-3 rounded-xl px-2 py-3 text-left hover:bg-white/[0.05]">
+              {person.avatar_url ? <img src={person.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="h-10 w-10 rounded-full bg-zinc-800 flex items-center justify-center text-white">{(person.username || "?").slice(0,1).toUpperCase()}</div>}
+              <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{person.display_name || person.username}</p><p className="text-xs text-zinc-500">@{person.username}</p></div>
+              <span className="ml-auto text-xs text-gold">View profile</span>
+            </button>
+          )) : !searchingPeople ? <p className="px-2 py-3 text-xs text-zinc-500">No matching accounts.</p> : null}
+        </section>
+      )}
 
       <div className="px-1 pt-1">
         {isLoading ? (

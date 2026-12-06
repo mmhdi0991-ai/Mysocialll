@@ -2206,7 +2206,7 @@ const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
 const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }) => (
   <nav
     aria-label="Main navigation"
-    className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[#080808]/95 backdrop-blur-xl"
+    className="app-nav-dock fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[#080808]/95 backdrop-blur-xl"
     style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
   >
     <ul className="mx-auto flex h-[58px] max-w-lg items-center justify-around px-3">
@@ -3297,7 +3297,31 @@ const App: React.FC = () => {
   if (!session) return <AuthScreen />;
 
   return (
-    <div className="min-h-screen bg-background text-white font-sans selection:bg-gold/30 selection:text-white overflow-hidden">
+    <div className="app-shell min-h-screen bg-background text-white font-sans selection:bg-gold/30 selection:text-white overflow-hidden">
+      <style>{`
+        :root { --ms-radius: 22px; --ms-shadow: 0 12px 34px rgba(35,29,20,.055); --ms-surface: #fff; --ms-line: #e9e4da; }
+        html[data-ms-theme="light"] body { background: #f5f4f0 !important; color: #24221e !important; }
+        html[data-ms-theme="light"] .app-shell { min-height: 100dvh; color: #24221e !important; background: radial-gradient(ellipse at 50% -18%, rgba(212,185,140,.18), transparent 42%), #f5f4f0 !important; }
+        html[data-ms-theme="light"] .app-shell .text-white { color: #24221e !important; }
+        html[data-ms-theme="light"] .app-shell .text-zinc-200, html[data-ms-theme="light"] .app-shell .text-zinc-300 { color: #514d45 !important; }
+        html[data-ms-theme="light"] .app-shell .text-zinc-400, html[data-ms-theme="light"] .app-shell .text-gray-400 { color: #817b70 !important; }
+        html[data-ms-theme="light"] .app-shell [class*="border-white/"] { border-color: #e8e3d9 !important; }
+        html[data-ms-theme="light"] .app-shell [class*="bg-white/"] { background-color: rgba(255,255,255,.78) !important; }
+        html[data-ms-theme="light"] .app-shell [class*="hover:bg-white/"]:hover { background-color: #f0ede7 !important; }
+        html[data-ms-theme="light"] .app-shell [class*="bg-[#080808]"], html[data-ms-theme="light"] .app-shell [class*="bg-[#0c0c0c]"], html[data-ms-theme="light"] .app-shell [class*="bg-zinc-950"] { background-color: #fff !important; }
+        html[data-ms-theme="light"] .app-shell input:not([type="checkbox"]), html[data-ms-theme="light"] .app-shell textarea, html[data-ms-theme="light"] .app-shell select { color: #29261f; }
+        html[data-ms-theme="light"] .app-shell input::placeholder, html[data-ms-theme="light"] .app-shell textarea::placeholder { color: #a19a8e; }
+        html[data-ms-theme="light"] .app-shell button { -webkit-tap-highlight-color: transparent; }
+        html[data-ms-theme="light"] .app-shell button:focus-visible, html[data-ms-theme="light"] .app-shell a:focus-visible, html[data-ms-theme="light"] .app-shell input:focus-visible { outline: 2px solid var(--ms-accent, #c8a878); outline-offset: 3px; }
+        .app-shell button, .app-shell a { transition-timing-function: cubic-bezier(.2,.8,.2,1); }
+        .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+        html[data-ms-theme="light"] .app-nav-dock { background: rgba(255,255,255,.88) !important; border-color: #e8e3d9 !important; box-shadow: 0 -8px 32px rgba(45,37,24,.07); backdrop-filter: blur(24px) saturate(1.4); }
+        html[data-ms-theme="light"] .app-nav-dock button { color: #888174; }
+        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] { color: #9a7746 !important; }
+        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] > span:first-child { background: rgba(198,164,111,.14) !important; }
+        @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 66px !important; max-width: 560px !important; } }
+        @media (prefers-reduced-motion: reduce) { .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+      `}</style>
       <AnimatePresence mode="wait">
         <motion.div 
             key={activeTab}

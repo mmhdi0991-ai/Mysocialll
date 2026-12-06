@@ -1241,7 +1241,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         </div>
         <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between px-2 text-[10px] text-zinc-500"><span>{recording ? "Recording voice… tap stop to send" : "Private conversation"}</span><span>{mediaBusy ? "Uploading…" : "Gallery · Voice"}</span></div>
       </div>
-    
+    </motion.div>
   );
 };
 

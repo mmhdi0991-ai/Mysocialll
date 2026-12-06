@@ -1138,6 +1138,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
   const [inputText, setInputText] = useState("");
   const [recording, setRecording] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -1172,6 +1173,12 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
     } catch (error) { console.error("Microphone permission failed", error); window.alert("برای ارسال ویس، دسترسی میکروفون را در مرورگر فعال کن."); }
   };
   useEffect(() => () => streamRef.current?.getTracks().forEach(track => track.stop()), []);
+  useEffect(() => {
+    if (!previewImage) return;
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setPreviewImage(null); };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [previewImage]);
 
   return (
     <motion.div 
@@ -1200,6 +1207,13 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         </div>
       </div>
 
+      {previewImage && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="نمایش تصویر" onClick={() => setPreviewImage(null)}>
+          <button type="button" aria-label="بستن تصویر" onClick={() => setPreviewImage(null)} className="absolute right-4 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white shadow-xl"><X className="h-6 w-6" /></button>
+          <img src={previewImage} alt="تصویر ارسالی" onClick={event => event.stopPropagation()} className="max-h-[88vh] max-w-full rounded-xl object-contain shadow-2xl" />
+        </div>
+      )}
+
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-background">
         {conversation.messages.map((msg, index) => {
@@ -1219,7 +1233,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                 }`}
               >
                 {msg.mediaType === "image" && msg.mediaUrl ? (
-                  <a href={msg.mediaUrl} target="_blank" rel="noreferrer" className="block"><img src={msg.mediaUrl} alt="Shared image" className="max-h-72 w-full rounded-xl object-cover" /></a>
+                  <button type="button" onClick={() => setPreviewImage(msg.mediaUrl!)} aria-label="نمایش بزرگ تصویر" className="block w-full overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-[#d4b98c]"><img src={msg.mediaUrl} alt="Shared image" className="max-h-72 w-full rounded-xl object-cover" /></button>
                 ) : msg.mediaType === "audio" && msg.mediaUrl ? (
                   <div className="min-w-[220px]"><div className="mb-2 flex items-center gap-2 text-xs opacity-80">🎙️ Voice message</div><audio controls src={msg.mediaUrl} className="max-w-full" /></div>
                 ) : msg.text}

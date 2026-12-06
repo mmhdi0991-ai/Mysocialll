@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence, useScroll, useTransform, useAnimation, PanInfo } from "framer-motion";
 import { 
   Home, Search, PlusSquare, MessageCircle, User, 
-  Heart, Share2, MoreHorizontal, Camera, Sparkles, 
+  Heart, Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
   Trash2, Bell, ArrowLeft, CheckCheck, Heart as HeartIcon, UserPlus, UserCheck, Clock3,
 } from "lucide-react";
@@ -70,6 +70,8 @@ interface Message {
   text: string;
   senderId: string; // 'me' or user handle
   timestamp: Date;
+  mediaType?: "image" | "audio";
+  mediaUrl?: string;
 }
 
 interface Conversation {
@@ -1129,10 +1131,16 @@ interface ChatDetailProps {
   currentUserId: string;
   onBack: () => void;
   onSend: (text: string) => void;
+  onSendMedia: (file: File | Blob, type: "image" | "audio") => Promise<void>;
 }
 
-const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, onBack, onSend }) => {
+const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, onBack, onSend, onSendMedia }) => {
   const [inputText, setInputText] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -1143,12 +1151,27 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
     scrollToBottom();
   }, [conversation.messages]);
 
-  const handleSend = () => {
-    if (inputText.trim()) {
-      onSend(inputText);
-      setInputText("");
-    }
+  const handleSend = () => { if (inputText.trim()) { onSend(inputText); setInputText(""); } };
+  const handleGalleryImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+    setMediaBusy(true); try { await onSendMedia(file, "image"); } finally { setMediaBusy(false); }
   };
+  const toggleRecording = async () => {
+    if (recording && recorderRef.current) { recorderRef.current.stop(); setRecording(false); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); streamRef.current = stream;
+      const recorder = new MediaRecorder(stream); recorderRef.current = recorder; const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop()); streamRef.current = null;
+        const audio = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        if (audio.size) { setMediaBusy(true); try { await onSendMedia(audio, "audio"); } finally { setMediaBusy(false); } }
+      };
+      recorder.start(); setRecording(true);
+    } catch (error) { console.error("Microphone permission failed", error); window.alert("برای ارسال ویس، دسترسی میکروفون را در مرورگر فعال کن."); }
+  };
+  useEffect(() => () => streamRef.current?.getTracks().forEach(track => track.stop()), []);
 
   return (
     <motion.div 
@@ -1195,7 +1218,11 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                     : 'bg-white/10 text-white rounded-tl-sm'
                 }`}
               >
-                {msg.text}
+                {msg.mediaType === "image" && msg.mediaUrl ? (
+                  <a href={msg.mediaUrl} target="_blank" rel="noreferrer" className="block"><img src={msg.mediaUrl} alt="Shared image" className="max-h-72 w-full rounded-xl object-cover" /></a>
+                ) : msg.mediaType === "audio" && msg.mediaUrl ? (
+                  <div className="min-w-[220px]"><div className="mb-2 flex items-center gap-2 text-xs opacity-80">🎙️ Voice message</div><audio controls src={msg.mediaUrl} className="max-w-full" /></div>
+                ) : msg.text}
               </div>
             </motion.div>
           );
@@ -1204,23 +1231,17 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
       </div>
 
       {/* Input */}
-      <div className="p-4 bg-black/90 border-t border-white/10 pb-8">
-        <div className="flex items-center bg-white/[0.06] border border-white/[0.08] rounded-full px-4 py-2">
-            <input 
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Message..."
-              className="flex-1 bg-transparent text-white text-sm placeholder-gray-400 focus:outline-none px-2"
-            />
-            {inputText ? (
-              <button onClick={handleSend} className="p-2">
-                 <Send className="w-6 h-6 text-primary" />
-              </button>
-            ) : null}
+      <div className="border-t border-white/10 bg-[#080808]/95 px-3 pt-3 pb-8 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-3xl items-center gap-2 rounded-[26px] border border-[#d4b98c]/20 bg-white/[0.055] p-2 shadow-[0_12px_40px_rgba(0,0,0,0.28)]">
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleGalleryImage} />
+          <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-[#d4b98c]"><ImagePlus className="h-5 w-5" /></button>
+          <input value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} placeholder="Write a message..." className="min-w-0 flex-1 bg-transparent px-2 text-sm text-white placeholder-gray-500 focus:outline-none" />
+          {inputText.trim() ? <button type="button" onClick={handleSend} disabled={mediaBusy} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ead5ad] to-[#b99560] text-black"><Send className="h-5 w-5" /></button> :
+          <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border ${recording ? "border-red-400/40 bg-red-500/20 text-red-300 animate-pulse" : "border-[#d4b98c]/30 bg-[#d4b98c]/10 text-[#d4b98c]"}`}>{recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-5 w-5" />}</button>}
         </div>
+        <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between px-2 text-[10px] text-zinc-500"><span>{recording ? "Recording voice… tap stop to send" : "Private conversation"}</span><span>{mediaBusy ? "Uploading…" : "Gallery · Voice"}</span></div>
       </div>
-    </motion.div>
+    
   );
 };
 
@@ -3071,6 +3092,22 @@ const App: React.FC = () => {
     setActiveConversationId(conversationId);
   };
 
+  const handleSendChatMedia = async (file: File | Blob, type: "image" | "audio") => {
+    const conversationId = activeConversationId, senderId = session?.user?.id;
+    if (!conversationId || !senderId) return;
+    if (file.size > 12 * 1024 * 1024) { window.alert("حجم فایل باید کمتر از ۱۲ مگابایت باشد."); return; }
+    const ext = type === "image" ? ((file as File).name?.split(".").pop() || "jpg") : "webm";
+    const path = `${conversationId}/${senderId}/${crypto.randomUUID()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, file, { contentType: file.type || (type === "audio" ? "audio/webm" : "image/jpeg") });
+    if (uploadError) { console.error("Chat media upload failed", uploadError); window.alert("آپلود فایل انجام نشد: " + uploadError.message); return; }
+    const body = "MSMEDIA:" + JSON.stringify({ type, path });
+    const { data: saved, error } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: senderId, body }).select("id,created_at").single();
+    if (error || !saved) { console.error("Chat media message failed", error); window.alert(error?.message || "ارسال فایل انجام نشد."); return; }
+    const { data: signed } = await supabase.storage.from("chat-media").createSignedUrl(path, 3600);
+    setConversations(current => current.map(c => c.id === conversationId ? { ...c, messages: [...c.messages, { id: saved.id, text: "", senderId, timestamp: new Date(saved.created_at), mediaType: type, mediaUrl: signed?.signedUrl }] } : c));
+    void refreshConversations();
+  };
+
   const handleSendMessage = async (text: string) => {
     const body = text.trim();
     const conversationId = activeConversationId;
@@ -3197,6 +3234,7 @@ const App: React.FC = () => {
               currentUserId={session?.user?.id || ""}
              onBack={() => setActiveConversationId(null)}
              onSend={handleSendMessage}
+             onSendMedia={handleSendChatMedia}
           />
         )}
       </AnimatePresence>

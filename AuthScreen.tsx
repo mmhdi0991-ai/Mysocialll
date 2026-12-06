@@ -131,10 +131,16 @@ export const AuthScreen: React.FC = () => {
       return;
     }
     setResetBusy(true);
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim());
-    setResetBusy(false);
-    if (resetError) setError(resetError.message);
-    else setNotice("اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی رمز ارسال می‌شود.");
+    try {
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+      if (resetError) throw resetError;
+      setNotice("اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی رمز ارسال می‌شود.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ارسال لینک بازیابی انجام نشد. دوباره تلاش کن.");
+    } finally {
+      setResetBusy(false);
+    }
   };
 
   const switchMode = (next: "signin" | "signup") => {

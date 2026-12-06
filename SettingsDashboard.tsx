@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LockKeyhole } from 'lucide-react';
 import { PrivacySettings } from './PrivacySettings';
+import { supabase } from './supabaseClient';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, Shield, Palette, Bell, 
@@ -22,9 +23,9 @@ interface SettingsData {
 }
 
 const DEFAULT_SETTINGS: SettingsData = {
-  username: 'alex_designs',
-  bio: 'Visual artist & UI Designer. Exploring the digital frontier one pixel at a time.',
-  email: 'hello@alexdesigns.io',
+  username: '',
+  bio: '',
+  email: '',
   twoFactorAuth: false,
   theme: 'dark',
   accentColor: 'gold',
@@ -48,9 +49,11 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // Load from local storage on mount
+  const settingsKey = `mysocial_settings_${currentEmail || 'guest'}`;
+
+  // Load saved preferences for this account.
   useEffect(() => {
-    const saved = localStorage.getItem('aura_settings');
+    const saved = localStorage.getItem(settingsKey);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -59,13 +62,13 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
         console.error("Failed to parse settings", e);
       }
     }
-  }, []);
+  }, [settingsKey]);
 
   // Save to local storage on settings change (toggles)
   const updateSetting = <K extends keyof SettingsData>(key: K, value: SettingsData[K]) => {
     setSettings(prev => {
       const newSettings = { ...prev, [key]: value };
-      localStorage.setItem('aura_settings', JSON.stringify(newSettings));
+      localStorage.setItem(settingsKey, JSON.stringify(newSettings));
       return newSettings;
     });
   };
@@ -103,6 +106,25 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
   ] as const;
 
   const currentAccent = ACCENT_COLORS.find(c => c.id === settings.accentColor) || ACCENT_COLORS[0];
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const preferred = settings.theme === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : settings.theme;
+    root.dataset.msTheme = preferred;
+    const accent = ({ gold: '#d4b98c', violet: '#7c3aed', cyan: '#06b6d4', emerald: '#10b981', pink: '#f43f5e' } as Record<string, string>)[settings.accentColor] || '#d4b98c';
+    root.style.setProperty('--ms-accent', accent);
+    let style = document.getElementById('mysocial-appearance-overrides') as HTMLStyleElement | null;
+    if (!style) { style = document.createElement('style'); style.id = 'mysocial-appearance-overrides'; document.head.appendChild(style); }
+    style.textContent = `:root { color-scheme: ${preferred}; }
+      .bg-gold, .bg-primary { background-color: var(--ms-accent) !important; }
+      .text-gold, .text-primary { color: var(--ms-accent) !important; }
+      .border-gold, .border-primary { border-color: var(--ms-accent) !important; }
+      html[data-ms-theme="light"] body { background: #f4f2ee !important; color: #181818 !important; }
+      html[data-ms-theme="light"] .bg-background, html[data-ms-theme="light"] .bg-black { background-color: #f4f2ee !important; }
+      html[data-ms-theme="light"] .text-white { color: #191919 !important; }
+      html[data-ms-theme="light"] .text-gray-400, html[data-ms-theme="light"] .text-zinc-400 { color: #686868 !important; }`;
+    return () => { root.style.removeProperty('--ms-accent'); delete root.dataset.msTheme; };
+  }, [settings.theme, settings.accentColor]);
 
   const renderContent = () => {
     switch (activeCategory) {

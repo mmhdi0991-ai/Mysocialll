@@ -277,49 +277,7 @@ const INITIAL_POSTS: Post[] = [
   }
 ];
 
-const INITIAL_CONVERSATIONS: Conversation[] = [
-  {
-    id: "1",
-    user: {
-      name: "Sarah Jenkins",
-      username: "sarah_travels",
-      avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&h=200&fit=crop",
-      isOnline: true,
-    },
-    messages: [
-      { id: "m1", text: "Hey! Are you going to the gallery opening tonight?", senderId: "sarah_travels", timestamp: new Date(Date.now() - 1000 * 60 * 60) },
-      { id: "m2", text: "I think so! What time does it start?", senderId: "me", timestamp: new Date(Date.now() - 1000 * 60 * 30) },
-      { id: "m3", text: "Around 8pm. See you there!", senderId: "sarah_travels", timestamp: new Date(Date.now() - 1000 * 60 * 5) },
-    ],
-    unreadCount: 1,
-  },
-  {
-    id: "2",
-    user: {
-      name: "Jason Dev",
-      username: "jason_dev",
-      avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop",
-      isOnline: false,
-    },
-    messages: [
-      { id: "m1", text: "Did you check the new PR?", senderId: "jason_dev", timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24) },
-    ],
-    unreadCount: 0,
-  },
-  {
-    id: "3",
-    user: {
-      name: "Neon Dreamer",
-      username: "neon_dreamer",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&h=200&fit=crop",
-      isOnline: true,
-    },
-    messages: [
-       { id: "m1", text: "Loved your latest post! 🔥", senderId: "neon_dreamer", timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2) },
-    ],
-    unreadCount: 0,
-  }
-];
+
 
 // --- Components ---
 
@@ -1166,11 +1124,12 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, pr
 // Chat Detail View
 interface ChatDetailProps {
   conversation: Conversation;
+  currentUserId: string;
   onBack: () => void;
   onSend: (text: string) => void;
 }
 
-const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, onBack, onSend }) => {
+const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, onBack, onSend }) => {
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -1219,7 +1178,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, onBack, onSend })
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-background">
         {conversation.messages.map((msg, index) => {
-          const isMe = msg.senderId === 'me';
+          const isMe = msg.senderId === currentUserId;
           return (
             <motion.div 
               key={msg.id}
@@ -2751,8 +2710,51 @@ const App: React.FC = () => {
   const [viewingUser, setViewingUser] = useState<string | null>(null);
 
   // Messaging State
-  const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+
+  const refreshConversations = async () => {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId) { setConversations([]); return; }
+    const { data: memberships, error: membershipError } = await supabase.from("conversation_members").select("conversation_id").eq("user_id", currentUserId);
+    if (membershipError) { console.error("Could not load conversations", membershipError); return; }
+    const conversationIds = [...new Set((memberships || []).map(row => row.conversation_id))];
+    if (!conversationIds.length) { setConversations([]); return; }
+    const [{ data: conversationRows, error: conversationError }, { data: memberRows, error: memberError }, { data: messageRows, error: messageError }] = await Promise.all([
+      supabase.from("conversations").select("id,status").in("id", conversationIds).eq("status", "accepted"),
+      supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
+      supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: true }),
+    ]);
+    if (conversationError || memberError || messageError) { console.error("Could not load direct messages", conversationError || memberError || messageError); return; }
+    const acceptedIds = new Set((conversationRows || []).map(row => row.id));
+    const otherIds = [...new Set((memberRows || []).filter(row => acceptedIds.has(row.conversation_id) && row.user_id !== currentUserId).map(row => row.user_id))];
+    if (!otherIds.length) { setConversations([]); return; }
+    const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
+    if (profileError) { console.error("Could not load chat profiles", profileError); return; }
+    const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    const mapped: Conversation[] = (conversationRows || []).map(row => {
+      const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
+      const profile = otherMember ? profileById.get(otherMember.user_id) : null;
+      if (!profile) return null;
+      return {
+        id: row.id,
+        user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
+        messages: (messageRows || []).filter(message => message.conversation_id === row.id).map(message => ({ id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) })),
+        unreadCount: 0,
+      };
+    }).filter((item): item is Conversation => item !== null);
+    mapped.sort((a,b) => (b.messages[b.messages.length-1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length-1]?.timestamp.getTime() || 0));
+    setConversations(mapped);
+  };
+
+  useEffect(() => {
+    void refreshConversations();
+    if (!session?.user?.id) return;
+    const channel = supabase.channel(`direct-messages-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => { void refreshConversations(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [session?.user?.id]);
 
   const handleUpdateProfile = async (updatedProfile: UserProfile) => {
     if (!session?.user) return;
@@ -2856,47 +2858,27 @@ const App: React.FC = () => {
     setIsCreateOpen(false);
   };
 
-  const handleOpenChat = (username: string) => {
+  const handleOpenChat = async (username: string) => {
+    if (!session?.user?.id || !username) return;
     const existing = conversations.find(c => c.user.username === username);
-    let id: string;
-    if (existing) {
-      id = existing.id;
-    } else {
-      id = `conv-${username}`;
-      const avatar =
-        posts.find(p => p.user === username)?.avatar ||
-        stories.find(st => st.user === username)?.avatar ||
-        '';
-      setConversations(prev => [
-        { id, user: { name: username, username, avatar, isOnline: false }, messages: [], unreadCount: 0 },
-        ...prev,
-      ]);
+    if (existing) setActiveConversationId(existing.id);
+    else {
+      const { data: target, error: targetError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (targetError || !target?.id) { alert("این کاربر پیدا نشد."); return; }
+      const { data: conversationId, error: createError } = await supabase.rpc("create_conversation", { other_user: target.id });
+      if (createError || !conversationId) { alert(createError?.message || "شروع گفتگو ممکن نشد."); return; }
+      await refreshConversations();
+      setActiveConversationId(conversationId);
     }
     setViewingUser(null);
     setActiveTab('inbox');
-    setActiveConversationId(id);
   };
 
-  const handleSendMessage = (text: string) => {
-    if (!activeConversationId) return;
-    
-    setConversations(prev => prev.map(conv => {
-      if (conv.id === activeConversationId) {
-        return {
-          ...conv,
-          messages: [
-            ...conv.messages,
-            {
-              id: Date.now().toString(),
-              text,
-              senderId: 'me',
-              timestamp: new Date()
-            }
-          ]
-        };
-      }
-      return conv;
-    }));
+  const handleSendMessage = async (text: string) => {
+    if (!activeConversationId || !session?.user?.id || !text.trim()) return;
+    const { error } = await supabase.from("messages").insert({ conversation_id: activeConversationId, sender_id: session.user.id, body: text.trim() });
+    if (error) { console.error("Message send failed", error); alert(error.message || "ارسال پیام انجام نشد."); return; }
+    await refreshConversations();
   };
 
   // Render content based on tab
@@ -2966,6 +2948,7 @@ const App: React.FC = () => {
           <ChatDetail 
              key="chat-detail"
              conversation={conversations.find(c => c.id === activeConversationId)!}
+              currentUserId={session?.user?.id || ""}
              onBack={() => setActiveConversationId(null)}
              onSend={handleSendMessage}
           />

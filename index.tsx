@@ -1181,31 +1181,29 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
   }, [previewImage]);
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ x: "100%" }}
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
-      transition={{ type: "spring", damping: 25, stiffness: 300 }}
-      className="fixed inset-0 z-[60] bg-black flex flex-col"
+      transition={{ type: "spring", damping: 26, stiffness: 280 }}
+      className="chat-shell fixed inset-0 z-[60] flex flex-col overflow-hidden"
     >
-      {/* Header */}
-      <div className="flex items-center p-4 border-b border-white/10 bg-black/80 backdrop-blur-md">
-        <button onClick={onBack} className="mr-3">
-          <ChevronLeft className="w-7 h-7 text-white" />
+      <header className="chat-header relative z-10 flex items-center gap-3 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <button type="button" onClick={onBack} aria-label="Back to messages" className="chat-icon-btn h-10 w-10 shrink-0">
+          <ChevronLeft className="h-5 w-5" />
         </button>
-        <div className="relative">
-          <div className="w-10 h-10 rounded-full mr-3">
-             <img src={conversation.user.avatar} className="w-full h-full rounded-full object-cover" />
-          </div>
-          {conversation.user.isOnline && (
-            <div className="absolute bottom-0 right-3 w-3 h-3 bg-green-500 rounded-full border-2 border-black" />
-          )}
+        <div className="relative shrink-0">
+          <img src={conversation.user.avatar} alt={conversation.user.name} className="h-11 w-11 rounded-full object-cover ring-2 ring-[#d4b98c]/50 ring-offset-2 ring-offset-transparent" />
+          <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 chat-avatar-status ${conversation.user.isOnline ? "bg-emerald-500" : "bg-zinc-400"}`} />
         </div>
-        <div className="flex-1">
-          <h3 className="font-bold text-white">{conversation.user.name}</h3>
-          <p className="text-xs text-gray-400">@{conversation.user.username}</p>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[15px] font-semibold tracking-tight">{conversation.user.name}</h3>
+          <p className="mt-0.5 truncate text-xs chat-muted">{conversation.user.isOnline ? "Active now" : `@${conversation.user.username}`}</p>
         </div>
-      </div>
+        <div className="chat-secure-tag hidden items-center gap-1.5 rounded-full px-3 py-2 text-[10px] font-medium sm:flex">
+          <LockKeyhole className="h-3 w-3" /> Private chat
+        </div>
+      </header>
 
       {previewImage && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="نمایش تصویر" onClick={() => setPreviewImage(null)}>
@@ -1214,49 +1212,61 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         </div>
       )}
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-background">
-        {conversation.messages.map((msg, index) => {
-          const isMe = msg.senderId === currentUserId;
-          return (
-            <motion.div 
-              key={msg.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
-            >
-              <div 
-                className={`max-w-[75%] px-4 py-3 rounded-2xl text-sm ${
-                  isMe 
-                    ? 'bg-gold text-black rounded-tr-sm' 
-                    : 'bg-white/10 text-white rounded-tl-sm'
-                }`}
-              >
-                {msg.mediaType === "image" && msg.mediaUrl ? (
-                  <button type="button" onClick={() => setPreviewImage(msg.mediaUrl!)} aria-label="نمایش بزرگ تصویر" className="block w-full overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-[#d4b98c]"><img src={msg.mediaUrl} alt="Shared image" className="max-h-72 w-full rounded-xl object-cover" /></button>
-                ) : msg.mediaType === "audio" && msg.mediaUrl ? (
-                  <div className="min-w-[220px]"><div className="mb-2 flex items-center gap-2 text-xs opacity-80">🎙️ Voice message</div><audio controls src={msg.mediaUrl} className="max-w-full" /></div>
-                ) : msg.text}
-              </div>
-            </motion.div>
-          );
-        })}
-        <div ref={messagesEndRef} />
+      <div className="chat-message-area relative flex-1 overflow-y-auto px-4 pb-5 pt-5">
+        <div className="pointer-events-none absolute left-1/2 top-6 -translate-x-1/2 whitespace-nowrap rounded-full border chat-date-pill px-3 py-1 text-[10px] tracking-wide">YOUR CONVERSATION</div>
+        <div className="mx-auto flex max-w-3xl flex-col gap-3 pt-9">
+          {conversation.messages.length === 0 && (
+            <div className="mx-auto my-auto flex max-w-[260px] flex-col items-center py-16 text-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#c5a474]"><MessageCircle className="h-7 w-7" /></div>
+              <p className="text-sm font-semibold chat-primary">Start a conversation</p>
+              <p className="mt-1 text-xs leading-5 chat-muted">Send a message, photo or voice note to {conversation.user.name}.</p>
+            </div>
+          )}
+          {conversation.messages.map((msg) => {
+            const isMe = msg.senderId === currentUserId;
+            return (
+              <motion.div key={msg.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex w-full ${isMe ? "justify-end" : "justify-start"}`}>
+                <div className={`chat-bubble relative max-w-[84%] px-3.5 py-2.5 text-sm leading-6 shadow-sm sm:max-w-[72%] ${isMe ? "chat-bubble-outgoing" : "chat-bubble-incoming"}`}>
+                  {msg.mediaType === "image" && msg.mediaUrl ? (
+                    <button type="button" onClick={() => setPreviewImage(msg.mediaUrl!)} aria-label="نمایش بزرگ تصویر" className="group block overflow-hidden rounded-[14px] focus:outline-none focus:ring-2 focus:ring-[#d4b98c]">
+                      <img src={msg.mediaUrl} alt="Shared image" className="max-h-80 w-full rounded-[14px] object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+                    </button>
+                  ) : msg.mediaType === "audio" && msg.mediaUrl ? (
+                    <div className="flex min-w-[230px] items-center gap-2.5 py-1">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d4b98c]/20 text-[#c5a474]"><Mic className="h-4 w-4" /></span>
+                      <div className="min-w-0 flex-1"><p className="mb-1 text-[10px] font-medium opacity-70">VOICE MESSAGE</p><audio controls src={msg.mediaUrl} className="h-8 w-full max-w-[220px]" /></div>
+                    </div>
+                  ) : <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
+                  <div className={`mt-1 flex items-center justify-end gap-1.5 text-[9px] leading-none ${isMe ? "chat-outgoing-meta" : "chat-muted"}`}>
+                    <span>{msg.timestamp instanceof Date && !Number.isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                    {isMe && <Check className="h-3 w-3 opacity-70" />}
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
-      {/* Input */}
-      <div className="border-t border-white/10 bg-[#080808]/95 px-3 pt-3 pb-8 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 rounded-[26px] border border-[#d4b98c]/20 bg-white/[0.055] p-2 shadow-[0_12px_40px_rgba(0,0,0,0.28)]">
+      <footer className="chat-composer-wrap px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        {recording && <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 px-2 text-xs text-rose-500"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" /> Recording voice · tap stop when finished</div>}
+        {mediaBusy && <div className="mx-auto mb-2 max-w-3xl px-2 text-xs chat-muted">Uploading your media…</div>}
+        <div className="chat-composer mx-auto flex max-w-3xl items-end gap-2 rounded-[25px] p-2">
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleGalleryImage} />
-          <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-[#d4b98c]"><ImagePlus className="h-5 w-5" /></button>
-          <input value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} placeholder="Write a message..." className="min-w-0 flex-1 bg-transparent px-2 text-sm text-white placeholder-gray-500 focus:outline-none" />
-          {inputText.trim() ? <button type="button" onClick={handleSend} disabled={mediaBusy} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ead5ad] to-[#b99560] text-black"><Send className="h-5 w-5" /></button> :
-          <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border ${recording ? "border-red-400/40 bg-red-500/20 text-red-300 animate-pulse" : "border-[#d4b98c]/30 bg-[#d4b98c]/10 text-[#d4b98c]"}`}>{recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-5 w-5" />}</button>}
+          <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><ImagePlus className="h-[18px] w-[18px]" /></button>
+          <textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Write a message…" rows={1} className="chat-message-input max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 focus:outline-none" />
+          {inputText.trim() ? (
+            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" /></button>
+          ) : (
+            <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-[18px] w-[18px]" />}</button>
+          )}
         </div>
-        <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between px-2 text-[10px] text-zinc-500"><span>{recording ? "Recording voice… tap stop to send" : "Private conversation"}</span><span>{mediaBusy ? "Uploading…" : "Gallery · Voice"}</span></div>
-      </div>
+        <p className="mx-auto mt-2 max-w-3xl text-center text-[9px] tracking-wide chat-muted">MESSAGES ARE PRIVATE · MY SOCIAL</p>
+      </footer>
     </motion.div>
   );
+
 };
 
 // Inbox List View

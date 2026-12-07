@@ -184,6 +184,15 @@ const drawToJpeg = (source: CanvasImageSource, w: number, h: number, maxSide: nu
   return canvas.toDataURL("image/jpeg", quality);
 };
 
+const dataUrlToBlob = (dataUrl: string): Blob => {
+  const [header, encoded] = dataUrl.split(",");
+  const mime = header.match(/data:(.*?);base64/)?.[1] || "image/jpeg";
+  const binary = atob(encoded || "");
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+};
+
 const readImageAsJpeg = (file: Blob, maxSide = 1080): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -2870,43 +2879,80 @@ const App: React.FC = () => {
   });
 
 
-  const [stories, setStories] = useState<Story[]>(() => {
-    try {
-      const saved: Story[] = JSON.parse(localStorage.getItem('mysocial_user_stories') || '[]');
-      const fresh = saved.filter(st => st.createdAt && Date.now() - st.createdAt < 24 * 60 * 60 * 1000);
-      return [...fresh, ...INITIAL_STORIES];
-    } catch (e) {
-      return INITIAL_STORIES;
-    }
-  });
+  const [stories, setStories] = useState<Story[]>([]);
+  const [archivedStories, setArchivedStories] = useState<Story[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
 
+  // The database is the source of truth for shared posts, reels and stories.
   useEffect(() => {
-    try {
-      localStorage.setItem('mysocial_user_stories', JSON.stringify(stories.filter(st => st.isUser && st.createdAt)));
-    } catch (e) {
-      console.error("Failed to save stories", e);
+    const userId = session?.user?.id;
+    if (!userId) {
+      setPosts([]);
+      setStories([]);
+      setArchivedStories([]);
+      return;
     }
-  }, [stories]);
-  const [posts, setPosts] = useState<Post[]>(() => {
-    const saved = localStorage.getItem('aura_posts_v2');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Filter out black/invalid posts
-          const validPosts = parsed
-            .filter(p => p && p.image && typeof p.image === 'string' && p.image.trim() !== '')
-            .map(p => p.id === 1009 ? { ...p, image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=85" } : p);
-          if (validPosts.length > 0) {
-            return validPosts;
-          }
-        }
-      } catch (e) {
-        console.error("Failed to load posts", e);
+    let cancelled = false;
+    const loadSocialContent = async () => {
+      const [postResult, storyResult] = await Promise.all([
+        supabase.from("posts").select("id,user_id,media_url,media_type,thumbnail_url,caption,created_at").order("created_at", { ascending: false }).limit(80),
+        supabase.from("stories").select("id,user_id,media_url,media_type,thumbnail_url,created_at,expires_at").order("created_at", { ascending: false }).limit(150),
+      ]);
+      if (cancelled) return;
+      if (postResult.error) console.error("Could not load shared posts", postResult.error);
+      if (storyResult.error) console.error("Could not load stories", storyResult.error);
+      const postRows = postResult.data || [];
+      const storyRows = storyResult.data || [];
+      const accountIds = [...new Set([...postRows.map(row => row.user_id), ...storyRows.map(row => row.user_id)])];
+      const viewableStoryIds = storyRows.filter(row => row.user_id === userId).map(row => row.id);
+      const [{ data: profiles }, { data: likes }, { data: viewRows }] = await Promise.all([
+        accountIds.length ? supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", accountIds) : Promise.resolve({ data: [] as any[] }),
+        postRows.length ? supabase.from("likes").select("post_id,user_id").in("post_id", postRows.map(row => row.id)) : Promise.resolve({ data: [] as any[] }),
+        viewableStoryIds.length ? supabase.from("story_views").select("story_id,viewer_id,viewed_at").in("story_id", viewableStoryIds) : Promise.resolve({ data: [] as any[] }),
+      ]);
+      if (cancelled) return;
+      const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+      const likesByPost = new Map<string, any[]>();
+      (likes || []).forEach(like => likesByPost.set(like.post_id, [...(likesByPost.get(like.post_id) || []), like]));
+      const viewersByStory = new Map<string, string[]>();
+      const viewerIds = [...new Set((viewRows || []).map(view => view.viewer_id))];
+      const { data: viewerProfiles } = viewerIds.length
+        ? await supabase.from("profiles").select("id,username").in("id", viewerIds)
+        : { data: [] as any[] };
+      const viewerNames = new Map((viewerProfiles || []).map(profile => [profile.id, profile.username || "user"]));
+      (viewRows || []).forEach(view => viewersByStory.set(view.story_id, [...(viewersByStory.get(view.story_id) || []), viewerNames.get(view.viewer_id) || "user"]));
+      const mappedPosts: Post[] = postRows.map(row => {
+        const profile = profileMap.get(row.user_id);
+        const postLikes = likesByPost.get(row.id) || [];
+        return {
+          id: row.id, userId: row.user_id, user: profile?.username || "member",
+          avatar: profile?.avatar_url || "", image: row.thumbnail_url || row.media_url,
+          videoUrl: row.media_type === "video" ? row.media_url : undefined,
+          mediaType: row.media_type, isReel: row.media_type === "video",
+          likes: postLikes.length, liked: postLikes.some(like => like.user_id === userId),
+          caption: row.caption || "", comments: [],
+        };
+      });
+      const now = Date.now();
+      const mappedStories: Story[] = storyRows.map(row => {
+        const profile = profileMap.get(row.user_id);
+        return {
+          id: row.id, userId: row.user_id, user: profile?.username || "member",
+          avatar: profile?.avatar_url || "", img: row.thumbnail_url || row.media_url,
+          videoUrl: row.media_type === "video" ? row.media_url : undefined,
+          mediaType: row.media_type, createdAt: row.created_at, expiresAt: row.expires_at,
+          isUser: row.user_id === userId, viewers: viewersByStory.get(row.id) || [],
+        };
+      });
+      if (!cancelled) {
+        setPosts(mappedPosts);
+        setStories(mappedStories.filter(story => !story.expiresAt || new Date(story.expiresAt).getTime() > now));
+        setArchivedStories(mappedStories.filter(story => story.userId === userId && story.expiresAt && new Date(story.expiresAt).getTime() <= now));
       }
-    }
-    return INITIAL_POSTS;
-  });
+    };
+    void loadSocialContent();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
 
   const [savedPostIds, setSavedPostIds] = useState<Array<string | number>>(() => {
     const saved = localStorage.getItem('savedPostIds');
@@ -2919,10 +2965,6 @@ const App: React.FC = () => {
     }
     return [];
   });
-
-  useEffect(() => {
-    localStorage.setItem('aura_posts_v2', JSON.stringify(posts));
-  }, [posts]);
 
   useEffect(() => {
     localStorage.setItem('savedPostIds', JSON.stringify(savedPostIds));

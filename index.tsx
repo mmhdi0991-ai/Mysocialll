@@ -1850,7 +1850,7 @@ const ExploreView: React.FC<{
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto pb-36">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="explore-screen max-w-6xl mx-auto pb-36">
       <header className="explore-header sticky top-0 z-20 px-4 pt-5 pb-4">
         <div className="mb-4 flex items-center justify-between px-1 pt-1">
           <h2 className="text-[25px] font-semibold tracking-[-0.04em] text-white">Explore<span className="text-[#d4b98c]">.</span></h2>
@@ -2202,17 +2202,27 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
         }
       });
     }, { root, threshold: 0.65 });
-    root.querySelectorAll("video").forEach((video) => observer.observe(video));
-    return () => observer.disconnect();
+    const attachVideos = () => {
+      root.querySelectorAll("video").forEach((video) => {
+        if (video.dataset.reelObserved) return;
+        video.dataset.reelObserved = "true";
+        observer.observe(video);
+      });
+    };
+    attachVideos();
+    const mutations = new MutationObserver(attachVideos);
+    mutations.observe(root, { childList: true, subtree: true });
+    return () => {
+      mutations.disconnect();
+      observer.disconnect();
+    };
   }, [reelPosts.length, muted]);
 
   const toggleLike = (post: Post) => {
-    setLiked((previous) => {
-      const wasLiked = previous[post.id] ?? post.liked;
-      const nextLiked = !wasLiked;
-      if (nextLiked && !wasLiked && post.user !== currentUsername) onLike(post.user, post.id);
-      return { ...previous, [post.id]: nextLiked };
-    });
+    const wasLiked = liked[post.id] ?? post.liked;
+    const nextLiked = !wasLiked;
+    setLiked((previous) => ({ ...previous, [post.id]: nextLiked }));
+    if (nextLiked && !wasLiked && post.user !== currentUsername) onLike(post.user, post.id);
   };
 
   const shareReel = async (post: Post) => {
@@ -2229,7 +2239,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
   };
 
   return (
-    <div ref={reelContainerRef} className="reels-screen fixed inset-0 z-30 overflow-y-auto bg-black text-white snap-y snap-mandatory">
+    <div ref={reelContainerRef} className="reels-screen fixed inset-x-0 top-0 bottom-[58px] z-30 overflow-y-auto bg-black text-white snap-y snap-mandatory">
       <header className="reels-topbar sticky top-0 z-20 flex h-14 items-center justify-between px-4">
         <h1 className="text-xl font-bold tracking-tight">Reels</h1>
         <button type="button" onClick={onExplore} aria-label="Explore" className="flex h-10 w-10 items-center justify-center rounded-full text-white">
@@ -2248,7 +2258,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
         const likeCount = post.likes + (isLiked === post.liked ? 0 : isLiked ? 1 : -1);
         const isFollowing = following.includes(post.user);
         return (
-          <section key={post.id} className="reel-slide relative h-[calc(100dvh-56px)] min-h-[520px] w-full snap-start overflow-hidden bg-[#080808]">
+          <section key={post.id} className="reel-slide relative h-[calc(100dvh-114px)] min-h-[420px] w-full snap-start overflow-hidden bg-[#080808]">
             {(post.videoUrl || post.videoKey) ? (
               <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted={muted} loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
             ) : (

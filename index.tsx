@@ -290,7 +290,7 @@ interface StoryViewerProps {
   stories: Story[];
   startIndex: number;
   onClose: () => void;
-  onDelete?: (id: number) => void;
+  onDelete?: (id: string | number) => void;
   onReply?: (username: string, text: string) => void;
 }
 
@@ -621,7 +621,7 @@ interface PostCardProps {
   isOwn: boolean;
   isFollowing: boolean;
   onToggleFollow: () => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: string | number) => void;
   onOpenUser: (username: string) => void;
   onLike: (username: string, postId: number) => void;
 }
@@ -881,9 +881,10 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
     console.log("Share button triggered", selectedImage, caption);
 
     if (selectedImage) {
-       onShare(selectedImage, caption || "", videoUrl, selectedVideo ?? undefined);
+       onShare(selectedImage, caption || "", videoUrl, selectedVideo ?? undefined, selectedFile ?? undefined);
        setVideoUrl("");
        setSelectedVideo(null);
+       setSelectedFile(null);
        setCaption("");
        setSelectedImage(null);
        setGeneratedCaption("");
@@ -1668,11 +1669,11 @@ const ExploreReelPreview: React.FC<{ post: Post }> = ({ post }) => {
 
 const ExploreView: React.FC<{
   savedPostIds: number[];
-  onToggleSave: (postId: number) => void;
+  onToggleSave: (postId: string | number) => void;
   following: string[];
   onToggleFollow: (username: string) => void;
   currentUsername: string;
-  onDeletePost: (id: number) => void;
+  onDeletePost: (id: string | number) => void;
   onOpenUser: (username: string) => void;
 }> = ({ savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onOpenUser }) => {
   const [state, setState] = useState<ExploreState>(() => loadExploreState());
@@ -2362,12 +2363,12 @@ interface HomeViewProps {
   onAddStory: (img: string, videoFile?: File) => void;
   posts: Post[];
   savedPostIds: number[];
-  onToggleSave: (id: number) => void;
+  onToggleSave: (id: string | number) => void;
   following: string[];
   onToggleFollow: (username: string) => void;
   currentUsername: string;
-  onDeletePost: (id: number) => void;
-  onDeleteStory: (id: number) => void;
+  onDeletePost: (id: string | number) => void;
+  onDeleteStory: (id: string | number) => void;
   onOpenUser: (username: string) => void;
   onStoryReply: (username: string, text: string) => void;
   onLike: (username: string, postId: number) => void;
@@ -2907,7 +2908,7 @@ const App: React.FC = () => {
     return INITIAL_POSTS;
   });
 
-  const [savedPostIds, setSavedPostIds] = useState<number[]>(() => {
+  const [savedPostIds, setSavedPostIds] = useState<Array<string | number>>(() => {
     const saved = localStorage.getItem('savedPostIds');
     if (saved) {
       try {
@@ -2927,7 +2928,7 @@ const App: React.FC = () => {
     localStorage.setItem('savedPostIds', JSON.stringify(savedPostIds));
   }, [savedPostIds]);
 
-  const handleToggleSave = (postId: number) => {
+  const handleToggleSave = (postId: string | number) => {
     setSavedPostIds(prev => 
       prev.includes(postId) 
         ? prev.filter(id => id !== postId) 
@@ -3006,7 +3007,7 @@ const App: React.FC = () => {
     if (error) console.error("Could not create like notification", error);
   };
 
-  const handleDeletePost = (postId: number) => {
+  const handleDeletePost = (postId: string | number) => {
     const doomed = posts.find(p => p.id === postId);
     if (doomed?.videoKey) deleteMedia(doomed.videoKey).catch(() => {});
     setPosts(prev => prev.filter(p => p.id !== postId));

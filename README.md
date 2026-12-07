@@ -1,20 +1,60 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# My Social
 
-# Run and deploy your AI Studio app
+My Social is a React 19 + TypeScript social application built with Vite. The repository includes Supabase client integration, authentication and settings screens, media handling, and a Progressive Web App manifest/service worker.
 
-This contains everything you need to run your app locally.
+## Tech stack
 
-View your app in AI Studio: https://ai.studio/apps/6e949677-405f-4cfa-ab3c-c0c39568f944
+- React 19 and TypeScript
+- Vite 6
+- Supabase JavaScript client
+- Framer Motion
+- Lucide icons
+- Google GenAI SDK
 
-## Run Locally
+## Run locally
 
-**Prerequisites:**  Node.js
-
+Requirements: a current Node.js LTS release and npm.
 
 1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+
+   ```bash
+   npm install
+   ```
+
+2. Create a local `.env.local` file and configure the Google AI credential expected by the Vite configuration:
+
+   ```dotenv
+   GEMINI_API_KEY=your_development_key
+   ```
+
+3. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Create a production build:
+
+   ```bash
+   npm run build
+   ```
+
+5. Preview the production build:
+
+   ```bash
+   npm run preview
+   ```
+
+## Supabase setup
+
+The Supabase project URL and publishable client key are configured in `supabaseClient.ts`. These are browser-side configuration values, not service-role secrets.
+
+Before accepting real users, verify that Row Level Security is enabled for every exposed table and storage bucket, that policies enforce per-user access, and that no service-role key is shipped to the browser. Review the SQL migrations and storage policies in `supabase/` before production deployment.
+
+## Important production security note
+
+The current Vite configuration maps `GEMINI_API_KEY` to `process.env.API_KEY` at build time. Values injected this way can be included in the public browser bundle. Do not use a privileged or unrestricted production API key in this configuration. Before a public launch, move AI requests behind an authenticated server-side endpoint, keep provider credentials in server-side secrets, and enforce quotas and abuse protection there.
+
+## Release-readiness
+
+This README documents the repository's current setup; it does not certify that all social features, database policies, or deployment environments have passed production testing. Before launch, add automated build/type checks, end-to-end coverage for authentication and messaging, privacy and account-deletion flows, storage limits, accessibility checks, and monitoring.

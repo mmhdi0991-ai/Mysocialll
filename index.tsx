@@ -2502,12 +2502,10 @@ interface HomeViewProps {
   onStoryReply: (username: string, text: string) => void;
   onLike: (username: string, postId: number) => void;
   onOpenNotifications: () => void;
-  onOpenInbox: () => void;
-  onOpenCreate: () => void;
   unreadNotifications: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, onOpenInbox, onOpenCreate, unreadNotifications }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, unreadNotifications }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
     const feedPosts = feedMode === "following"
@@ -3509,7 +3507,7 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} onOpenCreate={() => setIsCreateOpen(true)} unreadNotifications={unreadNotifications} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
         case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
@@ -3533,7 +3531,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} onOpenCreate={() => setIsCreateOpen(true)} unreadNotifications={unreadNotifications} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
     }
   };
 

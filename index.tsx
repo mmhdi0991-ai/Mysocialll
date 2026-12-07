@@ -2519,18 +2519,10 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
             <div className="home-top px-4 pb-2">
               <div className="flex items-center justify-between">
                 <h1 className="font-script text-[24px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
-                <div className="flex items-center gap-1">
-                  <button type="button" onClick={onOpenCreate} aria-label="Create post" className="flex h-10 w-10 items-center justify-center rounded-full text-white transition active:scale-90">
-                    <PlusSquare className="h-[23px] w-[23px]" strokeWidth={1.8} aria-hidden="true" />
-                  </button>
-                  <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full text-white transition active:scale-90">
-                    <Heart className="h-[24px] w-[24px]" strokeWidth={1.8} aria-hidden="true" />
-                    {unreadNotifications > 0 && <span className="absolute right-0 top-0 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#ed4956] px-1 text-[9px] font-bold text-white">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
-                  </button>
-                  <button type="button" onClick={onOpenInbox} aria-label="Messages" className="flex h-10 w-10 items-center justify-center rounded-full text-white transition active:scale-90">
-                    <Send className="h-[23px] w-[23px]" strokeWidth={1.8} aria-hidden="true" />
-                  </button>
-                </div>
+                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-200 transition active:scale-95">
+                  <span className="text-lg leading-none" aria-hidden="true">🔔</span>
+                  {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+                </button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1" role="group" aria-label="Feed selection">
                 <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
@@ -3589,35 +3581,11 @@ const App: React.FC = () => {
         html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] > span:first-child { background: rgba(198,164,111,.14) !important; }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 66px !important; max-width: 560px !important; } }
 
-        /* Instagram-inspired mobile product system: flat surfaces, clear hierarchy, native-feeling navigation. */
-        .home-screen { max-width: 640px; margin-inline: auto; padding-bottom: calc(78px + env(safe-area-inset-bottom)) !important; }
-        .home-top { position: sticky; top: 0; z-index: 25; padding-top: max(10px, env(safe-area-inset-top)); background: rgba(0,0,0,.94); border-bottom: 1px solid rgba(255,255,255,.09); backdrop-filter: blur(20px); }
-        .home-top h1 { font-family: system-ui, sans-serif !important; font-size: 23px !important; font-weight: 800 !important; letter-spacing: -.8px !important; }
-        .home-top button { border: 0 !important; background: transparent !important; }
-        .post-card { max-width: 640px; margin: 0 auto 18px !important; border: 0 !important; border-bottom: 1px solid rgba(255,255,255,.09) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
-        .post-card > div:first-child { padding-left: 14px !important; padding-right: 14px !important; }
-        .post-card > div:nth-child(2) { width: 100% !important; margin: 0 !important; border-radius: 0 !important; }
-        .stories-rail { gap: 14px !important; padding-top: 14px !important; padding-bottom: 14px !important; }
-        .app-nav-dock { background: rgba(0,0,0,.97) !important; border-top: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 -4px 20px rgba(0,0,0,.14) !important; }
-        .app-nav-dock ul { height: 58px !important; max-width: 560px !important; }
-        .app-nav-dock button { border-radius: 14px !important; }
-        .app-nav-dock button[aria-current="page"] { color: #fff !important; }
-        .app-nav-dock button[aria-current="page"] > span:first-child { background: transparent !important; }
-        .app-nav-dock button[aria-current="page"] > span:last-child { background: #fff !important; }
         .reels-screen { overscroll-behavior-y: contain; scrollbar-width: none; padding-bottom: env(safe-area-inset-bottom); }
         .reels-screen::-webkit-scrollbar { display: none; }
         .reels-topbar { background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,0)); }
         .reel-slide { scroll-snap-align: start; scroll-snap-stop: always; }
         .inbox-screen, .profile-screen { max-width: 640px; margin-inline: auto; }
-        html[data-ms-theme="light"] .home-top { background: rgba(255,255,255,.96); border-bottom-color: #efefef; }
-        html[data-ms-theme="light"] .home-top h1 { color: #171717 !important; }
-        html[data-ms-theme="light"] .home-top button { color: #171717 !important; }
-        html[data-ms-theme="light"] .post-card { border-bottom-color: #efefef !important; }
-        html[data-ms-theme="light"] .app-nav-dock { background: rgba(255,255,255,.98) !important; border-top-color: #e8e8e8 !important; }
-        html[data-ms-theme="light"] .app-nav-dock button { color: #737373; }
-        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] { color: #171717 !important; }
-        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] > span:last-child { background: #171717 !important; }
-        @media (max-width: 480px) { .home-screen { padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important; } .post-card { margin-bottom: 14px !important; } }
         @media (prefers-reduced-motion: reduce) { .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
       `}</style>
       <AnimatePresence mode="wait">

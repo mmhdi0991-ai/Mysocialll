@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'my-social-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v5';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 const APP_SCOPE = self.registration.scope;
 const APP_SHELL = [
   APP_SCOPE,
@@ -33,7 +33,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
+  // Always check the network first for the app shell and executable assets.
+  // This prevents an old cached bundle from keeping the UI stuck on a prior release.
+  const isAppCode = request.mode === 'navigate' ||
+    request.destination === 'script' ||
+    request.destination === 'style' ||
+    url.pathname.includes('/assets/');
+
+  if (isAppCode) {
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -48,6 +55,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Cache-first for non-executable resources, with network fallback.
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;

@@ -2321,17 +2321,17 @@ const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
 ];
 
 const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate, unreadNotifications }) => (
-  <div className="app-nav-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pointer-events-none">
-    <nav aria-label="Main navigation" className="w-full max-w-[560px] pointer-events-auto rounded-[26px] border backdrop-blur-2xl">
-      <ul className="mx-auto flex h-[76px] items-center justify-around px-3">
+  <div className="app-nav-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+10px)] pointer-events-none">
+    <nav aria-label="Main navigation" className="w-full max-w-[430px] pointer-events-auto rounded-[22px] border">
+      <ul className="mx-auto flex h-[62px] items-center justify-around px-2">
         {NAV_ITEMS.map((item) => {
           const isCreate = item.key === "create";
           const isActive = activeTab === item.key || (item.key === "profile" && activeTab === "settings");
           const Icon = item.icon;
           return (
             <li key={item.key} className="flex h-full flex-1 items-center justify-center">
-              <button type="button" onClick={isCreate ? onOpenCreate : () => setActiveTab(item.key)} aria-label={item.label} aria-current={!isCreate && isActive ? "page" : undefined} className={`relative flex h-14 w-14 items-center justify-center rounded-2xl transition-transform duration-200 active:scale-90 ${isActive ? "text-current" : "opacity-65"}`}>
-                <Icon className={`relative z-10 h-[31px] w-[31px] ${isCreate ? "h-[34px] w-[34px]" : ""}`} strokeWidth={1.65} aria-hidden="true" />
+              <button type="button" onClick={isCreate ? onOpenCreate : () => setActiveTab(item.key)} aria-label={item.label} aria-current={!isCreate && isActive ? "page" : undefined} className={`relative flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-200 active:scale-90 ${isActive ? "text-current" : "opacity-65"}`}>
+                <Icon className={`relative z-10 h-[23px] w-[23px] ${isCreate ? "h-[26px] w-[26px]" : ""}`} strokeWidth={1.65} aria-hidden="true" />
                 {item.key === "notifications" && unreadNotifications > 0 && <span className="absolute right-2 top-2 z-20 h-2.5 w-2.5 rounded-full bg-[#ed4956] ring-2 ring-[var(--nav-dock-bg)]" aria-label={`${unreadNotifications} unread notifications`} />}
               </button>
             </li>
@@ -3545,11 +3545,13 @@ const App: React.FC = () => {
         html[data-ms-theme="light"] .home-welcome, html[data-ms-theme="light"] .explore-hero { background: #fff; border-color: #eeeeee; box-shadow: 0 8px 24px rgba(0,0,0,.035); }
         html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.94) 78%, rgba(255,255,255,0)); }
         @media (min-width: 768px) { .home-screen, .explore-header { max-width: 980px; margin-left: auto; margin-right: auto; } .home-screen .home-top { padding-top: 20px; } }
-        .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-        .app-nav-dock nav { --nav-dock-bg: #191919; background: rgba(25,25,27,.94); border-color: rgba(255,255,255,.08); box-shadow: 0 12px 38px rgba(0,0,0,.22); }
-        .app-nav-dock button { color: #f3f3f4; }
-        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: #f4f4f5; background: rgba(244,244,246,.94); border-color: rgba(20,20,30,.035); box-shadow: 0 12px 34px rgba(0,0,0,.09); }
+        .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); box-shadow: none !important; }
+        .app-nav-dock nav { --nav-dock-bg: rgba(27,27,30,.48); background: rgba(27,27,30,.48); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 8px 28px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.12); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
+        .app-nav-dock button { color: #f5f5f6; }
+        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: rgba(255,255,255,.48); background: rgba(255,255,255,.48); border-color: rgba(255,255,255,.72); box-shadow: 0 8px 28px rgba(30,30,40,.10), inset 0 1px 0 rgba(255,255,255,.82); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
         html[data-ms-theme="light"] .app-nav-dock button { color: #202027; }
+        .app-nav-dock button svg { transition: transform .18s ease, opacity .18s ease; }
+        .app-nav-dock button:active svg { transform: scale(.92); }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 66px !important; max-width: 560px !important; } }
 

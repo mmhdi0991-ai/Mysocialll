@@ -51,10 +51,19 @@ The Supabase project URL and publishable client key are configured in `supabaseC
 
 Before accepting real users, verify that Row Level Security is enabled for every exposed table and storage bucket, that policies enforce per-user access, and that no service-role key is shipped to the browser. Review the SQL migrations and storage policies in `supabase/` before production deployment.
 
-## Important production security note
+## AI caption endpoint setup
 
-The current Vite configuration maps `GEMINI_API_KEY` to `process.env.API_KEY` at build time. Values injected this way can be included in the public browser bundle. Do not use a privileged or unrestricted production API key in this configuration. Before a public launch, move AI requests behind an authenticated server-side endpoint, keep provider credentials in server-side secrets, and enforce quotas and abuse protection there.
+AI caption generation now calls the Supabase Edge Function `generate-caption`; the Google AI credential is no longer injected by Vite into the browser bundle.
+
+Before enabling this feature in a deployed environment:
+
+1. Apply the migration in `supabase/migrations/202612070001_ai_caption_quota.sql`.
+2. Deploy the function with `supabase functions deploy generate-caption`.
+3. Set the server-side secret with `supabase secrets set GEMINI_API_KEY=YOUR_KEY`.
+4. Keep the Gemini key out of frontend environment variables, Git commits, and client-side build settings.
+
+The Edge Function verifies the user's Supabase session and enforces a per-account daily quota of 20 caption requests. The quota table is not directly accessible to client roles. The function and migration are committed but have not been deployed or applied to the live Supabase project from this repository connection.
 
 ## Release-readiness
 
-A baseline GitHub Actions workflow now runs TypeScript validation and a Vite production build on pull requests and pushes to the main branch. This is not a full production certification. Before launch, add end-to-end coverage for authentication and messaging, privacy and account-deletion flows, storage limits, accessibility checks, dependency/security review, and monitoring. The repository currently has no committed npm lockfile, so dependency versions are not yet fully reproducible in CI.
+GitHub Actions runs TypeScript validation and a Vite production build. CodeQL security analysis and Dependabot update monitoring are configured. These checks are not a full production certification. Before launch, add end-to-end coverage for authentication and messaging, privacy and account-deletion flows, storage limits, accessibility checks, dependency/security review, and monitoring. The repository currently has no committed npm lockfile, so dependency versions are not yet fully reproducible in CI.

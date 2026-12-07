@@ -1533,23 +1533,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
 // 6. Explore View
 const EXPLORE_CATEGORIES = ["For you", "Reels", "Tech", "Art", "Style", "Architecture", "Nature", "Sport", "Music", "Food"];
 
-const MOCK_EXPLORE_POSTS: Post[] = [
-  { id: 1001, user: "tech_guru", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop", caption: "Future is now", image: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&fit=crop", likes: 2400, liked: false },
-  { id: 1002, user: "nature_lover", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop", caption: "Peaceful escapes", image: "https://images.unsplash.com/photo-1542204165-65bf26472b9b?w=600&h=1066&fit=crop", likes: 850, liked: false, isReel: true },
-  { id: 1003, user: "urban_architect", avatar: "https://images.unsplash.com/photo-1520023602497-76798a39d846?w=100&h=100&fit=crop", caption: "Concrete jungle", image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600&fit=crop", likes: 1200, liked: false },
-  { id: 1004, user: "fashion_trends", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop", caption: "New collection dropping soon", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&h=1066&fit=crop", likes: 5300, liked: false, isReel: true },
-  { id: 1005, user: "wanderlust", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop", caption: "Mountain views", image: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=600&fit=crop", likes: 3100, liked: false },
-  { id: 1006, user: "foodie_eats", avatar: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=100&h=100&fit=crop", caption: "Delicious breakfast", image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&h=1066&fit=crop", likes: 420, liked: false, isReel: true },
-  { id: 1007, user: "sport_live", avatar: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=100&h=100&fit=crop", caption: "Pushing the limits", image: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&fit=crop", likes: 8900, liked: false },
-  { id: 1008, user: "minimal_design", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop", caption: "Less is more", image: "https://images.unsplash.com/photo-1490138139357-fc819d02e344?w=600&h=1066&fit=crop", likes: 1100, liked: false, isReel: true },
-  { id: 1009, user: "cars_daily", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop", caption: "Classic beauty", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=85", likes: 6700, liked: false },
-  { id: 1010, user: "art_gallery", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop", caption: "Abstract thoughts", image: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&h=1066&fit=crop", likes: 2300, liked: false, isReel: true },
-  { id: 1011, user: "interior_decors", avatar: "https://images.unsplash.com/photo-1520023602497-76798a39d846?w=100&h=100&fit=crop", caption: "Cozy spaces", image: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&fit=crop", likes: 3400, liked: false },
-  { id: 1012, user: "fitness_journey", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop", caption: "Morning grind", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&h=1066&fit=crop", likes: 5600, liked: false, isReel: true },
-  { id: 1013, user: "music_vibes", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop", caption: "Live concert", image: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&fit=crop", likes: 8800, liked: false },
-  { id: 1014, user: "tech_setup", avatar: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=100&h=100&fit=crop", caption: "Workspace goals", image: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&h=1066&fit=crop", likes: 4500, liked: false, isReel: true },
-  { id: 1015, user: "coffee_time", avatar: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=100&h=100&fit=crop", caption: "Morning brew", image: "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=600&fit=crop", likes: 1800, liked: false },
-];
+const MOCK_EXPLORE_POSTS: Post[] = [];
 
 const formatCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
@@ -1734,7 +1718,7 @@ const ExploreView: React.FC<{
     // Remove duplicates by id and by image so the same clip never repeats.
     const ids = new Set<number>();
     const images = new Set<string>();
-    const unique = [...loaded, ...MOCK_EXPLORE_POSTS].filter((p) => {
+    const unique = [...loaded].filter((p) => {
       if (ids.has(p.id) || images.has(p.image)) return false;
       ids.add(p.id);
       images.add(p.image);
@@ -1860,7 +1844,10 @@ const ExploreView: React.FC<{
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto pb-36">
       <header className="explore-header sticky top-0 z-20 bg-black/70 backdrop-blur-xl border-b border-white/[0.06] px-4 pt-5 pb-3">
         <div className="flex items-end justify-between mb-4">
-          <h2 className="text-2xl font-bold text-white">Explore</h2>
+          <div>
+            <h2 className="text-2xl font-bold text-white tracking-tight">Explore</h2>
+            <p className="mt-1 text-[11px] text-zinc-500">Find creators, ideas and posts worth your time</p>
+          </div>
           <div className="flex items-center gap-3">
             <span className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 tabular-nums">
               {isLoading ? "" : `${visiblePosts.length} posts`}
@@ -1922,6 +1909,15 @@ const ExploreView: React.FC<{
             );
           })}
         </div>
+        {Object.entries(state.interests).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).length > 0 && (
+          <div className="mt-3 flex items-center gap-2 overflow-hidden">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold" strokeWidth={1.5} />
+            <span className="shrink-0 text-[9px] uppercase tracking-[0.14em] text-zinc-500">Your signals</span>
+            {Object.entries(state.interests).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([topic]) => (
+              <button key={topic} type="button" onClick={() => pickCategory(topic)} className="shrink-0 rounded-full border border-gold/20 bg-gold/[0.06] px-2.5 py-1 text-[9px] text-gold transition hover:bg-gold/10">{topic}</button>
+            ))}
+          </div>
+        )}
       </header>
 
       {normalizedQuery.length >= 2 && (
@@ -2391,15 +2387,34 @@ interface HomeViewProps {
 
 const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, unreadNotifications }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
+    const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
+    const feedPosts = feedMode === "following"
+      ? posts.filter((post) => post.user === currentUsername || following.includes(post.user))
+      : posts;
 
     return (
         <div className="pb-32 pt-2">
-            <div className="flex items-center justify-between px-4 py-2 mb-2">
-                <h1 className="font-script text-[24px] font-normal text-white leading-none">{APP_NAME}</h1>
+            <div className="px-4 pt-3 pb-2 mb-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h1 className="font-script text-[24px] font-normal text-white leading-none">{APP_NAME}</h1>
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-zinc-500">Your world, in one place</p>
+                  </div>
                 <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-200 active:scale-95 transition">
                     <Bell className="h-5 w-5" strokeWidth={1.7} />
                     {unreadNotifications > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#d4b98c] text-[#100e0b] text-[9px] font-bold flex items-center justify-center">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
                 </button>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1" role="group" aria-label="Feed selection">
+                  <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
+                    className={`h-9 rounded-lg text-[11px] font-semibold tracking-wide transition ${feedMode === "for-you" ? "bg-white text-black shadow-sm" : "text-zinc-400 hover:text-white"}`}>
+                    For you
+                  </button>
+                  <button type="button" aria-pressed={feedMode === "following"} onClick={() => setFeedMode("following")}
+                    className={`h-9 rounded-lg text-[11px] font-semibold tracking-wide transition ${feedMode === "following" ? "bg-white text-black shadow-sm" : "text-zinc-400 hover:text-white"}`}>
+                    Following <span className="ml-1 text-[9px] opacity-60">{following.length}</span>
+                  </button>
+                </div>
             </div>
             
             <StoriesRail 
@@ -2411,7 +2426,16 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
             <div className="h-[1px] bg-white/10 my-2 mx-4" />
             
             <div className="mt-4">
-                {posts.map(post => (
+                {feedPosts.length === 0 ? (
+                  <div className="mx-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-5 py-12 text-center">
+                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.06] text-zinc-300">
+                      <UserCheck className="h-5 w-5" strokeWidth={1.5} />
+                    </div>
+                    <p className="text-sm font-semibold text-white">Your circle is quiet</p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-500">Follow people to see their new posts here.</p>
+                    <button type="button" onClick={() => setFeedMode("for-you")} className="mt-4 rounded-full border border-white/15 px-4 py-2 text-[11px] font-semibold text-zinc-200 transition hover:border-gold/50 hover:text-gold">Explore all posts</button>
+                  </div>
+                ) : feedPosts.map(post => (
                     <PostCard 
                         key={post.id} 
                         post={post} 

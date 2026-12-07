@@ -443,11 +443,11 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                                 if (window.confirm("Delete this story?")) onDelete(currentStory.id);
                             }}
                         >
-                            <Trash2 className="text-white w-6 h-6 drop-shadow-md" strokeWidth={1.5} />
+                            <span className="text-xl leading-none" aria-hidden="true">🗑️</span>
                         </button>
                     )}
                     <button onClick={onClose}>
-                        <X className="text-white w-7 h-7 drop-shadow-md" />
+                        <span className="text-2xl leading-none" aria-hidden="true">✕</span>
                     </button>
                 </div>
             </div>
@@ -532,7 +532,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                         disabled={!replyText.trim()}
                         className="w-12 h-12 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors disabled:opacity-40"
                     >
-                        <Send className="w-7 h-7 text-white -rotate-12" strokeWidth={1.25} />
+                        <span className="text-2xl leading-none" aria-hidden="true">📤</span>
                     </button>
                 </div>
             </div>
@@ -582,7 +582,7 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
       >
         <div className="w-16 h-16 rounded-full p-[2px] bg-white/10 flex items-center justify-center transition-all duration-300 group-hover:bg-white/20">
             <div className="w-full h-full rounded-full border border-dashed border-gray-400/50 flex items-center justify-center bg-black/50 relative overflow-hidden group-hover:border-white/50 transition-colors">
-                <PlusSquare className="text-gray-300 w-6 h-6 stroke-[1.5] group-hover:text-white transition-colors" />
+                <span className="text-2xl leading-none" aria-hidden="true">➕</span>
             </div>
         </div>
         <span className="text-[11px] text-center block mt-2 text-gray-400 font-medium uppercase tracking-widest">Your Story</span>
@@ -703,7 +703,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
             </div>
             <div>
                 <button type="button" onClick={() => onOpenUser(post.user)} className="text-[15px] font-bold text-white tracking-tight leading-tight text-left hover:underline underline-offset-4">{post.user}</button>
-                {post.location && <p className="text-xs text-gray-400 flex items-center font-medium mt-0.5"><MapPin className="w-3 h-3 mr-1 text-gold" />{post.location}</p>}
+                {post.location && <p className="text-xs text-gray-400 flex items-center font-medium mt-0.5"><span className="mr-1 text-xs leading-none" aria-hidden="true">📍</span>{post.location}</p>}
             </div>
         </div>
         <div className="flex items-center gap-3">
@@ -727,7 +727,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
               }}
               className="text-zinc-500 hover:text-red-400 transition"
             >
-              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+              <span className="text-base leading-none" aria-hidden="true">🗑️</span>
             </button>
           )}
         </div>
@@ -771,15 +771,15 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
                 <Heart className={`w-7 h-7 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 ${isLiked ? 'text-gold fill-gold' : 'text-white hover:text-gold'}`} strokeWidth={1.25} />
             </motion.button>
             <button onClick={() => setShowComments(!showComments)} className="group">
-                <MessageCircle className="w-7 h-7 text-white cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 group-hover:text-gold" strokeWidth={1.25} />
+                <span className="text-[25px] leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">💬</span>
             </button>
             <button type="button" aria-label="Share" onClick={handleShare} className="group">
-               <Send className="w-7 h-7 text-white -rotate-12 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 group-hover:text-gold" strokeWidth={1.25} />
+               <span className="text-[24px] leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">📤</span>
             </button>
             {shareNote && <span className="text-[10px] uppercase tracking-[0.16em] text-gold self-center">{shareNote}</span>}
         </div>
         <button onClick={onToggleSave} className="group">
-            <Bookmark className={`w-7 h-7 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 ${isSaved ? 'text-gold fill-gold' : 'text-white hover:text-gold'}`} strokeWidth={1.25} />
+            <span className={`text-[24px] leading-none transition-transform duration-200 group-hover:scale-110 ${isSaved ? "scale-110" : "grayscale brightness-0 invert"}`} aria-hidden="true">🔖</span>
         </button>
       </div>
 
@@ -949,7 +949,7 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
                     <>
                         <div className="absolute inset-0 bg-white/[0.03] group-hover:bg-white/[0.06] transition-colors"></div>
                         <div className="text-center z-10">
-                            <Camera className="w-12 h-12 text-white/50 mx-auto mb-2 group-hover:text-white/80 transition-colors" />
+                            <span className="mb-2 text-4xl leading-none" aria-hidden="true">📸</span>
                             <p className="text-white/50 text-sm group-hover:text-white/80 transition-colors">Tap to select media</p>
                         </div>
                     </>
@@ -966,7 +966,7 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
             {/* AI Section */}
             <div className="bg-surface rounded-xl p-4 border border-glassBorder shadow-2xl">
                 <div className="flex items-center space-x-2 mb-3">
-                    <Sparkles className="w-5 h-5 text-gold" strokeWidth={1.25} />
+                    <span className="text-xl leading-none" aria-hidden="true">✨</span>
                     <h3 className="font-medium tracking-wide text-gold">
                         Caption & AI Magic
                     </h3>
@@ -995,7 +995,7 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                         <>
-                            <Zap className="w-4 h-4 mr-2 fill-white" /> AI: Write for me
+                            <span className="mr-2 text-base leading-none" aria-hidden="true">⚡</span> AI: Write for me
                         </>
                     )}
                 </button>
@@ -1091,7 +1091,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, pr
                         <img src={formData.avatar} className="w-full h-full object-cover" />
                     </div>
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
-                         <Camera className="w-8 h-8 text-white" />
+                         <span className="text-3xl leading-none" aria-hidden="true">📸</span>
                     </div>
                     <input type="file" accept="image/*" onChange={handleImageUpload} className="absolute inset-0 opacity-0 cursor-pointer w-full h-full" />
                     <p className="text-primary text-sm font-medium mt-3 text-center absolute top-full left-0 right-0">Change Profile Photo</p>
@@ -1230,7 +1230,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
       `}</style>
       <header className="chat-header relative z-10 flex items-center gap-3 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onBack} aria-label="Back to messages" className="chat-icon-btn h-10 w-10 shrink-0">
-          <ChevronLeft className="h-5 w-5" />
+          <span className="text-xl leading-none" aria-hidden="true">‹</span>
         </button>
         <div className="relative shrink-0">
           <img src={conversation.user.avatar} alt={conversation.user.name} className="h-11 w-11 rounded-full object-cover ring-2 ring-[#d4b98c]/50 ring-offset-2 ring-offset-transparent" />
@@ -1241,13 +1241,13 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
           <p className="mt-0.5 truncate text-xs chat-muted">{conversation.user.isOnline ? "Active now" : `@${conversation.user.username}`}</p>
         </div>
         <div className="chat-secure-tag hidden items-center gap-1.5 rounded-full px-3 py-2 text-[10px] font-medium sm:flex">
-          <LockKeyhole className="h-3 w-3" /> Private chat
+          <span className="text-xs leading-none" aria-hidden="true">🔒</span> Private chat
         </div>
       </header>
 
       {previewImage && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="نمایش تصویر" onClick={() => setPreviewImage(null)}>
-          <button type="button" aria-label="بستن تصویر" onClick={() => setPreviewImage(null)} className="absolute right-4 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white shadow-xl"><X className="h-6 w-6" /></button>
+          <button type="button" aria-label="بستن تصویر" onClick={() => setPreviewImage(null)} className="absolute right-4 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white shadow-xl"><span className="text-2xl leading-none" aria-hidden="true">✕</span></button>
           <img src={previewImage} alt="تصویر ارسالی" onClick={event => event.stopPropagation()} className="max-h-[88vh] max-w-full rounded-xl object-contain shadow-2xl" />
         </div>
       )}
@@ -1257,7 +1257,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         <div className="mx-auto flex max-w-3xl flex-col gap-3 pt-9">
           {conversation.messages.length === 0 && (
             <div className="mx-auto my-auto flex max-w-[260px] flex-col items-center py-16 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#c5a474]"><MessageCircle className="h-7 w-7" /></div>
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#c5a474]"><span className="text-3xl leading-none" aria-hidden="true">💬</span></div>
               <p className="text-sm font-semibold chat-primary">Start a conversation</p>
               <p className="mt-1 text-xs leading-5 chat-muted">Send a message, photo or voice note to {conversation.user.name}.</p>
             </div>
@@ -1273,13 +1273,13 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                     </button>
                   ) : msg.mediaType === "audio" && msg.mediaUrl ? (
                     <div className="flex min-w-[230px] items-center gap-2.5 py-1">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d4b98c]/20 text-[#c5a474]"><Mic className="h-4 w-4" /></span>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d4b98c]/20 text-[#c5a474]"><span className="text-base leading-none" aria-hidden="true">🎙️</span></span>
                       <div className="min-w-0 flex-1"><p className="mb-1 text-[10px] font-medium opacity-70">VOICE MESSAGE</p><audio controls src={msg.mediaUrl} className="h-8 w-full max-w-[220px]" /></div>
                     </div>
                   ) : <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
                   <div className={`mt-1 flex items-center justify-end gap-1.5 text-[9px] leading-none ${isMe ? "chat-outgoing-meta" : "chat-muted"}`}>
                     <span>{msg.timestamp instanceof Date && !Number.isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
-                    {isMe && <CheckCheck className="h-3 w-3 opacity-70" />}
+                    {isMe && <span className="text-xs leading-none" aria-hidden="true">✓✓</span>}
                   </div>
                 </div>
               </motion.div>
@@ -1294,12 +1294,12 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         {mediaBusy && <div className="mx-auto mb-2 max-w-3xl px-2 text-xs chat-muted">Uploading your media…</div>}
         <div className="chat-composer mx-auto flex max-w-3xl items-end gap-2 rounded-[25px] p-2">
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleGalleryImage} />
-          <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><ImagePlus className="h-[18px] w-[18px]" /></button>
+          <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><span className="text-lg leading-none" aria-hidden="true">🖼️</span></button>
           <textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Write a message…" rows={1} className="chat-message-input max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 focus:outline-none" />
           {inputText.trim() ? (
-            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" /></button>
+            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><span className="text-lg leading-none" aria-hidden="true">📤</span></button>
           ) : (
-            <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-[18px] w-[18px]" />}</button>
+            <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <span className="text-base leading-none" aria-hidden="true">⏹️</span> : <span className="text-lg leading-none" aria-hidden="true">🎙️</span>}</button>
           )}
         </div>
         <p className="mx-auto mt-2 max-w-3xl text-center text-[9px] tracking-wide chat-muted">MESSAGES ARE PRIVATE · MY SOCIAL</p>
@@ -1377,7 +1377,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
           aria-expanded={showNewMessage}
           className={`h-11 w-11 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${showNewMessage ? "border-gold/40 bg-gold/10 text-gold" : "border-white/10 bg-white/[0.05] text-white hover:border-gold/40"}`}
         >
-          {showNewMessage ? <X className="w-5 h-5" /> : <PlusSquare className="w-5 h-5" />}
+          {showNewMessage ? <span className="text-xl leading-none">✕</span> : <span className="text-xl leading-none">➕</span>}
         </button>
       </div>
 
@@ -1390,7 +1390,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
 
       <div className="px-4 mb-4">
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-base leading-none" aria-hidden="true">🔎</span>
           <input
             type="search"
             value={query}
@@ -1402,7 +1402,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
           {query && (
             <button type="button" onClick={() => setQuery("")} aria-label="Clear search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white">
-              <X className="w-4 h-4" />
+              <span className="text-base leading-none" aria-hidden="true">✕</span>
             </button>
           )}
         </div>
@@ -1518,7 +1518,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             ))}
             {filteredConversations.length === 0 && (
               <div className="px-6 py-14 text-center">
-                <Search className="w-7 h-7 text-zinc-600 mx-auto mb-3" />
+                <span className="mb-3 text-3xl leading-none" aria-hidden="true">🔎</span>
                 <p className="text-sm text-zinc-300 font-medium">No conversations found</p>
                 <p className="text-xs text-zinc-500 mt-1">Try another name or keyword.</p>
               </div>
@@ -1869,7 +1869,7 @@ const ExploreView: React.FC<{
               aria-label="Clear search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition"
             >
-              <X className="w-4 h-4" strokeWidth={1.25} />
+              <span className="text-base leading-none" aria-hidden="true">✕</span>
             </button>
           )}
         </div>
@@ -1896,7 +1896,7 @@ const ExploreView: React.FC<{
         </div>
         {Object.entries(state.interests).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).length > 0 && (
           <div className="mt-3 flex items-center gap-2 overflow-hidden">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold" strokeWidth={1.5} />
+            <span className="shrink-0 text-sm leading-none" aria-hidden="true">✨</span>
             <span className="shrink-0 text-[9px] uppercase tracking-[0.14em] text-zinc-500">Your signals</span>
             {Object.entries(state.interests).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([topic]) => (
               <button key={topic} type="button" onClick={() => pickCategory(topic)} className="shrink-0 rounded-full border border-gold/20 bg-gold/[0.06] px-2.5 py-1 text-[9px] text-gold transition hover:bg-gold/10">{topic}</button>
@@ -1978,7 +1978,7 @@ const ExploreView: React.FC<{
                 </span>
                 {post.isReel && (
                   <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/55 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
-                    <Video className="h-3 w-3" /> Reel
+                    <span aria-hidden="true">🎬</span> Reel
                   </span>
                 )}
                 {isLiked(post) && (
@@ -2063,7 +2063,7 @@ const ExploreView: React.FC<{
                         aria-expanded={menuOpen}
                         className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition"
                       >
-                        <MoreHorizontal className="w-5 h-5" strokeWidth={1.25} />
+                        <span className="text-xl leading-none" aria-hidden="true">⋯</span>
                       </button>
                       {menuOpen && (
                         <div className="absolute right-0 top-full mt-1 w-52 rounded-xl border border-white/[0.08] bg-[#141414] p-1 shadow-2xl z-20">
@@ -2086,7 +2086,7 @@ const ExploreView: React.FC<{
                       aria-label="Close"
                       className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition"
                     >
-                      <X className="w-5 h-5" strokeWidth={1.25} />
+                      <span className="text-xl leading-none" aria-hidden="true">✕</span>
                     </button>
                   </div>
                 </div>
@@ -2132,12 +2132,7 @@ const ExploreView: React.FC<{
                       aria-pressed={savedPostIds.includes(selectedPost.id)}
                       className="ml-auto transition-transform active:scale-90"
                     >
-                      <Bookmark
-                        className={`w-6 h-6 transition-colors ${
-                          savedPostIds.includes(selectedPost.id) ? "text-gold fill-gold" : "text-white"
-                        }`}
-                        strokeWidth={1.25}
-                      />
+                      <span className={`text-[24px] leading-none transition-transform duration-200 ${savedPostIds.includes(selectedPost.id) ? "scale-110" : "grayscale brightness-0 invert"}`} aria-hidden="true">🔖</span>
                     </button>
                   </div>
                   <p className="text-sm font-medium">{formatCount(likeCount(selectedPost))} likes</p>
@@ -2181,12 +2176,12 @@ interface NavBarProps {
   onOpenCreate: () => void;
 }
 
-const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
-  { key: "home", label: "Home", icon: Home },
-  { key: "search", label: "Explore", icon: Search },
-  { key: "create", label: "Create post", icon: PlusSquare },
-  { key: "inbox", label: "Inbox", icon: MessageCircle },
-  { key: "profile", label: "Profile", icon: User },
+const NAV_ITEMS: { key: string; label: string; icon: string }[] = [
+  { key: "home", label: "Home", icon: "🏠" },
+  { key: "search", label: "Explore", icon: "🔎" },
+  { key: "create", label: "Create post", icon: "➕" },
+  { key: "inbox", label: "Inbox", icon: "💬" },
+  { key: "profile", label: "Profile", icon: "👤" },
 ];
 
 const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }) => (
@@ -2199,7 +2194,7 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
       {NAV_ITEMS.map((item) => {
         const isCreate = item.key === "create";
         const isActive = activeTab === item.key || (item.key === "profile" && activeTab === "settings");
-        const Icon = item.icon;
+        const icon = item.icon;
         return (
           <li key={item.key} className="flex h-full flex-1 items-center justify-center">
             <button
@@ -2218,10 +2213,10 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
               )}
               {isCreate ? (
                 <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#d4b98c] text-[#100e0b] shadow-[0_3px_14px_rgba(212,185,140,0.18)]">
-                  <Icon className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
+                  <span className="text-[22px] leading-none" aria-hidden="true">{icon}</span>
                 </span>
               ) : (
-                <Icon className="relative z-10 h-[22px] w-[22px]" strokeWidth={isActive ? 2 : 1.65} aria-hidden="true" />
+                <span className={`relative z-10 text-[22px] leading-none transition-transform duration-200 ${isActive ? "scale-110" : "grayscale-[0.35] opacity-80"}`} aria-hidden="true">{icon}</span>
               )}
               {isActive && !isCreate && (
                 <motion.span
@@ -2331,20 +2326,20 @@ const NotificationsView: React.FC<{
     <div className="min-h-screen bg-[#080808] text-white pb-28 pt-3">
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.07] bg-[#080808]/95 px-4 py-4 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={onBack} aria-label="Back" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-zinc-200"><ArrowLeft className="h-4 w-4" /></button>
+          <button type="button" onClick={onBack} aria-label="Back" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-zinc-200"><span className="text-lg leading-none" aria-hidden="true">↩️</span></button>
           <div><h1 className="text-lg font-semibold">اعلان‌ها</h1><p className="text-[11px] text-zinc-500">فعالیت‌های اخیر حساب تو</p></div>
         </div>
-        {items.some(item => !item.read_at) && <button type="button" onClick={markAllRead} className="flex items-center gap-1.5 text-[11px] text-[#d4b98c]"><CheckCheck className="h-4 w-4" /> خواندن همه</button>}
+        {items.some(item => !item.read_at) && <button type="button" onClick={markAllRead} className="flex items-center gap-1.5 text-[11px] text-[#d4b98c]"><span className="text-sm leading-none" aria-hidden="true">✓✓</span> خواندن همه</button>}
       </div>
       {error && <p className="mx-4 mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-300">{error}</p>}
       {loading ? <div className="py-20 text-center text-sm text-zinc-500">در حال دریافت اعلان‌ها…</div> :
-        items.length === 0 ? <div className="flex flex-col items-center justify-center px-8 py-24 text-center"><div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]"><Bell className="h-7 w-7 text-zinc-500" /></div><h2 className="text-base font-medium">هنوز اعلانی نداری</h2><p className="mt-2 max-w-xs text-xs leading-6 text-zinc-500">وقتی کسی پستت را لایک کند یا تو را دنبال کند، اعلانش اینجا نمایش داده می‌شود.</p></div> :
+        items.length === 0 ? <div className="flex flex-col items-center justify-center px-8 py-24 text-center"><div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]"><span className="text-3xl leading-none" aria-hidden="true">🔔</span></div><h2 className="text-base font-medium">هنوز اعلانی نداری</h2><p className="mt-2 max-w-xs text-xs leading-6 text-zinc-500">وقتی کسی پستت را لایک کند یا تو را دنبال کند، اعلانش اینجا نمایش داده می‌شود.</p></div> :
         <div className="divide-y divide-white/[0.06]">
           {items.map(item => <button key={item.id} type="button" onClick={() => { void markRead(item); if (item.actor_username) onOpenUser(item.actor_username); }} className={`flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/[0.035] ${!item.read_at ? "bg-[#d4b98c]/[0.045]" : ""}`}>
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white/10">
               {item.actor_avatar_url ? <img src={item.actor_avatar_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-sm text-zinc-400">{(item.actor_username || "?").slice(0,1).toUpperCase()}</div>}
               <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#080808] bg-[#d4b98c] text-black">
-                {item.type === "like" ? <HeartIcon className="h-2.5 w-2.5 fill-current" /> : item.type === "follow_accepted" ? <UserCheck className="h-2.5 w-2.5" /> : item.type === "follow_request" ? <Clock3 className="h-2.5 w-2.5" /> : <UserPlus className="h-2.5 w-2.5" />}
+                {item.type === "like" ? <span className="text-[10px] leading-none" aria-hidden="true">🫀</span> : item.type === "follow_accepted" ? <span className="text-[10px] leading-none" aria-hidden="true">✅</span> : item.type === "follow_request" ? <span className="text-[10px] leading-none" aria-hidden="true">⏳</span> : <span className="text-[10px] leading-none" aria-hidden="true">👤</span>}
               </span>
             </div>
             <div className="min-w-0 flex-1"><p className="text-[13px] leading-6 text-zinc-200">{messageFor(item)}</p><p className="mt-0.5 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleString("fa-IR")}</p></div>
@@ -2388,7 +2383,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-10 w-10 items-center justify-center rounded-[15px] border border-[#d4b98c]/25 bg-gradient-to-br from-[#d4b98c]/20 to-[#d4b98c]/[0.04] text-[#e4c99e] shadow-[0_5px_18px_rgba(212,185,140,.08)]">
-                    <Sparkles className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                    <span className="text-lg leading-none" aria-hidden="true">✨</span>
                   </div>
                   <div>
                     <h1 className="font-script text-[25px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
@@ -2396,7 +2391,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                   </div>
                 </div>
                 <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.09] bg-white/[0.04] text-zinc-200 shadow-[0_6px_20px_rgba(0,0,0,.16)] transition active:scale-95 hover:border-[#d4b98c]/35">
-                  <Bell className="h-[19px] w-[19px]" strokeWidth={1.65} />
+                  <span className="text-xl leading-none" aria-hidden="true">🔔</span>
                   {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
                 </button>
               </div>
@@ -2410,11 +2405,11 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
               <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1.5" role="group" aria-label="Feed selection">
                 <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
                   className={`flex h-10 items-center justify-center gap-2 rounded-xl text-[10px] font-semibold tracking-wide transition-all ${feedMode === "for-you" ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_4px_16px_rgba(212,185,140,.16)]" : "text-zinc-400 hover:text-white"}`}>
-                  <Sparkles className="h-3.5 w-3.5" /> For you
+                  <span aria-hidden="true">✨</span> For you
                 </button>
                 <button type="button" aria-pressed={feedMode === "following"} onClick={() => setFeedMode("following")}
                   className={`flex h-10 items-center justify-center gap-2 rounded-xl text-[10px] font-semibold tracking-wide transition-all ${feedMode === "following" ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_4px_16px_rgba(212,185,140,.16)]" : "text-zinc-400 hover:text-white"}`}>
-                  <UserCheck className="h-3.5 w-3.5" /> Following <span className="text-[9px] opacity-70">{following.length}</span>
+                  <span aria-hidden="true">👥</span> Following <span className="text-[9px] opacity-70">{following.length}</span>
                 </button>
               </div>
             </div>
@@ -2431,7 +2426,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                 {feedPosts.length === 0 ? (
                   <div className="mx-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-5 py-12 text-center">
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.06] text-zinc-300">
-                      <UserCheck className="h-5 w-5" strokeWidth={1.5} />
+                      <span className="text-xl leading-none" aria-hidden="true">👥</span>
                     </div>
                     <p className="text-sm font-semibold text-white">Your circle is quiet</p>
                     <p className="mt-1 text-xs leading-relaxed text-zinc-500">Follow people to see their new posts here.</p>
@@ -2502,7 +2497,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
             aria-label="Open settings"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-400 transition hover:border-gold/30 hover:text-gold active:scale-95"
           >
-            <Settings className="h-5 w-5" strokeWidth={1.7} />
+            <span className="text-xl leading-none" aria-hidden="true">⚙️</span>
           </button>
         </div>
         <div className="flex items-center gap-6 md:gap-10">
@@ -2635,7 +2630,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
             aria-label="Close"
             className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition"
           >
-            <X className="w-5 h-5" strokeWidth={1.25} />
+            <span className="text-xl leading-none" aria-hidden="true">✕</span>
           </button>
         </div>
 

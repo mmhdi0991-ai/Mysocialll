@@ -532,7 +532,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                         onClick={() => setStoryLikes((prev) => ({ ...prev, [currentStory.id]: !prev[currentStory.id] }))}
                         className="w-12 h-12 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
                     >
-                        <Heart className={`w-7 h-7 ${storyLikes[currentStory.id] ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
+                        <span className={`text-[27px] leading-none transition-transform duration-200 ${storyLikes[currentStory.id] ? "scale-110 drop-shadow-[0_0_8px_rgba(255,70,90,0.55)]" : "grayscale brightness-0 invert"}`} aria-hidden="true">🫀</span>
                     </button>
                     <button
                         type="button"
@@ -767,7 +767,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
               className="absolute inset-0 flex items-center justify-center pointer-events-none"
             >
-              <Heart className="w-28 h-28 text-gold fill-gold drop-shadow-lg" />
+              <span className="text-[104px] leading-none drop-shadow-[0_8px_24px_rgba(255,45,65,0.45)]" aria-hidden="true">🫀</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -777,7 +777,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       <div className="px-5 py-4 flex items-center justify-between">
         <div className="flex items-center space-x-6">
             <motion.button whileTap={{ scale: 0.8 }} onClick={toggleLike} className="group">
-                <Heart className={`w-7 h-7 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 ${isLiked ? 'text-gold fill-gold' : 'text-white hover:text-gold'}`} strokeWidth={1.25} />
+                <span className={`inline-block text-[27px] leading-none transition-all duration-200 group-hover:scale-110 ${isLiked ? "scale-110 drop-shadow-[0_0_8px_rgba(255,70,90,0.55)]" : "grayscale brightness-0 invert"}`} aria-hidden="true">🫀</span>
             </motion.button>
             <button onClick={() => setShowComments(!showComments)} className="group">
                 <MessageCircle className="w-7 h-7 text-white cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 group-hover:text-gold" strokeWidth={1.25} />
@@ -1992,11 +1992,7 @@ const ExploreView: React.FC<{
                   </span>
                 )}
                 {isLiked(post) && (
-                  <Heart
-                    className="absolute bottom-2 left-2 w-3.5 h-3.5 text-gold fill-gold"
-                    strokeWidth={1.25}
-                    aria-label="Liked"
-                  />
+                  <span className="absolute bottom-2 left-2 text-sm leading-none" role="img" aria-label="Liked">🫀</span>
                 )}
               </motion.button>
             ))}
@@ -2130,10 +2126,7 @@ const ExploreView: React.FC<{
                       aria-pressed={isLiked(selectedPost)}
                       className="transition-transform active:scale-90"
                     >
-                      <Heart
-                        className={`w-6 h-6 transition-colors ${isLiked(selectedPost) ? "text-gold fill-gold" : "text-white"}`}
-                        strokeWidth={1.25}
-                      />
+                      <span className={`inline-block text-[25px] leading-none transition-all duration-200 ${isLiked(selectedPost) ? "scale-110 drop-shadow-[0_0_8px_rgba(255,70,90,0.55)]" : "grayscale brightness-0 invert"}`} aria-hidden="true">🫀</span>
                     </button>
                     <button
                       type="button"

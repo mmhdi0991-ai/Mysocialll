@@ -8,7 +8,6 @@ import {
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
   Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, Heart as HeartIcon, UserPlus, UserCheck, Clock3,
 } from "lucide-react";
-import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
 import { AuthScreen } from "./AuthScreen";
 import { supabase } from "./supabaseClient";
@@ -16,7 +15,6 @@ import type { Session } from "@supabase/supabase-js";
 
 // --- Configuration & Constants ---
 const APP_NAME = "My Social";
-const API_KEY = process.env.API_KEY;
 
 // --- Types ---
 interface Story {
@@ -895,12 +893,14 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
     if (!caption) return;
     setLoading(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: API_KEY });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `Write a short, viral, witty social media caption for a post about: "${caption}". Include 3 relevant trending hashtags. Return only the caption.`,
+      const { data, error } = await supabase.functions.invoke("generate-caption", {
+        body: { caption: caption.trim() },
       });
-      setGeneratedCaption(response.text.trim());
+      if (error) throw error;
+      if (typeof data?.caption !== "string" || !data.caption.trim()) {
+        throw new Error("The AI caption service returned an empty response.");
+      }
+      setGeneratedCaption(data.caption.trim());
     } catch (error) {
       console.error(error);
       setGeneratedCaption("Error generating caption. Try again!");

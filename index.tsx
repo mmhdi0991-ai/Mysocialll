@@ -1373,7 +1373,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
   }, [showNewMessage, normalizedQuery, currentUserId]);
 
   return (
-    <div className="min-h-screen pb-32 pt-3">
+    <div className="inbox-screen min-h-screen pb-32 pt-3">
       <div className="flex items-center justify-between px-4 py-3 mb-3">
         <div>
           <h1 className="text-2xl font-bold">Messages</h1>
@@ -2171,6 +2171,129 @@ const ExploreView: React.FC<{
   );
 };
 
+// Full-screen, vertically-snapping Reels experience backed by uploaded video posts.
+interface ReelsViewProps {
+  posts: Post[];
+  currentUsername: string;
+  following: string[];
+  onToggleFollow: (username: string) => void;
+  onOpenUser: (username: string) => void;
+  onLike: (username: string, postId: number) => void;
+  onExplore: () => void;
+}
+
+const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore }) => {
+  const reelPosts = posts.filter((post) => Boolean(post.isReel || post.videoUrl || post.videoKey));
+  const [liked, setLiked] = useState<Record<number, boolean>>({});
+  const [muted, setMuted] = useState(true);
+  const reelContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = reelContainerRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target as HTMLVideoElement;
+        if (entry.isIntersecting) {
+          video.muted = muted;
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
+    }, { root, threshold: 0.65 });
+    root.querySelectorAll("video").forEach((video) => observer.observe(video));
+    return () => observer.disconnect();
+  }, [reelPosts.length, muted]);
+
+  const toggleLike = (post: Post) => {
+    setLiked((previous) => {
+      const wasLiked = previous[post.id] ?? post.liked;
+      const nextLiked = !wasLiked;
+      if (nextLiked && !wasLiked && post.user !== currentUsername) onLike(post.user, post.id);
+      return { ...previous, [post.id]: nextLiked };
+    });
+  };
+
+  const shareReel = async (post: Post) => {
+    const shareData = { title: "My Social Reel", text: post.caption || `Reel by @${post.user}`, url: window.location.href };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else {
+        await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+        window.alert("Link copied");
+      }
+    } catch (error) {
+      if ((error as DOMException)?.name !== "AbortError") console.error("Reel share failed", error);
+    }
+  };
+
+  return (
+    <div ref={reelContainerRef} className="reels-screen fixed inset-0 z-30 overflow-y-auto bg-black text-white snap-y snap-mandatory">
+      <header className="reels-topbar sticky top-0 z-20 flex h-14 items-center justify-between px-4">
+        <h1 className="text-xl font-bold tracking-tight">Reels</h1>
+        <button type="button" onClick={onExplore} aria-label="Explore" className="flex h-10 w-10 items-center justify-center rounded-full text-white">
+          <Search className="h-6 w-6" strokeWidth={1.8} />
+        </button>
+      </header>
+      {reelPosts.length === 0 ? (
+        <div className="flex min-h-[72vh] flex-col items-center justify-center px-8 text-center">
+          <Video className="mb-4 h-12 w-12 text-white/60" strokeWidth={1.3} />
+          <h2 className="text-lg font-semibold">No Reels yet</h2>
+          <p className="mt-2 max-w-xs text-sm text-white/55">Video posts shared on My Social will appear here.</p>
+          <button type="button" onClick={onExplore} className="mt-5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black">Explore posts</button>
+        </div>
+      ) : reelPosts.map((post) => {
+        const isLiked = liked[post.id] ?? post.liked;
+        const likeCount = post.likes + (isLiked === post.liked ? 0 : isLiked ? 1 : -1);
+        const isFollowing = following.includes(post.user);
+        return (
+          <section key={post.id} className="reel-slide relative h-[calc(100dvh-56px)] min-h-[520px] w-full snap-start overflow-hidden bg-[#080808]">
+            {(post.videoUrl || post.videoKey) ? (
+              <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted={muted} loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              <img src={post.image} alt={post.caption} className="absolute inset-0 h-full w-full object-cover" />
+            )}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
+            <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Turn sound on" : "Mute sound"} className="absolute right-4 top-4 z-10 rounded-full bg-black/35 px-3 py-2 text-xs text-white backdrop-blur-md">
+              {muted ? "Sound off" : "Sound on"}
+            </button>
+            <div className="absolute bottom-8 left-4 right-[76px] z-10 text-white">
+              <div className="mb-3 flex items-center gap-2">
+                <button type="button" onClick={() => onOpenUser(post.user)} className="flex items-center gap-2 text-left">
+                  <img src={post.avatar} alt="" className="h-9 w-9 rounded-full border border-white/60 object-cover" />
+                  <span className="text-sm font-semibold drop-shadow">{post.user}</span>
+                </button>
+                {post.user !== currentUsername && (
+                  <button type="button" onClick={() => onToggleFollow(post.user)} className={`ml-1 rounded-full border px-3 py-1 text-[11px] font-semibold ${isFollowing ? "border-white/45 text-white/85" : "border-white text-white"}`}>
+                    {isFollowing ? "Following" : "Follow"}
+                  </button>
+                )}
+              </div>
+              {post.caption && <p className="max-w-full whitespace-pre-wrap text-sm leading-5 drop-shadow">{post.caption}</p>}
+              {post.location && <p className="mt-2 text-xs text-white/75">{post.location}</p>}
+            </div>
+            <div className="absolute bottom-10 right-3 z-10 flex flex-col items-center gap-5 text-white">
+              <button type="button" onClick={() => toggleLike(post)} aria-label={isLiked ? "Unlike reel" : "Like reel"} aria-pressed={isLiked} className="flex flex-col items-center gap-1">
+                <Heart className={`h-7 w-7 ${isLiked ? "fill-[#ed4956] text-[#ed4956]" : "text-white"}`} strokeWidth={1.8} />
+                <span className="text-[11px] font-semibold">{likeCount.toLocaleString()}</span>
+              </button>
+              <button type="button" onClick={() => onOpenUser(post.user)} aria-label="Open creator profile" className="flex flex-col items-center gap-1">
+                <MessageCircle className="h-7 w-7" strokeWidth={1.8} />
+                <span className="text-[10px]">Profile</span>
+              </button>
+              <button type="button" onClick={() => void shareReel(post)} aria-label="Share reel" className="flex flex-col items-center gap-1">
+                <Send className="h-7 w-7" strokeWidth={1.8} />
+                <span className="text-[10px]">Share</span>
+              </button>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+};
+
 // 7. Navigation Bar (bottom, minimal icon-only dock)
 interface NavBarProps {
   activeTab: string;
@@ -2180,9 +2303,9 @@ interface NavBarProps {
 
 const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
   { key: "home", label: "Home", icon: Home },
+  { key: "reels", label: "Reels", icon: Video },
+  { key: "inbox", label: "Messages", icon: MessageCircle },
   { key: "search", label: "Explore", icon: Search },
-  { key: "create", label: "Create post", icon: PlusSquare },
-  { key: "inbox", label: "Inbox", icon: MessageCircle },
   { key: "profile", label: "Profile", icon: User },
 ];
 
@@ -2369,10 +2492,12 @@ interface HomeViewProps {
   onStoryReply: (username: string, text: string) => void;
   onLike: (username: string, postId: number) => void;
   onOpenNotifications: () => void;
+  onOpenInbox: () => void;
+  onOpenCreate: () => void;
   unreadNotifications: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, unreadNotifications }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, onOpenInbox, onOpenCreate, unreadNotifications }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
     const feedPosts = feedMode === "following"
@@ -2384,10 +2509,18 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
             <div className="home-top px-4 pb-2">
               <div className="flex items-center justify-between">
                 <h1 className="font-script text-[24px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
-                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-200 transition active:scale-95">
-                  <span className="text-lg leading-none" aria-hidden="true">🔔</span>
-                  {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
-                </button>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={onOpenCreate} aria-label="Create post" className="flex h-10 w-10 items-center justify-center rounded-full text-white transition active:scale-90">
+                    <PlusSquare className="h-[23px] w-[23px]" strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full text-white transition active:scale-90">
+                    <Heart className="h-[24px] w-[24px]" strokeWidth={1.8} aria-hidden="true" />
+                    {unreadNotifications > 0 && <span className="absolute right-0 top-0 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#ed4956] px-1 text-[9px] font-bold text-white">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+                  </button>
+                  <button type="button" onClick={onOpenInbox} aria-label="Messages" className="flex h-10 w-10 items-center justify-center rounded-full text-white transition active:scale-90">
+                    <Send className="h-[23px] w-[23px]" strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1" role="group" aria-label="Feed selection">
                 <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
@@ -2475,7 +2608,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
   };
 
   return (
-    <div className="pb-36 max-w-3xl mx-auto">
+    <div className="profile-screen pb-36 max-w-3xl mx-auto">
       <div className="px-6 pt-6">
         <div className="mb-5 flex items-center justify-end">
           <button
@@ -3374,7 +3507,8 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} onOpenCreate={() => setIsCreateOpen(true)} unreadNotifications={unreadNotifications} />;
+        case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
         case 'inbox': return (
@@ -3397,7 +3531,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} onOpenCreate={() => setIsCreateOpen(true)} unreadNotifications={unreadNotifications} />;
     }
   };
 
@@ -3444,6 +3578,36 @@ const App: React.FC = () => {
         html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] { color: #9a7746 !important; }
         html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] > span:first-child { background: rgba(198,164,111,.14) !important; }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 66px !important; max-width: 560px !important; } }
+
+        /* Instagram-inspired mobile product system: flat surfaces, clear hierarchy, native-feeling navigation. */
+        .home-screen { max-width: 640px; margin-inline: auto; padding-bottom: calc(78px + env(safe-area-inset-bottom)) !important; }
+        .home-top { position: sticky; top: 0; z-index: 25; padding-top: max(10px, env(safe-area-inset-top)); background: rgba(0,0,0,.94); border-bottom: 1px solid rgba(255,255,255,.09); backdrop-filter: blur(20px); }
+        .home-top h1 { font-family: system-ui, sans-serif !important; font-size: 23px !important; font-weight: 800 !important; letter-spacing: -.8px !important; }
+        .home-top button { border: 0 !important; background: transparent !important; }
+        .post-card { max-width: 640px; margin: 0 auto 18px !important; border: 0 !important; border-bottom: 1px solid rgba(255,255,255,.09) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+        .post-card > div:first-child { padding-left: 14px !important; padding-right: 14px !important; }
+        .post-card > div:nth-child(2) { width: 100% !important; margin: 0 !important; border-radius: 0 !important; }
+        .stories-rail { gap: 14px !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+        .app-nav-dock { background: rgba(0,0,0,.97) !important; border-top: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 -4px 20px rgba(0,0,0,.14) !important; }
+        .app-nav-dock ul { height: 58px !important; max-width: 560px !important; }
+        .app-nav-dock button { border-radius: 14px !important; }
+        .app-nav-dock button[aria-current="page"] { color: #fff !important; }
+        .app-nav-dock button[aria-current="page"] > span:first-child { background: transparent !important; }
+        .app-nav-dock button[aria-current="page"] > span:last-child { background: #fff !important; }
+        .reels-screen { overscroll-behavior-y: contain; scrollbar-width: none; padding-bottom: env(safe-area-inset-bottom); }
+        .reels-screen::-webkit-scrollbar { display: none; }
+        .reels-topbar { background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,0)); }
+        .reel-slide { scroll-snap-align: start; scroll-snap-stop: always; }
+        .inbox-screen, .profile-screen { max-width: 640px; margin-inline: auto; }
+        html[data-ms-theme="light"] .home-top { background: rgba(255,255,255,.96); border-bottom-color: #efefef; }
+        html[data-ms-theme="light"] .home-top h1 { color: #171717 !important; }
+        html[data-ms-theme="light"] .home-top button { color: #171717 !important; }
+        html[data-ms-theme="light"] .post-card { border-bottom-color: #efefef !important; }
+        html[data-ms-theme="light"] .app-nav-dock { background: rgba(255,255,255,.98) !important; border-top-color: #e8e8e8 !important; }
+        html[data-ms-theme="light"] .app-nav-dock button { color: #737373; }
+        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] { color: #171717 !important; }
+        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] > span:last-child { background: #171717 !important; }
+        @media (max-width: 480px) { .home-screen { padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important; } .post-card { margin-bottom: 14px !important; } }
         @media (prefers-reduced-motion: reduce) { .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
       `}</style>
       <AnimatePresence mode="wait">

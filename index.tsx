@@ -574,18 +574,18 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
   };
 
   return (
-    <div className="pt-4 pb-4 pl-4 overflow-x-auto scrollbar-none flex space-x-5">
+    <div className="stories-rail flex items-start gap-4 overflow-x-auto px-4 py-3 scrollbar-none">
       {/* My Story Add Button */}
       <div 
-        className="relative flex-shrink-0 cursor-pointer group flex flex-col items-center"
+        className="relative flex w-[58px] flex-shrink-0 cursor-pointer flex-col items-center gap-1.5"
         onClick={() => fileInputRef.current?.click()}
       >
-        <div className="w-16 h-16 rounded-full p-[2px] bg-white/10 flex items-center justify-center transition-all duration-300 group-hover:bg-white/20">
-            <div className="w-full h-full rounded-full border border-dashed border-gray-400/50 flex items-center justify-center bg-black/50 relative overflow-hidden group-hover:border-white/50 transition-colors">
-                <span className="text-2xl leading-none" aria-hidden="true">➕</span>
-            </div>
+        <div className="relative h-[58px] w-[58px] rounded-full border border-dashed border-gray-400/60 bg-white/[0.03] p-[3px] transition-colors group-hover:border-gold/70">
+          <div className="flex h-full w-full items-center justify-center rounded-full bg-black/40">
+            <span className="text-xl leading-none text-zinc-300" aria-hidden="true">+</span>
+          </div>
         </div>
-        <span className="text-[11px] text-center block mt-2 text-gray-400 font-medium uppercase tracking-widest">Your Story</span>
+        <span className="max-w-[66px] truncate text-[10px] font-medium tracking-normal text-zinc-400">Your story</span>
         <input 
           type="file" 
           ref={fileInputRef} 
@@ -598,16 +598,14 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
       {stories.map((story, index) => (
         <motion.div 
             key={story.id} 
-            className="flex-shrink-0 cursor-pointer flex flex-col items-center gap-2 group"
+            className="flex w-[58px] flex-shrink-0 cursor-pointer flex-col items-center gap-1.5"
             whileTap={{ scale: 0.95 }}
             onClick={() => onStoryClick(index)}
         >
-          <div className="relative w-16 h-16 rounded-full overflow-hidden p-[2px] group-hover:scale-105 transition-transform duration-300">
-             <div className={`absolute inset-0 rounded-full animate-spin-slow group-hover:blur-[2px] transition-all opacity-80 group-hover:opacity-100 ${story.isUser ? 'bg-white/15' : 'bg-[conic-gradient(from_0deg,#d4b98c,#6b5a3c,#d4b98c)]'}`} style={{ animationDuration: '4s' }}></div>
-             <div className="absolute inset-[2px] bg-black rounded-full z-10"></div>
-             <img src={story.img} alt={story.user} className="relative z-20 w-full h-full rounded-full object-cover border-[1.5px] border-black" />
+          <div className={`h-[58px] w-[58px] rounded-full p-[2px] ${story.isUser ? "bg-zinc-600/50" : "bg-gold"}`}>
+            <img src={story.img} alt={story.user} className="h-full w-full rounded-full border-2 border-[#090909] object-cover" loading="lazy" />
           </div>
-          <span className="text-[11px] text-gray-300 font-medium tracking-wide truncate max-w-[70px] drop-shadow-sm">{story.user}</span>
+          <span className="max-w-[66px] truncate text-[10px] font-medium tracking-normal text-zinc-400">{story.user}</span>
         </motion.div>
       ))}
     </div>
@@ -1208,20 +1206,20 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         .chat-message-input { color:#f7f5f0; }
         .chat-message-input::placeholder { color:#77736d; }
         .chat-send-btn { background:linear-gradient(145deg,#ead8b8,#bd9965); color:#17130d; box-shadow:0 4px 14px rgba(189,153,101,.2); }
-        html[data-ms-theme="light"] .chat-shell { background:#f7f6f2; color:#24221e; }
-        html[data-ms-theme="light"] .chat-header { background:rgba(250,249,246,.97); border-bottom-color:#e8e3da; box-shadow:0 8px 28px rgba(40,32,20,.045); }
+        html[data-ms-theme="light"] .chat-shell { background:#fff; color:#24221e; }
+        html[data-ms-theme="light"] .chat-header { background:rgba(255,255,255,.98); border-bottom-color:#eeeeee; box-shadow:0 6px 24px rgba(0,0,0,.035); }
         html[data-ms-theme="light"] .chat-icon-btn { color:#66563e; border-color:#e6e0d6; background:#fff; }
         html[data-ms-theme="light"] .chat-avatar-status { border-color:#faf9f6; }
         html[data-ms-theme="light"] .chat-muted { color:#858078; }
         html[data-ms-theme="light"] .chat-primary { color:#24221e; }
         html[data-ms-theme="light"] .chat-secure-tag { color:#8d7048; background:#f4eee3; border-color:#e9dfcf; }
-        html[data-ms-theme="light"] .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(212,185,140,.13),transparent 48%),#f5f3ee; }
+        html[data-ms-theme="light"] .chat-message-area { background:#fff; }
         html[data-ms-theme="light"] .chat-date-pill { color:#8d877d; background:rgba(255,255,255,.8); border-color:#e8e2d8; }
         html[data-ms-theme="light"] .chat-bubble { border-color:rgba(55,45,30,.07); box-shadow:0 3px 12px rgba(40,32,20,.045); }
         html[data-ms-theme="light"] .chat-bubble-incoming { color:#35312b; background:#fff; }
         html[data-ms-theme="light"] .chat-bubble-outgoing { color:#211a10; background:linear-gradient(145deg,#ead8b8,#d6b98d); }
         html[data-ms-theme="light"] .chat-outgoing-meta { color:rgba(35,27,17,.62); }
-        html[data-ms-theme="light"] .chat-composer-wrap { background:rgba(250,249,246,.98); border-top-color:#e8e2d8; }
+        html[data-ms-theme="light"] .chat-composer-wrap { background:rgba(255,255,255,.98); border-top-color:#eeeeee; }
         html[data-ms-theme="light"] .chat-composer { background:#fff; border-color:#e6ddce; box-shadow:0 8px 28px rgba(40,32,20,.07); }
         html[data-ms-theme="light"] .chat-tool-btn { color:#92764e; border-color:#eadfce; background:#f8f4ec; }
         html[data-ms-theme="light"] .chat-message-input { color:#29251f; }
@@ -2382,31 +2380,16 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
       : posts;
 
     return (
-        <div className="home-screen pb-32 pt-3">
-            <div className="home-top px-4 pb-4">
+        <div className="home-screen pb-32 pt-2">
+            <div className="home-top px-4 pb-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-[15px] border border-[#d4b98c]/25 bg-gradient-to-br from-[#d4b98c]/20 to-[#d4b98c]/[0.04] text-[#e4c99e] shadow-[0_5px_18px_rgba(212,185,140,.08)]">
-                    <span className="text-lg leading-none" aria-hidden="true">✨</span>
-                  </div>
-                  <div>
-                    <h1 className="font-script text-[25px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
-                    <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.22em] text-zinc-500">Your world. Your people.</p>
-                  </div>
-                </div>
-                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.09] bg-white/[0.04] text-zinc-200 shadow-[0_6px_20px_rgba(0,0,0,.16)] transition active:scale-95 hover:border-[#d4b98c]/35">
-                  <span className="text-xl leading-none" aria-hidden="true">🔔</span>
-                  {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+                <h1 className="font-script text-[24px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
+                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-200 transition active:scale-95">
+                  <span className="text-lg leading-none" aria-hidden="true">🔔</span>
+                  {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
                 </button>
               </div>
-              <div className="mt-5 flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-300">Your feed</p>
-                  <p className="mt-1 text-[9px] text-zinc-600">Choose what you want to see</p>
-                </div>
-                <span className="text-[9px] uppercase tracking-[0.16em] text-zinc-600">{feedMode === "following" ? `${following.length} following` : "For everyone"}</span>
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1.5" role="group" aria-label="Feed selection">
+              <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1" role="group" aria-label="Feed selection">
                 <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
                   className={`flex h-10 items-center justify-center gap-2 rounded-xl text-[10px] font-semibold tracking-wide transition-all ${feedMode === "for-you" ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_4px_16px_rgba(212,185,140,.16)]" : "text-zinc-400 hover:text-white"}`}>
                   <span aria-hidden="true">✨</span> For you
@@ -3352,14 +3335,14 @@ const App: React.FC = () => {
     <div className="app-shell min-h-screen bg-background text-white font-sans selection:bg-gold/30 selection:text-white overflow-hidden">
       <style>{`
         :root { --ms-radius: 22px; --ms-shadow: 0 12px 34px rgba(35,29,20,.055); --ms-surface: #fff; --ms-line: #e9e4da; }
-        html[data-ms-theme="light"] body { background: #f5f4f0 !important; color: #24221e !important; }
-        html[data-ms-theme="light"] .app-shell { min-height: 100dvh; color: #24221e !important; background: radial-gradient(ellipse at 50% -18%, rgba(212,185,140,.18), transparent 42%), #f5f4f0 !important; }
+        html[data-ms-theme="light"] body { background: #fff !important; color: #202020 !important; }
+        html[data-ms-theme="light"] .app-shell { min-height: 100dvh; color: #202020 !important; background: #fff !important; }
         html[data-ms-theme="light"] .app-shell .text-white { color: #24221e !important; }
         html[data-ms-theme="light"] .app-shell .text-zinc-200, html[data-ms-theme="light"] .app-shell .text-zinc-300 { color: #514d45 !important; }
         html[data-ms-theme="light"] .app-shell .text-zinc-400, html[data-ms-theme="light"] .app-shell .text-gray-400 { color: #817b70 !important; }
         html[data-ms-theme="light"] .app-shell [class*="border-white/"] { border-color: #e8e3d9 !important; }
         html[data-ms-theme="light"] .app-shell [class*="bg-white/"] { background-color: rgba(255,255,255,.78) !important; }
-        html[data-ms-theme="light"] .app-shell [class*="hover:bg-white/"]:hover { background-color: #f0ede7 !important; }
+        html[data-ms-theme="light"] .app-shell [class*="hover:bg-white/"]:hover { background-color: #f5f5f5 !important; }
         html[data-ms-theme="light"] .app-shell [class*="bg-[#080808]"], html[data-ms-theme="light"] .app-shell [class*="bg-[#0c0c0c]"], html[data-ms-theme="light"] .app-shell [class*="bg-zinc-950"] { background-color: #fff !important; }
         html[data-ms-theme="light"] .app-shell input:not([type="checkbox"]), html[data-ms-theme="light"] .app-shell textarea, html[data-ms-theme="light"] .app-shell select { color: #29261f; }
         html[data-ms-theme="light"] .app-shell input::placeholder, html[data-ms-theme="light"] .app-shell textarea::placeholder { color: #a19a8e; }
@@ -3370,12 +3353,15 @@ const App: React.FC = () => {
         .explore-header { background: linear-gradient(180deg, rgba(8,8,8,.97), rgba(8,8,8,.88) 78%, rgba(8,8,8,0)); backdrop-filter: blur(22px); }
         .explore-tile { isolation: isolate; transform: translateZ(0); }
         .explore-tile img { display: block; }
-        .home-screen .home-top { background: radial-gradient(ellipse at 85% 0%, rgba(212,185,140,.055), transparent 42%); }
-        html[data-ms-theme="light"] .home-welcome, html[data-ms-theme="light"] .explore-hero { background: linear-gradient(135deg, #fff, #f7f3eb 72%, #f1e9dc); border-color: #e8dfd1; box-shadow: 0 12px 30px rgba(45,37,24,.06); }
-        html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(245,244,240,.97), rgba(245,244,240,.9) 78%, rgba(245,244,240,0)); }
+        .home-screen .home-top { background: transparent; }
+        .stories-rail { scrollbar-width: none; }
+        .stories-rail::-webkit-scrollbar { display: none; }
+        html[data-ms-theme="light"] .stories-rail .text-zinc-400 { color:#777 !important; }
+        html[data-ms-theme="light"] .home-welcome, html[data-ms-theme="light"] .explore-hero { background: #fff; border-color: #eeeeee; box-shadow: 0 8px 24px rgba(0,0,0,.035); }
+        html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.94) 78%, rgba(255,255,255,0)); }
         @media (min-width: 768px) { .home-screen, .explore-header { max-width: 980px; margin-left: auto; margin-right: auto; } .home-screen .home-top { padding-top: 20px; } }
         .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-        html[data-ms-theme="light"] .app-nav-dock { background: rgba(255,255,255,.88) !important; border-color: #e8e3d9 !important; box-shadow: 0 -8px 32px rgba(45,37,24,.07); backdrop-filter: blur(24px) saturate(1.4); }
+        html[data-ms-theme="light"] .app-nav-dock { background: rgba(255,255,255,.96) !important; border-color: #eeeeee !important; box-shadow: 0 -8px 28px rgba(0,0,0,.045); backdrop-filter: blur(24px) saturate(1.2); }
         html[data-ms-theme="light"] .app-nav-dock button { color: #888174; }
         html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] { color: #9a7746 !important; }
         html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] > span:first-child { background: rgba(198,164,111,.14) !important; }

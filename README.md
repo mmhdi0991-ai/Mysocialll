@@ -57,4 +57,4 @@ The current Vite configuration maps `GEMINI_API_KEY` to `process.env.API_KEY` at
 
 ## Release-readiness
 
-This README documents the repository's current setup; it does not certify that all social features, database policies, or deployment environments have passed production testing. Before launch, add automated build/type checks, end-to-end coverage for authentication and messaging, privacy and account-deletion flows, storage limits, accessibility checks, and monitoring.
+A baseline GitHub Actions workflow now runs TypeScript validation and a Vite production build on pull requests and pushes to the main branch. This is not a full production certification. Before launch, add end-to-end coverage for authentication and messaging, privacy and account-deletion flows, storage limits, accessibility checks, dependency/security review, and monitoring. The repository currently has no committed npm lockfile, so dependency versions are not yet fully reproducible in CI.

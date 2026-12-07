@@ -2592,6 +2592,21 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const author = posts.find((p) => p.user === username);
   const isOwn = username === currentUsername;
   const isFollowing = following.includes(username);
+  const [expandedPost, setExpandedPost] = useState<Post | null>(null);
+  const [isPostZoomed, setIsPostZoomed] = useState(false);
+
+  useEffect(() => {
+    if (!expandedPost) setIsPostZoomed(false);
+  }, [expandedPost]);
+
+  useEffect(() => {
+    if (!expandedPost) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpandedPost(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [expandedPost]);
 
   return (
     <motion.div
@@ -2669,18 +2684,76 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
           ) : (
             <div className="grid grid-cols-3 gap-1 p-1">
               {userPosts.map((post) => (
-                <div key={post.id} className="aspect-square overflow-hidden bg-zinc-950">
+                <button
+                  key={post.id}
+                  type="button"
+                  onClick={() => setExpandedPost(post)}
+                  aria-label={`View post by ${post.user}`}
+                  className="aspect-square overflow-hidden bg-zinc-950 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
                   {(post.videoUrl || post.videoKey) ? (
-                    <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted className="w-full h-full object-cover" />
+                    <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted playsInline className="w-full h-full object-cover" />
                   ) : (
-                    <img src={post.image} alt={post.caption} loading="lazy" className="w-full h-full object-cover" />
+                    <img src={post.image} alt={post.caption} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 hover:scale-105" />
                   )}
-                </div>
+                </button>
               ))}
             </div>
           )}
         </div>
       </motion.div>
+
+      <AnimatePresence>
+        {expandedPost && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/95 p-3 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Expanded post"
+            onClick={() => setExpandedPost(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setExpandedPost(null)}
+              aria-label="Close expanded post"
+              className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white backdrop-blur-md"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div
+              className="relative flex h-full w-full items-center justify-center overflow-auto"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {(expandedPost.videoUrl || expandedPost.videoKey) ? (
+                <StoredVideo
+                  videoKey={expandedPost.videoKey}
+                  videoUrl={expandedPost.videoUrl}
+                  poster={expandedPost.image}
+                  controls
+                  playsInline
+                  className="max-h-full max-w-full rounded-lg object-contain"
+                />
+              ) : (
+                <img
+                  src={expandedPost.image}
+                  alt={expandedPost.caption || "Post"}
+                  onClick={() => setIsPostZoomed((value) => !value)}
+                  className={`max-h-full max-w-full rounded-lg object-contain transition-transform duration-300 cursor-zoom-in ${isPostZoomed ? "scale-[1.8] cursor-zoom-out" : ""}`}
+                  style={{ transformOrigin: "center center" }}
+                />
+              )}
+            </div>
+            {expandedPost.caption && (
+              <div className="absolute bottom-4 left-4 right-4 mx-auto max-w-2xl rounded-xl bg-black/60 px-4 py-3 text-center text-sm text-white/90 backdrop-blur-md">
+                {expandedPost.caption}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

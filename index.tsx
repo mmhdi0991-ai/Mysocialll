@@ -3149,30 +3149,43 @@ const App: React.FC = () => {
     setUserProfile(updatedProfile);
   };
 
-  const handleAddStory = async (img: string, videoFile?: File) => {
-    const id = Date.now();
-    let videoKey: string | undefined;
-    if (videoFile) {
-      try {
-        videoKey = `story-${id}`;
-        await saveMedia(videoKey, videoFile);
-      } catch (e) {
-        console.error(e);
-        alert("Couldn't save this video on your device. Try a shorter one.");
-        return;
+  const handleAddStory = async (img: string, videoFile?: File, imageFile?: File) => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    const storyId = crypto.randomUUID();
+    const mediaFile = videoFile || dataUrlToBlob(img);
+    const mediaType = videoFile ? "video" : "image";
+    const extension = videoFile ? (videoFile.name.split(".").pop() || "mp4") : "jpg";
+    const mediaPath = `${userId}/stories/${storyId}.${extension}`;
+    const posterPath = videoFile ? `${userId}/stories/${storyId}-poster.jpg` : mediaPath;
+    try {
+      const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaFile, {
+        contentType: mediaFile.type || (videoFile ? "video/mp4" : "image/jpeg"),
+        upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      let posterUrl = supabase.storage.from("social-media").getPublicUrl(mediaPath).data.publicUrl;
+      if (videoFile) {
+        const { error: posterError } = await supabase.storage.from("social-media").upload(posterPath, dataUrlToBlob(img), { contentType: "image/jpeg", upsert: false });
+        if (posterError) throw posterError;
+        posterUrl = supabase.storage.from("social-media").getPublicUrl(posterPath).data.publicUrl;
       }
+      const mediaUrl = supabase.storage.from("social-media").getPublicUrl(mediaPath).data.publicUrl;
+      const { data: savedStory, error: insertError } = await supabase.from("stories").insert({
+        user_id: userId, media_url: mediaUrl, thumbnail_url: posterUrl,
+        media_type: mediaType, audience: "followers",
+      }).select("id,created_at,expires_at").single();
+      if (insertError || !savedStory) throw insertError || new Error("Story could not be saved.");
+      setStories(prev => [{
+        id: savedStory.id, userId, user: userProfile.username, img: posterUrl,
+        videoUrl: videoFile ? mediaUrl : undefined, mediaType, isUser: true,
+        avatar: userProfile.avatar, createdAt: savedStory.created_at,
+        expiresAt: savedStory.expires_at, viewers: [],
+      }, ...prev]);
+    } catch (error) {
+      console.error("Story upload failed", error);
+      window.alert("استوری ارسال نشد. تنظیمات Storage و اجرای social_core_upgrade.sql را بررسی کن.");
     }
-    const newStory: Story = {
-      id,
-      user: 'You',
-      img: img,
-      isUser: true,
-      avatar: userProfile.avatar,
-      videoKey,
-      createdAt: id,
-      viewers: [],
-    };
-    setStories(prev => [newStory, ...prev]);
   };
 
   const handleStoryReply = async (username: string, text: string) => {
@@ -3195,41 +3208,45 @@ const App: React.FC = () => {
     await refreshConversations();
   };
 
-  const handleCreatePost = async (image: string, caption: string, videoUrl?: string, videoFile?: File) => {
-    if (!image || image.trim() === '') return;
-    const id = Date.now();
-    let videoKey: string | undefined;
-    if (videoFile) {
-      try {
-        videoKey = `post-${id}`;
-        await saveMedia(videoKey, videoFile);
-      } catch (e) {
-        console.error(e);
-        alert("Couldn't save this video on your device. Try a shorter one.");
-        return;
+  const handleCreatePost = async (image: string, caption: string, videoUrl?: string, videoFile?: File, imageFile?: File) => {
+    const userId = session?.user?.id;
+    if (!userId || !image) return;
+    const postId = crypto.randomUUID();
+    const mediaType = videoFile ? "video" : "image";
+    const mediaFile = videoFile || dataUrlToBlob(image);
+    const extension = videoFile ? (videoFile.name.split(".").pop() || "mp4") : "jpg";
+    const mediaPath = `${userId}/posts/${postId}.${extension}`;
+    const posterPath = videoFile ? `${userId}/posts/${postId}-poster.jpg` : mediaPath;
+    try {
+      const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaFile, {
+        contentType: mediaFile.type || (videoFile ? "video/mp4" : "image/jpeg"),
+        upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      let thumbnailUrl = supabase.storage.from("social-media").getPublicUrl(mediaPath).data.publicUrl;
+      if (videoFile) {
+        const { error: posterError } = await supabase.storage.from("social-media").upload(posterPath, dataUrlToBlob(image), { contentType: "image/jpeg", upsert: false });
+        if (posterError) throw posterError;
+        thumbnailUrl = supabase.storage.from("social-media").getPublicUrl(posterPath).data.publicUrl;
       }
+      const mediaUrl = supabase.storage.from("social-media").getPublicUrl(mediaPath).data.publicUrl;
+      const { data: savedPost, error: insertError } = await supabase.from("posts").insert({
+        user_id: userId, media_url: mediaUrl, thumbnail_url: thumbnailUrl,
+        media_type: mediaType, caption: caption.trim(),
+      }).select("id").single();
+      if (insertError || !savedPost) throw insertError || new Error("Post could not be saved.");
+      const newPost: Post = {
+        id: savedPost.id, userId, user: userProfile.username, avatar: userProfile.avatar,
+        image: thumbnailUrl, videoUrl: videoFile ? mediaUrl : undefined,
+        mediaType, isReel: mediaType === "video", likes: 0, caption: caption.trim(),
+        liked: false, comments: [],
+      };
+      setPosts(prev => [newPost, ...prev]);
+      setIsCreateOpen(false);
+    } catch (error) {
+      console.error("Post upload failed", error);
+      window.alert("پست منتشر نشد. تنظیمات Storage و اجرای social_core_upgrade.sql را بررسی کن.");
     }
-    const newPost: Post = {
-      id,
-      user: userProfile.username, // Local user
-      avatar: userProfile.avatar,
-      image: image,
-      likes: 0,
-      caption: caption,
-      liked: false,
-      comments: [],
-      videoUrl: videoFile ? undefined : (videoUrl?.trim() || undefined),
-      videoKey,
-      isReel: !!(videoFile || videoUrl?.trim()),
-    };
-    
-    setPosts(prev => {
-      const updatedPosts = [newPost, ...prev];
-      localStorage.setItem('aura_posts_v2', JSON.stringify(updatedPosts));
-      return updatedPosts;
-    });
-    
-    setIsCreateOpen(false);
   };
 
   const handleOpenChat = async (username: string) => {

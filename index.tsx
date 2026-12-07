@@ -464,7 +464,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
             {/* Story Image */}
             <div className="flex-1 flex items-center justify-center relative overflow-hidden my-2 rounded-xl mx-2" onClick={handleTap}>
                 <AnimatePresence mode="wait">
-                    {currentStory.videoKey ? (
+                    {(currentStory.videoKey || currentStory.videoUrl) ? (
                         <StoredVideo
                             key={currentStory.id}
                             videoKey={currentStory.videoKey}
@@ -2601,8 +2601,10 @@ interface UserProfileModalProps {
   username: string;
   posts: Post[];
   following: string[];
+  blockedUsers: string[];
   currentUsername: string;
   onToggleFollow: (username: string) => void;
+  onToggleBlock: (username: string) => void;
   onMessage: (username: string) => void;
   onClose: () => void;
 }
@@ -2611,8 +2613,10 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
   username,
   posts,
   following,
+  blockedUsers,
   currentUsername,
   onToggleFollow,
+  onToggleBlock,
   onMessage,
   onClose,
 }) => {
@@ -2620,6 +2624,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const author = posts.find((p) => p.user === username);
   const isOwn = username === currentUsername;
   const isFollowing = following.includes(username);
+  const isBlocked = blockedUsers.includes(username);
 
   return (
     <motion.div
@@ -2667,7 +2672,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
           {isOwn ? (
             <p className="mt-4 text-sm text-zinc-500">This is your profile.</p>
           ) : (
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-4 grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => onToggleFollow(username)}
@@ -2686,6 +2691,16 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 className="h-10 rounded-xl border border-white/[0.12] text-[12px] uppercase tracking-[0.16em] font-medium text-white hover:border-white/25 transition"
               >
                 Message
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isBlocked || window.confirm(`Block @${username}?`)) onToggleBlock(username);
+                }}
+                aria-pressed={isBlocked}
+                className={`h-10 rounded-xl border text-[11px] uppercase tracking-[0.12em] font-medium transition ${isBlocked ? "border-rose-400/30 bg-rose-400/10 text-rose-300" : "border-white/[0.12] text-zinc-400 hover:border-rose-400/30 hover:text-rose-300"}`}
+              >
+                {isBlocked ? "Unblock" : "Block"}
               </button>
             </div>
           )}
@@ -2979,6 +2994,7 @@ const App: React.FC = () => {
   };
   
   const [following, setFollowing] = useState<string[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
 
   // The signed-in account's server relationships are authoritative; never reuse
   // another account's browser-only follow list on a shared device.
@@ -3016,6 +3032,37 @@ const App: React.FC = () => {
     void loadFollowing();
     return () => { cancelled = true; };
   }, [session?.user?.id]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) { setBlockedUsers([]); return; }
+    let cancelled = false;
+    const loadBlockedUsers = async () => {
+      const { data, error } = await supabase.from("blocked_users").select("blocked_id").eq("blocker_id", userId);
+      if (error) { console.error("Could not load blocked accounts", error); return; }
+      const ids = (data || []).map(row => row.blocked_id);
+      if (!ids.length) { if (!cancelled) setBlockedUsers([]); return; }
+      const { data: profiles, error: profileError } = await supabase.from("profiles").select("username").in("id", ids);
+      if (profileError) { console.error("Could not resolve blocked accounts", profileError); return; }
+      if (!cancelled) setBlockedUsers((profiles || []).map(row => row.username).filter((name): name is string => Boolean(name)));
+    };
+    void loadBlockedUsers();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+
+  const handleToggleBlock = async (username: string) => {
+    const userId = session?.user?.id;
+    if (!userId || !username || username === userProfile.username) return;
+    const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (lookupError || !target?.id) { console.error("Could not find block target", lookupError); return; }
+    const blocked = blockedUsers.includes(username);
+    const result = blocked
+      ? await supabase.from("blocked_users").delete().eq("blocker_id", userId).eq("blocked_id", target.id)
+      : await supabase.from("blocked_users").insert({ blocker_id: userId, blocked_id: target.id });
+    if (result.error) { window.alert(result.error.message || "تغییر وضعیت بلاک انجام نشد."); return; }
+    setBlockedUsers(current => blocked ? current.filter(name => name !== username) : [...current, username]);
+    if (!blocked) setFollowing(current => current.filter(name => name !== username));
+  };
 
   const handleToggleFollow = async (username: string) => {
     if (!session?.user?.id || !username || username === userProfile.username) return;
@@ -3460,8 +3507,10 @@ const App: React.FC = () => {
           username={viewingUser}
           posts={posts}
           following={following}
+          blockedUsers={blockedUsers}
           currentUsername={userProfile.username}
           onToggleFollow={handleToggleFollow}
+          onToggleBlock={handleToggleBlock}
           onMessage={handleOpenChat}
           onClose={() => setViewingUser(null)}
         />

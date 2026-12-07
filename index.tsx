@@ -165,14 +165,15 @@ const useStoredVideoUrl = (key?: string, remoteUrl?: string) => {
   return url;
 };
 
-const StoredVideo: React.FC<{ videoKey?: string; videoUrl?: string } & React.VideoHTMLAttributes<HTMLVideoElement>> = ({
+const StoredVideo: React.FC<{ videoKey?: string; videoUrl?: string; videoRef?: React.Ref<HTMLVideoElement> } & React.VideoHTMLAttributes<HTMLVideoElement>> = ({
   videoKey,
   videoUrl,
+  videoRef,
   ...rest
 }) => {
   const src = useStoredVideoUrl(videoKey, videoUrl);
   if (!src) return <div className={rest.className} />;
-  return <video src={src} playsInline preload="metadata" {...rest} />;
+  return <video ref={videoRef} src={src} playsInline preload="metadata" {...rest} />;
 };
 
 const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster?: string; className?: string }> = ({ videoKey, videoUrl, poster, className }) => {
@@ -197,7 +198,7 @@ const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster
       video.pause();
     };
   }, [videoKey, videoUrl]);
-  return <StoredVideo ref={videoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted loop playsInline preload="metadata" controls />;
+  return <StoredVideo videoRef={videoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted loop playsInline preload="metadata" controls />;
 };
 
 const drawToJpeg = (source: CanvasImageSource, w: number, h: number, maxSide: number, quality = 0.82): string => {

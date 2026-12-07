@@ -175,6 +175,31 @@ const StoredVideo: React.FC<{ videoKey?: string; videoUrl?: string } & React.Vid
   return <video src={src} playsInline preload="metadata" {...rest} />;
 };
 
+const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster?: string; className?: string }> = ({ videoKey, videoUrl, poster, className }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.playsInline = true;
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) return;
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }, { threshold: [0, 0.35, 0.65, 1] });
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [videoKey, videoUrl]);
+  return <StoredVideo ref={videoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted loop playsInline preload="metadata" controls />;
+};
+
 const drawToJpeg = (source: CanvasImageSource, w: number, h: number, maxSide: number, quality = 0.82): string => {
   const scale = Math.min(1, maxSide / Math.max(w, h));
   const canvas = document.createElement("canvas");
@@ -737,7 +762,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
         onDoubleClick={handleDoubleTap}
       >
         {(post.videoUrl || post.videoKey) ? (
-          <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} className="w-full h-full object-cover" muted loop controls />
+          <FeedAutoPlayVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} className="w-full h-full object-cover" />
         ) : (
           <img src={post.image} className="w-full h-full object-cover" loading="lazy" />
         )}

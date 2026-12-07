@@ -16,37 +16,46 @@ export const AuthScreen: React.FC = () => {
   const [verificationMode, setVerificationMode] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
 
+  const normalizeEmail = (value: string) => value.trim().toLowerCase();
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    const cleanEmail = normalizeEmail(email);
+    setEmail(cleanEmail);
     setError("");
     setNotice("");
+    if (!cleanEmail) {
+      setError("آدرس ایمیل را وارد کن.");
+      return;
+    }
     setBusy(true);
     try {
       if (mode === "signup") {
         const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_.]/g, "");
         if (cleanUsername.length < 3) throw new Error("نام کاربری باید حداقل ۳ کاراکتر داشته باشد.");
         const { data, error: authError } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: cleanEmail,
           password,
           options: { data: { username: cleanUsername, display_name: username.trim() } },
         });
         if (authError) throw authError;
         if (data.session?.user) {
-          await ensureSignupProfile(data.session.user.id);
+          await ensureSignupProfile(data.session.user);
           setNotice("حساب شما ساخته شد؛ در حال ورود به My Social هستید.");
           setVerificationMode(false);
         } else {
           setVerificationMode(true);
           setVerificationCode("");
-          setNotice("کد ۶ رقمی تأیید به ایمیلت ارسال شد. کد را در این قسمت وارد کن.");
+          setNotice("پیام تأیید برای ایمیلت ارسال شد. اگر کد شش‌رقمی دریافت کردی، آن را اینجا وارد کن.");
         }
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error: authError } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (authError) {
           if (/email not confirmed/i.test(authError.message)) {
             setVerificationMode(true);
             setVerificationCode("");
-            throw new Error("ایمیل این حساب هنوز تأیید نشده است. کد تأیید را دوباره ارسال کن.");
+            setNotice("ایمیل این حساب هنوز تأیید نشده است. برای دریافت کد تازه، دکمه ارسال دوباره کد را بزن.");
+            return;
           }
           if (/invalid login credentials/i.test(authError.message)) {
             throw new Error("ایمیل یا رمز عبور اشتباه است. اگر هنوز حساب نساخته‌ای، گزینه ساخت حساب را انتخاب کن.");
@@ -61,13 +70,36 @@ export const AuthScreen: React.FC = () => {
     }
   };
 
-  const ensureSignupProfile = async (userId: string) => {
-    const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_.]/g, "");
-    if (cleanUsername.length < 3) throw new Error("نام کاربری باید حداقل ۳ کاراکتر داشته باشد.");
+  const ensureSignupProfile = async (user: { id: string; email?: string; user_metadata?: Record<string, unknown> }) => {
+    const { data: existingProfile, error: lookupError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existingProfile) return;
+
+    const metadata = user.user_metadata || {};
+    const emailName = (user.email || "").split("@")[0];
+    const rawUsername = String(metadata.username || username || emailName || `member_${user.id.slice(0, 8)}`);
+    let cleanUsername = rawUsername.trim().toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24);
+    if (cleanUsername.length < 3) cleanUsername = `member_${user.id.slice(0, 8)}`;
+
+    const { data: usernameOwner, error: usernameLookupError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("username", cleanUsername)
+      .maybeSingle();
+    if (usernameLookupError) throw usernameLookupError;
+    if (usernameOwner && usernameOwner.id !== user.id) {
+      cleanUsername = `${cleanUsername.slice(0, 16)}_${user.id.slice(0, 6)}`;
+    }
+
+    const displayName = String(metadata.display_name || username.trim() || emailName || cleanUsername).slice(0, 60);
     const { error: profileError } = await supabase.from("profiles").upsert({
-      id: userId,
+      id: user.id,
       username: cleanUsername,
-      display_name: username.trim(),
+      display_name: displayName,
       bio: "",
       website: "",
       avatar_url: "",
@@ -88,13 +120,15 @@ export const AuthScreen: React.FC = () => {
     setBusy(true);
     try {
       const { error: verifyError } = await supabase.auth.verifyOtp({
-        email: email.trim(),
+        email: normalizeEmail(email),
         token,
         type: "signup",
       });
       if (verifyError) throw verifyError;
-      const { data: currentUser } = await supabase.auth.getUser();
-      if (currentUser.user) await ensureSignupProfile(currentUser.user.id);
+      const { data: currentUser, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!currentUser.user) throw new Error("ایمیل تأیید شد، اما نشست ورود ساخته نشد. دوباره وارد حساب شو.");
+      await ensureSignupProfile(currentUser.user);
       setNotice("ایمیل با موفقیت تأیید شد. در حال ورود به My Social...");
       setVerificationMode(false);
     } catch (e) {
@@ -113,7 +147,9 @@ export const AuthScreen: React.FC = () => {
     }
     setResendBusy(true);
     try {
-      const { error: resendError } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+      const cleanEmail = normalizeEmail(email);
+      setEmail(cleanEmail);
+      const { error: resendError } = await supabase.auth.resend({ type: "signup", email: cleanEmail });
       if (resendError) throw resendError;
       setNotice("در صورت وجود حساب تأییدنشده، کد تازه‌ای برایت ارسال شد. پوشه Spam را هم بررسی کن.");
     } catch (e) {
@@ -132,8 +168,10 @@ export const AuthScreen: React.FC = () => {
     }
     setResetBusy(true);
     try {
+      const cleanEmail = normalizeEmail(email);
+      setEmail(cleanEmail);
       const redirectTo = `${window.location.origin}${window.location.pathname}`;
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo });
       if (resetError) throw resetError;
       setNotice("اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی رمز ارسال می‌شود.");
     } catch (e) {
@@ -153,7 +191,7 @@ export const AuthScreen: React.FC = () => {
 
   const friendlyError = (value: unknown, fallback: string) => {
     const raw = value instanceof Error ? value.message : String(value || "");
-    if (/email address not authorized/i.test(raw)) return "ارسال ایمیل از سرویس پیش‌فرض Supabase فقط به آدرس‌های مجاز پروژه محدود است. برای ارسال کد به جیمیل همه کاربران باید SMTP اختصاصی تنظیم شود.";
+    if (/email address not authorized|failed to send.*email|error sending confirmation email/i.test(raw)) return "ارسال ایمیل توسط سرویس فعلی Supabase انجام نشد. برای ارسال کد به همه کاربران باید SMTP اختصاصی و قالب ایمیل حاوی متغیر {{ .Token }} تنظیم شود.";
     if (/over_email_send_rate_limit|rate limit|too many requests/i.test(raw)) return "تعداد درخواست‌های ارسال کد زیاد شده است. کمی صبر کن و دوباره تلاش کن.";
     if (/invalid.*otp|otp.*expired|token has expired/i.test(raw)) return "کد واردشده معتبر نیست یا زمان آن تمام شده است. کد تازه بگیر.";
     return raw || fallback;

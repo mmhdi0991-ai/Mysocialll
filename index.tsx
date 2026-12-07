@@ -1843,29 +1843,9 @@ const ExploreView: React.FC<{
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto pb-36">
       <header className="explore-header sticky top-0 z-20 px-4 pt-5 pb-4">
-        <div className="explore-hero relative overflow-hidden rounded-[26px] border border-white/[0.09] px-5 pt-5 pb-4 mb-4">
-          <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[#d4b98c]/[0.13] blur-3xl" />
-          <div className="relative flex items-start justify-between gap-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d4b98c]/25 bg-[#d4b98c]/[0.08] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#e1c69b]">
-                <Sparkles className="h-3 w-3" /> Discover more
-              </span>
-              <h2 className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.045em] text-white">Explore<span className="text-[#d4b98c]">.</span></h2>
-              <p className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-zinc-400">Fresh perspectives, creative minds and moments from your community.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setJitter(Object.fromEntries(allPosts.map((post) => [post.id, Math.random() * 20])))}
-              className="mt-1 inline-flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-3 text-[10px] font-semibold text-zinc-200 transition hover:border-[#d4b98c]/50 hover:text-[#e1c69b] active:scale-95"
-              aria-label="Refresh Explore order"
-            >
-              <Zap className="h-3.5 w-3.5" /> Discover
-            </button>
-          </div>
-          <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3">
-            <span className="text-[9px] uppercase tracking-[0.2em] text-zinc-500">Curated for your interests</span>
-            <span className="text-[10px] font-medium tabular-nums text-[#d4b98c]">{isLoading ? " " : `${visiblePosts.length} posts`}</span>
-          </div>
+        <div className="mb-4 flex items-center justify-between px-1 pt-1">
+          <h2 className="text-[25px] font-semibold tracking-[-0.04em] text-white">Explore<span className="text-[#d4b98c]">.</span></h2>
+          <span className="text-[10px] font-medium tabular-nums text-zinc-500">{isLoading ? " " : `${visiblePosts.length} posts`}</span>
         </div>
 
         <div className="relative">
@@ -2420,20 +2400,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                   {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
                 </button>
               </div>
-              <div className="home-welcome relative mt-5 overflow-hidden rounded-[25px] border border-white/[0.08] px-5 py-5">
-                <div className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-[#d4b98c]/[0.13] blur-3xl" />
-                <div className="relative flex items-end justify-between gap-3">
-                  <div>
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#d4b98c]">The daily edit</span>
-                    <h2 className="mt-2 max-w-[245px] text-[23px] font-semibold leading-[1.12] tracking-[-0.035em] text-white">A little inspiration<br/>for your day.</h2>
-                    <p className="mt-2 text-[10px] text-zinc-400">See what your community is sharing.</p>
-                  </div>
-                  <div className="mb-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#d4b98c]/25 bg-[#d4b98c]/[0.08] text-[#e0c49a]">
-                    <Zap className="h-5 w-5" strokeWidth={1.5} />
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-between">
+              <div className="mt-5 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-300">Your feed</p>
                   <p className="mt-1 text-[9px] text-zinc-600">Choose what you want to see</p>

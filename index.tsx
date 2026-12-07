@@ -2309,65 +2309,38 @@ interface NavBarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onOpenCreate: () => void;
+  unreadNotifications: number;
 }
 
 const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
   { key: "home", label: "Home", icon: Home },
-  { key: "reels", label: "Reels", icon: Video },
-  { key: "inbox", label: "Messages", icon: MessageCircle },
   { key: "search", label: "Explore", icon: Search },
+  { key: "create", label: "Create post", icon: PlusSquare },
+  { key: "notifications", label: "Activity", icon: Heart },
   { key: "profile", label: "Profile", icon: User },
 ];
 
-const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }) => (
-  <nav
-    aria-label="Main navigation"
-    className="app-nav-dock fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[#080808]/95 backdrop-blur-xl"
-    style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-  >
-    <ul className="mx-auto flex h-[58px] max-w-lg items-center justify-around px-3">
-      {NAV_ITEMS.map((item) => {
-        const isCreate = item.key === "create";
-        const isActive = activeTab === item.key || (item.key === "profile" && activeTab === "settings");
-        const Icon = item.icon;
-        return (
-          <li key={item.key} className="flex h-full flex-1 items-center justify-center">
-            <button
-              type="button"
-              onClick={isCreate ? onOpenCreate : () => setActiveTab(item.key)}
-              aria-label={item.label}
-              aria-current={!isCreate && isActive ? "page" : undefined}
-              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl transition-all duration-200 active:scale-90 ${isCreate ? "text-[#e2c79b]" : isActive ? "text-[#e2c79b]" : "text-zinc-500 hover:text-zinc-200"}`}
-            >
-              {isActive && !isCreate && (
-                <motion.span
-                  layoutId="nav-active-glow"
-                  className="absolute inset-0 rounded-2xl bg-[#d4b98c]/[0.12]"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                />
-              )}
-              {isCreate ? (
-                <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#d4b98c] text-[#100e0b] shadow-[0_3px_14px_rgba(212,185,140,0.18)]">
-                  <Icon className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
-                </span>
-              ) : (
-                <Icon className="relative z-10 h-[22px] w-[22px]" strokeWidth={isActive ? 2 : 1.65} aria-hidden="true" />
-              )}
-              {isActive && !isCreate && (
-                <motion.span
-                  layoutId="nav-active-dot"
-                  className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[#d4b98c]"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                />
-              )}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  </nav>
+const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate, unreadNotifications }) => (
+  <div className="app-nav-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pointer-events-none">
+    <nav aria-label="Main navigation" className="w-full max-w-[560px] pointer-events-auto rounded-[26px] border backdrop-blur-2xl">
+      <ul className="mx-auto flex h-[76px] items-center justify-around px-3">
+        {NAV_ITEMS.map((item) => {
+          const isCreate = item.key === "create";
+          const isActive = activeTab === item.key || (item.key === "profile" && activeTab === "settings");
+          const Icon = item.icon;
+          return (
+            <li key={item.key} className="flex h-full flex-1 items-center justify-center">
+              <button type="button" onClick={isCreate ? onOpenCreate : () => setActiveTab(item.key)} aria-label={item.label} aria-current={!isCreate && isActive ? "page" : undefined} className={`relative flex h-14 w-14 items-center justify-center rounded-2xl transition-transform duration-200 active:scale-90 ${isActive ? "text-current" : "opacity-65"}`}>
+                <Icon className={`relative z-10 h-[31px] w-[31px] ${isCreate ? "h-[34px] w-[34px]" : ""}`} strokeWidth={1.65} aria-hidden="true" />
+                {item.key === "notifications" && unreadNotifications > 0 && <span className="absolute right-2 top-2 z-20 h-2.5 w-2.5 rounded-full bg-[#ed4956] ring-2 ring-[var(--nav-dock-bg)]" aria-label={`${unreadNotifications} unread notifications`} />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  </div>
 );
-
 
 // 7. Views
 
@@ -3573,10 +3546,11 @@ const App: React.FC = () => {
         html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.94) 78%, rgba(255,255,255,0)); }
         @media (min-width: 768px) { .home-screen, .explore-header { max-width: 980px; margin-left: auto; margin-right: auto; } .home-screen .home-top { padding-top: 20px; } }
         .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-        html[data-ms-theme="light"] .app-nav-dock { background: rgba(255,255,255,.96) !important; border-color: #eeeeee !important; box-shadow: 0 -8px 28px rgba(0,0,0,.045); backdrop-filter: blur(24px) saturate(1.2); }
-        html[data-ms-theme="light"] .app-nav-dock button { color: #888174; }
-        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] { color: #9a7746 !important; }
-        html[data-ms-theme="light"] .app-nav-dock button[aria-current="page"] > span:first-child { background: rgba(198,164,111,.14) !important; }
+        .app-nav-dock nav { --nav-dock-bg: #191919; background: rgba(25,25,27,.94); border-color: rgba(255,255,255,.08); box-shadow: 0 12px 38px rgba(0,0,0,.22); }
+        .app-nav-dock button { color: #f3f3f4; }
+        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: #f4f4f5; background: rgba(244,244,246,.94); border-color: rgba(20,20,30,.035); box-shadow: 0 12px 34px rgba(0,0,0,.09); }
+        html[data-ms-theme="light"] .app-nav-dock button { color: #202027; }
+        @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 66px !important; max-width: 560px !important; } }
 
         .reels-screen { overscroll-behavior-y: contain; scrollbar-width: none; padding-bottom: env(safe-area-inset-bottom); }
@@ -3612,7 +3586,8 @@ const App: React.FC = () => {
       <NavBar 
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
-        onOpenCreate={() => setIsCreateOpen(true)} 
+        onOpenCreate={() => setIsCreateOpen(true)}
+         unreadNotifications={unreadNotifications} 
       />
 
       {/* Overlays */}

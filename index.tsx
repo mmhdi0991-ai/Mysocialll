@@ -768,11 +768,11 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
             <motion.button whileTap={{ scale: 0.8 }} onClick={toggleLike} className="group">
                 <Heart className={`post-like-icon w-7 h-7 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 ${isLiked ? "text-gold fill-gold" : "text-white hover:text-gold"}`} strokeWidth={1.25} />
             </motion.button>
-            <button onClick={() => setShowComments(!showComments)} className="group">
-                <span className="text-[25px] leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">💬</span>
+            <button type="button" aria-label="Comments" onClick={() => setShowComments(!showComments)} className="group flex h-9 w-9 items-center justify-center text-white/90 transition active:scale-90">
+              <MessageCircle className="h-[22px] w-[22px]" strokeWidth={1.65} />
             </button>
-            <button type="button" aria-label="Share" onClick={handleShare} className="group">
-               <span className="text-[24px] leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">📤</span>
+            <button type="button" aria-label="Share" onClick={handleShare} className="group flex h-9 w-9 items-center justify-center text-white/90 transition active:scale-90">
+              <Send className="h-[20px] w-[20px]" strokeWidth={1.65} />
             </button>
             {shareNote && <span className="text-[10px] uppercase tracking-[0.16em] text-gold self-center">{shareNote}</span>}
         </div>
@@ -2289,11 +2289,11 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
                 <span className="text-[11px] font-semibold">{likeCount.toLocaleString()}</span>
               </button>
               <button type="button" onClick={() => onOpenUser(post.user)} aria-label="Open creator profile" className="flex flex-col items-center gap-1">
-                <MessageCircle className="h-7 w-7" strokeWidth={1.8} />
+                <MessageCircle className="h-[23px] w-[23px]" strokeWidth={1.6} />
                 <span className="text-[10px]">Profile</span>
               </button>
               <button type="button" onClick={() => void shareReel(post)} aria-label="Share reel" className="flex flex-col items-center gap-1">
-                <Send className="h-7 w-7" strokeWidth={1.8} />
+                <Send className="h-[22px] w-[22px]" strokeWidth={1.6} />
                 <span className="text-[10px]">Share</span>
               </button>
             </div>
@@ -2475,10 +2475,12 @@ interface HomeViewProps {
   onStoryReply: (username: string, text: string) => void;
   onLike: (username: string, postId: number) => void;
   onOpenNotifications: () => void;
+  onOpenInbox: () => void;
   unreadNotifications: number;
+  unreadMessages: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, unreadNotifications }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
     const feedPosts = feedMode === "following"
@@ -2490,10 +2492,16 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
             <div className="home-top px-4 pb-2">
               <div className="flex items-center justify-between">
                 <h1 className="font-script text-[24px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
-                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-200 transition active:scale-95">
-                  <span className="text-lg leading-none" aria-hidden="true">🔔</span>
-                  {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
-                </button>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={onOpenInbox} aria-label="Direct messages" className="relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-200 transition active:scale-95">
+                    <Send className="h-[21px] w-[21px]" strokeWidth={1.7} aria-hidden="true" />
+                    {unreadMessages > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-[#ed4956] ring-2 ring-[#090909]" aria-label={`${unreadMessages} unread messages`} />}
+                  </button>
+                  <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-200 transition active:scale-95">
+                    <Bell className="h-[21px] w-[21px]" strokeWidth={1.7} aria-hidden="true" />
+                    {unreadNotifications > 0 && <span className="absolute right-1 top-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+                  </button>
+                </div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1" role="group" aria-label="Feed selection">
                 <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
@@ -3480,7 +3488,7 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
         case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
@@ -3504,7 +3512,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} unreadNotifications={unreadNotifications} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
     }
   };
 

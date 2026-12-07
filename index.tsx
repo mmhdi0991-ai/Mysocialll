@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence, useScroll, useTransform, useAnimation, PanInfo } from "framer-motion";
 import { 
-  Home, Search, PlusSquare, MessageCircle, User, 
+  Home, Search, PlusSquare, MessageCircle, User, Heart,
   Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
   Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3,
@@ -17,11 +17,6 @@ import type { Session } from "@supabase/supabase-js";
 // --- Configuration & Constants ---
 const APP_NAME = "My Social";
 const API_KEY = process.env.API_KEY;
-
-// A consistent anatomical-heart mark used across likes, stories and discovery.
-const HeartMark: React.FC<{ className?: string; label?: string }> = ({ className = "", label }) => (
-  <span className={`inline-flex select-none items-center justify-center leading-none ${className}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} style={{ fontFamily: "Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif" }}>🫀</span>
-);
 
 // --- Types ---
 interface Story {
@@ -528,7 +523,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                         onClick={() => setStoryLikes((prev) => ({ ...prev, [currentStory.id]: !prev[currentStory.id] }))}
                         className="w-12 h-12 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
                     >
-                        <HeartMark className={`text-[27px] transition-transform ${storyLikes[currentStory.id] ? "scale-110 drop-shadow-[0_0_8px_rgba(212,185,140,.35)]" : "opacity-90"}`} label="Like story" />
+                        <Heart className={`w-7 h-7 ${storyLikes[currentStory.id] ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
                     </button>
                     <button
                         type="button"
@@ -763,7 +758,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
               className="absolute inset-0 flex items-center justify-center pointer-events-none"
             >
-              <HeartMark className="text-[104px] drop-shadow-[0_8px_24px_rgba(212,185,140,.35)]" label="Liked" />
+              <Heart className="w-28 h-28 text-gold fill-gold drop-shadow-lg" />
             </motion.div>
           )}
         </AnimatePresence>
@@ -773,7 +768,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       <div className="px-5 py-4 flex items-center justify-between">
         <div className="flex items-center space-x-6">
             <motion.button whileTap={{ scale: 0.8 }} onClick={toggleLike} className="group">
-                <HeartMark className={`text-[27px] transition-all duration-300 ease-out group-hover:scale-110 ${isLiked ? "scale-110 drop-shadow-[0_0_8px_rgba(212,185,140,.35)]" : "opacity-90"}`} label={isLiked ? "Unlike" : "Like"} />
+                <Heart className={`w-7 h-7 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 ${isLiked ? "text-gold fill-gold" : "text-white hover:text-gold"}`} strokeWidth={1.25} />
             </motion.button>
             <button onClick={() => setShowComments(!showComments)} className="group">
                 <span className="text-[25px] leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">💬</span>
@@ -1998,7 +1993,7 @@ const ExploreView: React.FC<{
                   </span>
                 )}
                 {isLiked(post) && (
-                  <HeartMark className="absolute bottom-2 left-2 text-[14px] drop-shadow" label="Liked" />
+                  <Heart className="absolute bottom-2 left-2 w-3.5 h-3.5 text-gold fill-gold" strokeWidth={1.25} aria-label="Liked" />
                 )}
               </motion.button>
             ))}
@@ -2132,7 +2127,7 @@ const ExploreView: React.FC<{
                       aria-pressed={isLiked(selectedPost)}
                       className="transition-transform active:scale-90"
                     >
-                      <HeartMark className={`text-[25px] transition-transform ${isLiked(selectedPost) ? "scale-110" : "opacity-90"}`} label={isLiked(selectedPost) ? "Unlike" : "Like"} />
+                      <Heart className={`w-6 h-6 transition-colors ${isLiked(selectedPost) ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
                     </button>
                     <button
                       type="button"

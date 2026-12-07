@@ -456,7 +456,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                         </button>
                     )}
                     <button onClick={onClose}>
-                        <X className="text-white w-7 h-7 drop-shadow-md" />
+                        <span className="text-2xl leading-none" aria-hidden="true">✕</span>
                     </button>
                 </div>
             </div>
@@ -541,7 +541,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                         disabled={!replyText.trim()}
                         className="w-12 h-12 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors disabled:opacity-40"
                     >
-                        <Send className="w-7 h-7 text-white -rotate-12" strokeWidth={1.25} />
+                        <span className="text-2xl leading-none" aria-hidden="true">📤</span>
                     </button>
                 </div>
             </div>
@@ -712,7 +712,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
             </div>
             <div>
                 <button type="button" onClick={() => onOpenUser(post.user)} className="text-[15px] font-bold text-white tracking-tight leading-tight text-left hover:underline underline-offset-4">{post.user}</button>
-                {post.location && <p className="text-xs text-gray-400 flex items-center font-medium mt-0.5"><MapPin className="w-3 h-3 mr-1 text-gold" />{post.location}</p>}
+                {post.location && <p className="text-xs text-gray-400 flex items-center font-medium mt-0.5"><span className="mr-1 text-xs leading-none" aria-hidden="true">📍</span>{post.location}</p>}
             </div>
         </div>
         <div className="flex items-center gap-3">
@@ -1005,7 +1005,7 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                         <>
-                            <Zap className="w-4 h-4 mr-2 fill-white" /> AI: Write for me
+                            <span className="mr-2 text-base leading-none" aria-hidden="true">⚡</span> AI: Write for me
                         </>
                     )}
                 </button>
@@ -1240,7 +1240,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
       `}</style>
       <header className="chat-header relative z-10 flex items-center gap-3 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onBack} aria-label="Back to messages" className="chat-icon-btn h-10 w-10 shrink-0">
-          <ChevronLeft className="h-5 w-5" />
+          <span className="text-xl leading-none" aria-hidden="true">‹</span>
         </button>
         <div className="relative shrink-0">
           <img src={conversation.user.avatar} alt={conversation.user.name} className="h-11 w-11 rounded-full object-cover ring-2 ring-[#d4b98c]/50 ring-offset-2 ring-offset-transparent" />
@@ -1251,13 +1251,13 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
           <p className="mt-0.5 truncate text-xs chat-muted">{conversation.user.isOnline ? "Active now" : `@${conversation.user.username}`}</p>
         </div>
         <div className="chat-secure-tag hidden items-center gap-1.5 rounded-full px-3 py-2 text-[10px] font-medium sm:flex">
-          <LockKeyhole className="h-3 w-3" /> Private chat
+          <span className="text-xs leading-none" aria-hidden="true">🔒</span> Private chat
         </div>
       </header>
 
       {previewImage && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="نمایش تصویر" onClick={() => setPreviewImage(null)}>
-          <button type="button" aria-label="بستن تصویر" onClick={() => setPreviewImage(null)} className="absolute right-4 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white shadow-xl"><X className="h-6 w-6" /></button>
+          <button type="button" aria-label="بستن تصویر" onClick={() => setPreviewImage(null)} className="absolute right-4 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white shadow-xl"><span className="text-2xl leading-none" aria-hidden="true">✕</span></button>
           <img src={previewImage} alt="تصویر ارسالی" onClick={event => event.stopPropagation()} className="max-h-[88vh] max-w-full rounded-xl object-contain shadow-2xl" />
         </div>
       )}
@@ -1267,7 +1267,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         <div className="mx-auto flex max-w-3xl flex-col gap-3 pt-9">
           {conversation.messages.length === 0 && (
             <div className="mx-auto my-auto flex max-w-[260px] flex-col items-center py-16 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#c5a474]"><MessageCircle className="h-7 w-7" /></div>
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#c5a474]"><span className="text-3xl leading-none" aria-hidden="true">💬</span></div>
               <p className="text-sm font-semibold chat-primary">Start a conversation</p>
               <p className="mt-1 text-xs leading-5 chat-muted">Send a message, photo or voice note to {conversation.user.name}.</p>
             </div>
@@ -1307,7 +1307,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
           <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><span className="text-lg leading-none" aria-hidden="true">🖼️</span></button>
           <textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Write a message…" rows={1} className="chat-message-input max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 focus:outline-none" />
           {inputText.trim() ? (
-            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" /></button>
+            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><span className="text-lg leading-none" aria-hidden="true">📤</span></button>
           ) : (
             <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <span className="text-base leading-none" aria-hidden="true">⏹️</span> : <span className="text-lg leading-none" aria-hidden="true">🎙️</span>}</button>
           )}
@@ -1412,7 +1412,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
           {query && (
             <button type="button" onClick={() => setQuery("")} aria-label="Clear search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white">
-              <X className="w-4 h-4" />
+              <span className="text-base leading-none" aria-hidden="true">✕</span>
             </button>
           )}
         </div>
@@ -1879,7 +1879,7 @@ const ExploreView: React.FC<{
               aria-label="Clear search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition"
             >
-              <X className="w-4 h-4" strokeWidth={1.25} />
+              <span className="text-base leading-none" aria-hidden="true">✕</span>
             </button>
           )}
         </div>
@@ -2429,7 +2429,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                 {feedPosts.length === 0 ? (
                   <div className="mx-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-5 py-12 text-center">
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.06] text-zinc-300">
-                      <UserCheck className="h-5 w-5" strokeWidth={1.5} />
+                      <span className="text-xl leading-none" aria-hidden="true">👥</span>
                     </div>
                     <p className="text-sm font-semibold text-white">Your circle is quiet</p>
                     <p className="mt-1 text-xs leading-relaxed text-zinc-500">Follow people to see their new posts here.</p>
@@ -2638,7 +2638,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
             aria-label="Close"
             className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition"
           >
-            <X className="w-5 h-5" strokeWidth={1.25} />
+            <span className="text-xl leading-none" aria-hidden="true">✕</span>
           </button>
         </div>
 

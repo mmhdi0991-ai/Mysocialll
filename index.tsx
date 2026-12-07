@@ -691,7 +691,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="mb-6 relative bg-gradient-to-b from-[#11100e] to-[#090909] border border-white/[0.075] rounded-[26px] mx-3 overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,.22)]"
+      className="post-card mb-6 relative bg-gradient-to-b from-[#11100e] to-[#090909] border border-white/[0.075] rounded-[26px] mx-3 overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,.22)]"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 top-0 z-10">
@@ -766,7 +766,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       <div className="px-5 py-4 flex items-center justify-between">
         <div className="flex items-center space-x-6">
             <motion.button whileTap={{ scale: 0.8 }} onClick={toggleLike} className="group">
-                <Heart className={`w-7 h-7 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 ${isLiked ? "text-gold fill-gold" : "text-white hover:text-gold"}`} strokeWidth={1.25} />
+                <Heart className={`post-like-icon w-7 h-7 cursor-pointer transition-all duration-300 ease-out group-hover:scale-110 ${isLiked ? "text-gold fill-gold" : "text-white hover:text-gold"}`} strokeWidth={1.25} />
             </motion.button>
             <button onClick={() => setShowComments(!showComments)} className="group">
                 <span className="text-[25px] leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">💬</span>
@@ -783,7 +783,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
 
       {/* Caption & Comments */}
       <div className="px-5 pb-5">
-        <p className="font-bold text-[15px] mb-2 text-white">{likes.toLocaleString()} likes</p>
+        <p className="post-likes-count font-bold text-[15px] mb-2 text-white">{likes.toLocaleString()} likes</p>
         <p className="text-[14.5px] text-gray-200 leading-relaxed font-light">
             <span className="font-bold mr-2 text-white">{post.user}</span>
             {post.caption}
@@ -3427,6 +3427,10 @@ const App: React.FC = () => {
         .explore-tile { isolation: isolate; transform: translateZ(0); }
         .explore-tile img { display: block; }
         .home-screen .home-top { background: transparent; }
+        /* Feed cards stay dark in both themes: keep action contrast consistent. */
+        html[data-ms-theme="light"] .app-shell .post-card .post-like-icon { color: #fff !important; }
+        html[data-ms-theme="light"] .app-shell .post-card .post-like-icon.text-gold { color: #d4b16f !important; fill: #d4b16f !important; }
+        html[data-ms-theme="light"] .app-shell .post-card .post-likes-count { color: #fff !important; }
         .stories-rail { scrollbar-width: none; }
         .stories-rail::-webkit-scrollbar { display: none; }
         html[data-ms-theme="light"] .stories-rail .text-zinc-400 { color:#777 !important; }

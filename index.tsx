@@ -2503,13 +2503,13 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                   </button>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1" role="group" aria-label="Feed selection">
+              <div className="mt-3 flex items-center gap-6 px-1" role="group" aria-label="Feed selection">
                 <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
-                  className={`flex h-10 items-center justify-center gap-2 rounded-xl text-[10px] font-semibold tracking-wide transition-all ${feedMode === "for-you" ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_4px_16px_rgba(212,185,140,.16)]" : "text-zinc-400 hover:text-white"}`}>
+                  className={`flex h-9 items-center gap-1.5 border-b-2 text-[11px] font-semibold tracking-wide transition-colors ${feedMode === "for-you" ? "border-[#d4b98c] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
                   <span aria-hidden="true">✨</span> For you
                 </button>
                 <button type="button" aria-pressed={feedMode === "following"} onClick={() => setFeedMode("following")}
-                  className={`flex h-10 items-center justify-center gap-2 rounded-xl text-[10px] font-semibold tracking-wide transition-all ${feedMode === "following" ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_4px_16px_rgba(212,185,140,.16)]" : "text-zinc-400 hover:text-white"}`}>
+                  className={`flex h-9 items-center gap-1.5 border-b-2 text-[11px] font-semibold tracking-wide transition-colors ${feedMode === "following" ? "border-[#d4b98c] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
                   <span aria-hidden="true">👥</span> Following <span className="text-[9px] opacity-70">{following.length}</span>
                 </button>
               </div>

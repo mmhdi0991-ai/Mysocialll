@@ -61,10 +61,13 @@ Deno.serve(async (req: Request) => {
     if (allowed !== true) return json(429, { error: "Daily AI caption limit reached. Try again tomorrow." });
 
     const googleResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiApiKey,
+        },
         body: JSON.stringify({
           contents: [{
             role: "user",

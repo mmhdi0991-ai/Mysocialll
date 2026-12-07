@@ -2,10 +2,13 @@
 -- Apply once in Supabase SQL Editor. Safe to re-run.
 begin;
 
-alter table public.posts add column if not exists media_type text not null default 'image';
+alter table public.posts
+  add column if not exists media_type text not null default 'image',
+  add column if not exists thumbnail_url text;
 alter table public.stories
   add column if not exists media_type text not null default 'image',
   add column if not exists audience text not null default 'followers',
+  add column if not exists thumbnail_url text,
   add column if not exists expires_at timestamptz not null default (now() + interval '24 hours');
 
 alter table public.posts drop constraint if exists posts_media_type_check;

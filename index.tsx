@@ -443,7 +443,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                                 if (window.confirm("Delete this story?")) onDelete(currentStory.id);
                             }}
                         >
-                            <span className="text-xl leading-none" aria-hidden="true">🗑️</span>
+                            <Trash2 className="text-white w-6 h-6 drop-shadow-md" strokeWidth={1.5} />
                         </button>
                     )}
                     <button onClick={onClose}>
@@ -725,7 +725,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
               }}
               className="text-zinc-500 hover:text-red-400 transition"
             >
-              <span className="text-base leading-none" aria-hidden="true">🗑️</span>
+              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </div>
@@ -2178,12 +2178,12 @@ interface NavBarProps {
   onOpenCreate: () => void;
 }
 
-const NAV_ITEMS: { key: string; label: string; icon: string }[] = [
-  { key: "home", label: "Home", icon: "🏠" },
-  { key: "search", label: "Explore", icon: "🔎" },
-  { key: "create", label: "Create post", icon: "➕" },
-  { key: "inbox", label: "Inbox", icon: "💬" },
-  { key: "profile", label: "Profile", icon: "👤" },
+const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
+  { key: "home", label: "Home", icon: Home },
+  { key: "search", label: "Explore", icon: Search },
+  { key: "create", label: "Create post", icon: PlusSquare },
+  { key: "inbox", label: "Inbox", icon: MessageCircle },
+  { key: "profile", label: "Profile", icon: User },
 ];
 
 const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }) => (
@@ -2196,7 +2196,7 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
       {NAV_ITEMS.map((item) => {
         const isCreate = item.key === "create";
         const isActive = activeTab === item.key || (item.key === "profile" && activeTab === "settings");
-        const icon = item.icon;
+        const Icon = item.icon;
         return (
           <li key={item.key} className="flex h-full flex-1 items-center justify-center">
             <button
@@ -2215,10 +2215,10 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
               )}
               {isCreate ? (
                 <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#d4b98c] text-[#100e0b] shadow-[0_3px_14px_rgba(212,185,140,0.18)]">
-                  <span className="text-[22px] leading-none" aria-hidden="true">{icon}</span>
+                  <Icon className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
                 </span>
               ) : (
-                <span className={`relative z-10 text-[22px] leading-none transition-transform duration-200 ${isActive ? "scale-110" : "grayscale-[0.35] opacity-80"}`} aria-hidden="true">{icon}</span>
+                <Icon className="relative z-10 h-[22px] w-[22px]" strokeWidth={isActive ? 2 : 1.65} aria-hidden="true" />
               )}
               {isActive && !isCreate && (
                 <motion.span

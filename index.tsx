@@ -3034,19 +3034,19 @@ const App: React.FC = () => {
       }));
       mappedMessagesByConversation.set(conversationId, mappedMessages);
     }
-    const mapped: Conversation[] = visibleRows.map(row => {
+    const mapped: Conversation[] = visibleRows.flatMap((row): Conversation[] => {
       const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
       const profile = otherMember ? profileById.get(otherMember.user_id) : null;
-      if (!profile) return null;
-      return {
+      if (!profile) return [];
+      return [{
         id: row.id,
         status: row.status,
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
         messages: mappedMessagesByConversation.get(row.id) || [],
         unreadCount: 0,
-      };
-    }).filter((item): item is Conversation => item !== null);
+      }];
+    });
     mapped.sort((a,b) => (b.messages[b.messages.length-1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length-1]?.timestamp.getTime() || 0));
     setConversations(mapped);
   };
@@ -3406,6 +3406,14 @@ const App: React.FC = () => {
 
 // Safety net: one broken screen must never turn the whole app white.
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  // Keep the child node explicit for React 19 type-definition compatibility.
+  private readonly appChildren: React.ReactNode;
+
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.appChildren = props.children;
+  }
+
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -3417,7 +3425,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { fai
   }
 
   render() {
-    if (!this.state.failed) return this.props.children;
+    if (!this.state.failed) return this.appChildren;
     return (
       <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center px-8 text-center">
         <p className="font-script text-3xl mb-3">My Social</p>

@@ -700,7 +700,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
                 <img src={post.avatar} className="w-full h-full rounded-full border border-black/50 object-cover" />
             </div>
             <div>
-                <button type="button" onClick={() => onOpenUser(post.user)} className="text-[15px] font-bold text-white tracking-tight leading-tight text-left hover:underline underline-offset-4">{post.user}</button>
+                <button type="button" onClick={() => onOpenUser(post.user)} className="post-username text-[15px] font-bold text-white tracking-tight leading-tight text-left hover:underline underline-offset-4">{post.user}</button>
                 {post.location && <p className="text-xs text-gray-400 flex items-center font-medium mt-0.5"><span className="mr-1 text-xs leading-none" aria-hidden="true">📍</span>{post.location}</p>}
             </div>
         </div>
@@ -785,7 +785,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       <div className="px-5 pb-5">
         <p className="post-likes-count font-bold text-[15px] mb-2 text-white">{likes.toLocaleString()} likes</p>
         <p className="text-[14.5px] text-gray-200 leading-relaxed font-light">
-            <span className="font-bold mr-2 text-white">{post.user}</span>
+            <span className="post-username font-bold mr-2 text-white">{post.user}</span>
             {post.caption}
         </p>
         <button 
@@ -807,7 +807,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
               <div className="max-h-40 overflow-y-auto pr-2 scrollbar-none space-y-3">
                 {comments.map(c => (
                   <div key={c.id} className="text-[14px]">
-                    <span className="font-bold mr-2 text-white">{c.user}</span>
+                    <span className="post-username font-bold mr-2 text-white">{c.user}</span>
                     <span className="text-gray-300 font-light">{c.text}</span>
                   </div>
                 ))}
@@ -3428,6 +3428,7 @@ const App: React.FC = () => {
         .explore-tile img { display: block; }
         .home-screen .home-top { background: transparent; }
         /* Feed cards stay dark in both themes: keep action contrast consistent. */
+        html[data-ms-theme="light"] .app-shell .post-card .post-username { color: #fff !important; }
         html[data-ms-theme="light"] .app-shell .post-card .post-like-icon { color: #fff !important; }
         html[data-ms-theme="light"] .app-shell .post-card .post-like-icon.text-gold { color: #d4b16f !important; fill: #d4b16f !important; }
         html[data-ms-theme="light"] .app-shell .post-card .post-likes-count { color: #fff !important; }

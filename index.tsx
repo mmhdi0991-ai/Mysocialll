@@ -693,7 +693,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="mb-6 relative bg-[#0a0a0a] border border-white/[0.06] rounded-2xl mx-4 overflow-hidden"
+      className="mb-6 relative bg-gradient-to-b from-[#11100e] to-[#090909] border border-white/[0.075] rounded-[26px] mx-3 overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,.22)]"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 top-0 z-10">
@@ -735,7 +735,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
 
       {/* Image Container */}
       <div 
-        className="relative w-full aspect-[4/5] bg-black overflow-hidden cursor-pointer shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]"
+        className="relative mx-2 mb-2 w-[calc(100%-16px)] aspect-[4/5] rounded-[19px] bg-black overflow-hidden cursor-pointer shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]"
         onDoubleClick={handleDoubleTap}
       >
         {(post.videoUrl || post.videoKey) ? (
@@ -1842,24 +1842,29 @@ const ExploreView: React.FC<{
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto pb-36">
-      <header className="explore-header sticky top-0 z-20 bg-black/70 backdrop-blur-xl border-b border-white/[0.06] px-4 pt-5 pb-3">
-        <div className="flex items-end justify-between mb-4">
-          <div>
-            <h2 className="text-2xl font-bold text-white tracking-tight">Explore</h2>
-            <p className="mt-1 text-[11px] text-zinc-500">Find creators, ideas and posts worth your time</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 tabular-nums">
-              {isLoading ? "" : `${visiblePosts.length} posts`}
-            </span>
+      <header className="explore-header sticky top-0 z-20 px-4 pt-5 pb-4">
+        <div className="explore-hero relative overflow-hidden rounded-[26px] border border-white/[0.09] px-5 pt-5 pb-4 mb-4">
+          <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[#d4b98c]/[0.13] blur-3xl" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d4b98c]/25 bg-[#d4b98c]/[0.08] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#e1c69b]">
+                <Sparkles className="h-3 w-3" /> Discover more
+              </span>
+              <h2 className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.045em] text-white">Explore<span className="text-[#d4b98c]">.</span></h2>
+              <p className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-zinc-400">Fresh perspectives, creative minds and moments from your community.</p>
+            </div>
             <button
               type="button"
               onClick={() => setJitter(Object.fromEntries(allPosts.map((post) => [post.id, Math.random() * 20])))}
-              className="h-8 px-3 rounded-full border border-white/10 text-[10px] uppercase tracking-widest text-zinc-300 hover:text-white hover:border-gold/50 transition"
+              className="mt-1 inline-flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-3 text-[10px] font-semibold text-zinc-200 transition hover:border-[#d4b98c]/50 hover:text-[#e1c69b] active:scale-95"
               aria-label="Refresh Explore order"
             >
-              Discover
+              <Zap className="h-3.5 w-3.5" /> Discover
             </button>
+          </div>
+          <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3">
+            <span className="text-[9px] uppercase tracking-[0.2em] text-zinc-500">Curated for your interests</span>
+            <span className="text-[10px] font-medium tabular-nums text-[#d4b98c]">{isLoading ? " " : `${visiblePosts.length} posts`}</span>
           </div>
         </div>
 
@@ -1889,7 +1894,7 @@ const ExploreView: React.FC<{
           )}
         </div>
 
-        <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1">
+        <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1">
           {EXPLORE_CATEGORIES.map((category) => {
             const isActive = activeCategory === category;
             return (
@@ -1898,10 +1903,10 @@ const ExploreView: React.FC<{
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => pickCategory(category)}
-                className={`explore-category shrink-0 h-8 px-4 rounded-full text-[11px] uppercase tracking-[0.16em] font-medium transition-colors ${
+                className={`explore-category shrink-0 h-9 px-4 rounded-full text-[10px] uppercase tracking-[0.14em] font-semibold transition-all duration-200 ${
                   isActive
-                    ? "bg-gold text-black"
-                    : "border border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/20"
+                    ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_5px_18px_rgba(212,185,140,.18)]"
+                    : "border border-white/[0.09] bg-white/[0.025] text-zinc-400 hover:text-white hover:border-white/20"
                 }`}
               >
                 {category}
@@ -1962,7 +1967,7 @@ const ExploreView: React.FC<{
             </button>
           </div>
         ) : (
-          <div className="columns-3 md:columns-4 lg:columns-5 gap-1 [column-fill:_balance]">
+          <div className="explore-masonry columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-2.5 [column-fill:_balance] px-2">
             {visiblePosts.map((post, idx) => (
               <motion.button
                 key={post.id}
@@ -1972,8 +1977,8 @@ const ExploreView: React.FC<{
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.3, delay: Math.min(idx * 0.02, 0.3) }}
                 aria-label={`Open post by ${post.user}`}
-                className={`group relative mb-1 inline-block w-full break-inside-avoid overflow-hidden bg-zinc-950 ring-1 ring-white/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-                  post.isReel ? "aspect-[9/16] rounded-xl" : "aspect-square rounded-lg"
+                className={`explore-tile group relative mb-2.5 inline-block w-full break-inside-avoid overflow-hidden bg-zinc-950 ring-1 ring-white/[0.07] shadow-[0_8px_24px_rgba(0,0,0,.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d4b98c]/70 ${
+                  post.isReel ? "aspect-[9/16] rounded-[20px]" : idx % 4 === 1 ? "aspect-[4/5] rounded-[20px]" : "aspect-square rounded-[20px]"
                 }`}
               >
                 {post.isReel ? (
@@ -1983,12 +1988,17 @@ const ExploreView: React.FC<{
                     src={post.image}
                     alt={post.caption}
                     loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
                   />
                 )}
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/0 to-black/10 opacity-90" />
+                <span className="pointer-events-none absolute bottom-0 left-0 right-0 p-3 text-left">
+                  <span className="block truncate text-[10px] font-semibold text-white drop-shadow">{post.user}</span>
+                  <span className="mt-1 block line-clamp-2 text-[9px] leading-relaxed text-white/75">{post.caption}</span>
+                </span>
                 {post.isReel && (
-                  <span className="absolute top-2 right-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.15em] text-white">
-                    Reel
+                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/55 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
+                    <Video className="h-3 w-3" /> Reel
                   </span>
                 )}
                 {isLiked(post) && (
@@ -2393,28 +2403,53 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
       : posts;
 
     return (
-        <div className="pb-32 pt-2">
-            <div className="px-4 pt-3 pb-2 mb-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h1 className="font-script text-[24px] font-normal text-white leading-none">{APP_NAME}</h1>
-                    <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-zinc-500">Your world, in one place</p>
+        <div className="home-screen pb-32 pt-3">
+            <div className="home-top px-4 pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[15px] border border-[#d4b98c]/25 bg-gradient-to-br from-[#d4b98c]/20 to-[#d4b98c]/[0.04] text-[#e4c99e] shadow-[0_5px_18px_rgba(212,185,140,.08)]">
+                    <Sparkles className="h-[18px] w-[18px]" strokeWidth={1.6} />
                   </div>
-                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-200 active:scale-95 transition">
-                    <Bell className="h-5 w-5" strokeWidth={1.7} />
-                    {unreadNotifications > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#d4b98c] text-[#100e0b] text-[9px] font-bold flex items-center justify-center">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+                  <div>
+                    <h1 className="font-script text-[25px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
+                    <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.22em] text-zinc-500">Your world. Your people.</p>
+                  </div>
+                </div>
+                <button type="button" onClick={onOpenNotifications} aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.09] bg-white/[0.04] text-zinc-200 shadow-[0_6px_20px_rgba(0,0,0,.16)] transition active:scale-95 hover:border-[#d4b98c]/35">
+                  <Bell className="h-[19px] w-[19px]" strokeWidth={1.65} />
+                  {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#090909] bg-[#d4b98c] px-1 text-[9px] font-bold text-[#100e0b]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
                 </button>
+              </div>
+              <div className="home-welcome relative mt-5 overflow-hidden rounded-[25px] border border-white/[0.08] px-5 py-5">
+                <div className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-[#d4b98c]/[0.13] blur-3xl" />
+                <div className="relative flex items-end justify-between gap-3">
+                  <div>
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#d4b98c]">The daily edit</span>
+                    <h2 className="mt-2 max-w-[245px] text-[23px] font-semibold leading-[1.12] tracking-[-0.035em] text-white">A little inspiration<br/>for your day.</h2>
+                    <p className="mt-2 text-[10px] text-zinc-400">See what your community is sharing.</p>
+                  </div>
+                  <div className="mb-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#d4b98c]/25 bg-[#d4b98c]/[0.08] text-[#e0c49a]">
+                    <Zap className="h-5 w-5" strokeWidth={1.5} />
+                  </div>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1" role="group" aria-label="Feed selection">
-                  <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
-                    className={`h-9 rounded-lg text-[11px] font-semibold tracking-wide transition ${feedMode === "for-you" ? "bg-white text-black shadow-sm" : "text-zinc-400 hover:text-white"}`}>
-                    For you
-                  </button>
-                  <button type="button" aria-pressed={feedMode === "following"} onClick={() => setFeedMode("following")}
-                    className={`h-9 rounded-lg text-[11px] font-semibold tracking-wide transition ${feedMode === "following" ? "bg-white text-black shadow-sm" : "text-zinc-400 hover:text-white"}`}>
-                    Following <span className="ml-1 text-[9px] opacity-60">{following.length}</span>
-                  </button>
+              </div>
+              <div className="mt-4 flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-300">Your feed</p>
+                  <p className="mt-1 text-[9px] text-zinc-600">Choose what you want to see</p>
                 </div>
+                <span className="text-[9px] uppercase tracking-[0.16em] text-zinc-600">{feedMode === "following" ? `${following.length} following` : "For everyone"}</span>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1.5" role="group" aria-label="Feed selection">
+                <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
+                  className={`flex h-10 items-center justify-center gap-2 rounded-xl text-[10px] font-semibold tracking-wide transition-all ${feedMode === "for-you" ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_4px_16px_rgba(212,185,140,.16)]" : "text-zinc-400 hover:text-white"}`}>
+                  <Sparkles className="h-3.5 w-3.5" /> For you
+                </button>
+                <button type="button" aria-pressed={feedMode === "following"} onClick={() => setFeedMode("following")}
+                  className={`flex h-10 items-center justify-center gap-2 rounded-xl text-[10px] font-semibold tracking-wide transition-all ${feedMode === "following" ? "bg-[#d4b98c] text-[#100e0b] shadow-[0_4px_16px_rgba(212,185,140,.16)]" : "text-zinc-400 hover:text-white"}`}>
+                  <UserCheck className="h-3.5 w-3.5" /> Following <span className="text-[9px] opacity-70">{following.length}</span>
+                </button>
+              </div>
             </div>
             
             <StoriesRail 
@@ -2423,7 +2458,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                 onStoryClick={(index) => setViewingStoryIndex(index)}
             />
             
-            <div className="h-[1px] bg-white/10 my-2 mx-4" />
+            <div className="mx-4 my-3 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent" />
             
             <div className="mt-4">
                 {feedPosts.length === 0 ? (
@@ -3365,6 +3400,14 @@ const App: React.FC = () => {
         html[data-ms-theme="light"] .app-shell button { -webkit-tap-highlight-color: transparent; }
         html[data-ms-theme="light"] .app-shell button:focus-visible, html[data-ms-theme="light"] .app-shell a:focus-visible, html[data-ms-theme="light"] .app-shell input:focus-visible { outline: 2px solid var(--ms-accent, #c8a878); outline-offset: 3px; }
         .app-shell button, .app-shell a { transition-timing-function: cubic-bezier(.2,.8,.2,1); }
+        .home-welcome, .explore-hero { background: linear-gradient(135deg, rgba(28,25,20,.96), rgba(13,13,13,.96) 58%, rgba(32,27,19,.9)); box-shadow: 0 12px 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.035); }
+        .explore-header { background: linear-gradient(180deg, rgba(8,8,8,.97), rgba(8,8,8,.88) 78%, rgba(8,8,8,0)); backdrop-filter: blur(22px); }
+        .explore-tile { isolation: isolate; transform: translateZ(0); }
+        .explore-tile img { display: block; }
+        .home-screen .home-top { background: radial-gradient(ellipse at 85% 0%, rgba(212,185,140,.055), transparent 42%); }
+        html[data-ms-theme="light"] .home-welcome, html[data-ms-theme="light"] .explore-hero { background: linear-gradient(135deg, #fff, #f7f3eb 72%, #f1e9dc); border-color: #e8dfd1; box-shadow: 0 12px 30px rgba(45,37,24,.06); }
+        html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(245,244,240,.97), rgba(245,244,240,.9) 78%, rgba(245,244,240,0)); }
+        @media (min-width: 768px) { .home-screen, .explore-header { max-width: 980px; margin-left: auto; margin-right: auto; } .home-screen .home-top { padding-top: 20px; } }
         .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
         html[data-ms-theme="light"] .app-nav-dock { background: rgba(255,255,255,.88) !important; border-color: #e8e3d9 !important; box-shadow: 0 -8px 32px rgba(45,37,24,.07); backdrop-filter: blur(24px) saturate(1.4); }
         html[data-ms-theme="light"] .app-nav-dock button { color: #888174; }

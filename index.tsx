@@ -8,7 +8,6 @@ import {
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
   Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3,
 } from "lucide-react";
-import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
 import { AuthScreen } from "./AuthScreen";
 import { supabase } from "./supabaseClient";
@@ -16,7 +15,6 @@ import type { Session } from "@supabase/supabase-js";
 
 // --- Configuration & Constants ---
 const APP_NAME = "My Social";
-const API_KEY = process.env.API_KEY;
 
 // --- Types ---
 interface Story {
@@ -919,12 +917,14 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
     if (!caption) return;
     setLoading(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: API_KEY });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `Write a short, viral, witty social media caption for a post about: "${caption}". Include 3 relevant trending hashtags. Return only the caption.`,
+      const { data, error } = await supabase.functions.invoke("generate-caption", {
+        body: { caption: caption.trim() },
       });
-      setGeneratedCaption(response.text.trim());
+      if (error) throw error;
+      if (typeof data?.caption !== "string" || !data.caption.trim()) {
+        throw new Error("The AI caption service returned an empty response.");
+      }
+      setGeneratedCaption(data.caption.trim());
     } catch (error) {
       console.error(error);
       setGeneratedCaption("Error generating caption. Try again!");
@@ -3255,19 +3255,19 @@ const App: React.FC = () => {
       }));
       mappedMessagesByConversation.set(conversationId, mappedMessages);
     }
-    const mapped: Conversation[] = visibleRows.map(row => {
+    const mapped: Conversation[] = visibleRows.flatMap((row): Conversation[] => {
       const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
       const profile = otherMember ? profileById.get(otherMember.user_id) : null;
-      if (!profile) return null;
-      return {
+      if (!profile) return [];
+      return [{
         id: row.id,
         status: row.status,
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
         messages: mappedMessagesByConversation.get(row.id) || [],
         unreadCount: 0,
-      };
-    }).filter((item): item is Conversation => item !== null);
+      }];
+    });
     mapped.sort((a,b) => (b.messages[b.messages.length-1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length-1]?.timestamp.getTime() || 0));
     setConversations(mapped);
   };
@@ -3654,6 +3654,14 @@ const App: React.FC = () => {
 
 // Safety net: one broken screen must never turn the whole app white.
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  // Keep the child node explicit for React 19 type-definition compatibility.
+  private readonly appChildren: React.ReactNode;
+
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.appChildren = props.children;
+  }
+
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -3665,7 +3673,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { fai
   }
 
   render() {
-    if (!this.state.failed) return this.props.children;
+    if (!this.state.failed) return this.appChildren;
     return (
       <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center px-8 text-center">
         <p className="font-script text-3xl mb-3">My Social</p>

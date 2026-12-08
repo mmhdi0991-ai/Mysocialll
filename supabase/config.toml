@@ -1,0 +1,2 @@
+[functions.generate-caption]
+verify_jwt = true

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence, useScroll, useTransform, useAnimation, PanInfo } from "framer-motion";
 import { 
@@ -177,28 +177,41 @@ const StoredVideo: React.FC<{ videoKey?: string; videoUrl?: string; videoRef?: R
 };
 
 const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster?: string; className?: string }> = ({ videoKey, videoUrl, poster, className }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
+  // StoredVideo may render its <video> only after IndexedDB resolves. Track the
+  // actual DOM node so the observer is attached after that asynchronous mount.
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
+  const setVideoRef = useCallback((node: HTMLVideoElement | null) => {
+    setVideoElement(node);
+  }, []);
+
   useEffect(() => {
-    const video = videoRef.current;
+    const video = videoElement;
     if (!video) return;
+
     video.muted = true;
+    video.defaultMuted = true;
     video.playsInline = true;
     if (typeof IntersectionObserver === "undefined") return;
+
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry) return;
-      if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-        video.play().catch(() => {});
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+        // Muted inline playback is allowed by mobile browsers; a rejected play
+        // request is harmless and will be retried on the next visibility change.
+        void video.play().catch(() => {});
       } else {
         video.pause();
       }
-    }, { threshold: [0, 0.35, 0.65, 1] });
+    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+
     observer.observe(video);
     return () => {
       observer.disconnect();
       video.pause();
     };
-  }, [videoKey, videoUrl]);
-  return <StoredVideo videoRef={videoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted loop playsInline preload="metadata" controls />;
+  }, [videoElement]);
+
+  return <StoredVideo videoRef={setVideoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted loop playsInline preload="metadata" controls />;
 };
 
 const drawToJpeg = (source: CanvasImageSource, w: number, h: number, maxSide: number, quality = 0.82): string => {

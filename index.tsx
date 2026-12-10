@@ -176,11 +176,13 @@ const StoredVideo: React.FC<{ videoKey?: string; videoUrl?: string; videoRef?: R
   return <video ref={videoRef} src={src} playsInline preload="metadata" {...rest} />;
 };
 
+let feedReelsSoundEnabled = false;
+
 const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster?: string; className?: string }> = ({ videoKey, videoUrl, poster, className }) => {
   // Mobile browsers block audible autoplay until the viewer explicitly enables sound.
-  // Start muted so scrolling playback is reliable, then let the viewer unmute in one tap.
+  // Keep that choice for the rest of the current app session while scrolling the feed.
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(() => !feedReelsSoundEnabled);
   const setVideoRef = useCallback((node: HTMLVideoElement | null) => setVideoElement(node), []);
 
   useEffect(() => {
@@ -198,6 +200,7 @@ const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster
           // If audible autoplay is blocked, fall back to muted playback.
           if (!video.muted) {
             video.muted = true;
+            feedReelsSoundEnabled = false;
             setMuted(true);
             void video.play().catch(() => {});
           }
@@ -220,8 +223,12 @@ const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster
     if (!video) return;
     const nextMuted = !muted;
     video.muted = nextMuted;
+    feedReelsSoundEnabled = !nextMuted;
     setMuted(nextMuted);
-    if (!nextMuted) void video.play().catch(() => setMuted(true));
+    if (!nextMuted) void video.play().catch(() => {
+      feedReelsSoundEnabled = false;
+      setMuted(true);
+    });
   };
 
   return (

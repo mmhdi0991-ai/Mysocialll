@@ -1942,15 +1942,7 @@ const ExploreView: React.FC<{
             );
           })}
         </div>
-        {Object.entries(state.interests).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).length > 0 && (
-          <div className="mt-3 flex items-center gap-2 overflow-hidden">
-            <span className="shrink-0 text-sm leading-none" aria-hidden="true">✨</span>
-            <span className="shrink-0 text-[9px] uppercase tracking-[0.14em] text-zinc-500">Your signals</span>
-            {Object.entries(state.interests).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([topic]) => (
-              <button key={topic} type="button" onClick={() => pickCategory(topic)} className="shrink-0 rounded-full border border-gold/20 bg-gold/[0.06] px-2.5 py-1 text-[9px] text-gold transition hover:bg-gold/10">{topic}</button>
-            ))}
-          </div>
-        )}
+
       </header>
 
       {normalizedQuery.length >= 2 && (

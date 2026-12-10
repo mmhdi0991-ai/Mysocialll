@@ -177,28 +177,31 @@ const StoredVideo: React.FC<{ videoKey?: string; videoUrl?: string; videoRef?: R
 };
 
 const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster?: string; className?: string }> = ({ videoKey, videoUrl, poster, className }) => {
-  // StoredVideo may render its <video> only after IndexedDB resolves. Track the
-  // actual DOM node so the observer is attached after that asynchronous mount.
+  // Mobile browsers block audible autoplay until the viewer explicitly enables sound.
+  // Start muted so scrolling playback is reliable, then let the viewer unmute in one tap.
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
-  const setVideoRef = useCallback((node: HTMLVideoElement | null) => {
-    setVideoElement(node);
-  }, []);
+  const [muted, setMuted] = useState(true);
+  const setVideoRef = useCallback((node: HTMLVideoElement | null) => setVideoElement(node), []);
 
   useEffect(() => {
     const video = videoElement;
     if (!video) return;
-
-    video.muted = true;
-    video.defaultMuted = true;
+    video.muted = muted;
+    video.defaultMuted = muted;
     video.playsInline = true;
     if (typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry) return;
       if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
-        // Muted inline playback is allowed by mobile browsers; a rejected play
-        // request is harmless and will be retried on the next visibility change.
-        void video.play().catch(() => {});
+        void video.play().catch(() => {
+          // If audible autoplay is blocked, fall back to muted playback.
+          if (!video.muted) {
+            video.muted = true;
+            setMuted(true);
+            void video.play().catch(() => {});
+          }
+        });
       } else {
         video.pause();
       }
@@ -209,9 +212,31 @@ const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster
       observer.disconnect();
       video.pause();
     };
-  }, [videoElement]);
+  }, [videoElement, muted]);
 
-  return <StoredVideo videoRef={setVideoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted loop playsInline preload="metadata" controls />;
+  const toggleSound = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    const video = videoElement;
+    if (!video) return;
+    const nextMuted = !muted;
+    video.muted = nextMuted;
+    setMuted(nextMuted);
+    if (!nextMuted) void video.play().catch(() => setMuted(true));
+  };
+
+  return (
+    <div className="relative h-full w-full">
+      <StoredVideo videoRef={setVideoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted={muted} loop playsInline preload="auto" />
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-label={muted ? "Turn reel sound on" : "Mute reel sound"}
+        className="absolute bottom-3 right-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/55 text-lg text-white shadow-lg backdrop-blur-md"
+      >
+        {muted ? "🔇" : "🔊"}
+      </button>
+    </div>
+  );
 };
 
 const drawToJpeg = (source: CanvasImageSource, w: number, h: number, maxSide: number, quality = 0.82): string => {

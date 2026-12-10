@@ -2521,10 +2521,8 @@ interface HomeViewProps {
 
 const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
-    const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
-    const feedPosts = feedMode === "following"
-      ? posts.filter((post) => post.user === currentUsername || following.includes(post.user))
-      : posts;
+    // Keep the home feed focused on stories; feed filtering controls are intentionally hidden.
+    const feedPosts = posts;
 
     return (
         <div className="home-screen pb-32 pt-2">
@@ -2542,16 +2540,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                   </button>
                 </div>
               </div>
-              <div className="mt-3 flex items-center gap-6 px-1" role="group" aria-label="Feed selection">
-                <button type="button" aria-pressed={feedMode === "for-you"} onClick={() => setFeedMode("for-you")}
-                  className={`flex h-9 items-center gap-1.5 border-b-2 text-[11px] font-semibold tracking-wide transition-colors ${feedMode === "for-you" ? "border-[#d4b98c] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
-                  <span aria-hidden="true">✨</span> For you
-                </button>
-                <button type="button" aria-pressed={feedMode === "following"} onClick={() => setFeedMode("following")}
-                  className={`flex h-9 items-center gap-1.5 border-b-2 text-[11px] font-semibold tracking-wide transition-colors ${feedMode === "following" ? "border-[#d4b98c] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
-                  <span aria-hidden="true">👥</span> Following <span className="text-[9px] opacity-70">{following.length}</span>
-                </button>
-              </div>
+
             </div>
             
             <StoriesRail 

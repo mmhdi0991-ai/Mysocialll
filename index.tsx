@@ -2616,6 +2616,114 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
     );
 };
 
+type ConnectionPerson = { id: string; username: string; display_name: string | null; avatar_url: string | null };
+
+const ConnectionsModal: React.FC<{
+  profileId: string;
+  initialTab: "followers" | "following";
+  following: string[];
+  currentUsername: string;
+  onToggleFollow: (username: string) => void;
+  onClose: () => void;
+}> = ({ profileId, initialTab, following, currentUsername, onToggleFollow, onClose }) => {
+  const [activeTab, setActiveTab] = useState<"followers" | "following">(initialTab);
+  const [people, setPeople] = useState<ConnectionPerson[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      const relationColumn = activeTab === "followers" ? "follower_id" : "following_id";
+      const filterColumn = activeTab === "followers" ? "following_id" : "follower_id";
+      const { data: relations, error: relationError } = await supabase
+        .from("follows")
+        .select(relationColumn)
+        .eq(filterColumn, profileId);
+      if (relationError) {
+        if (!cancelled) { setError("Could not load connections. Please try again."); setLoading(false); }
+        console.error("Could not load profile connections", relationError);
+        return;
+      }
+      const ids = [...new Set((relations || []).map((row: Record<string, string>) => row[relationColumn]).filter(Boolean))];
+      if (!ids.length) {
+        if (!cancelled) { setPeople([]); setLoading(false); }
+        return;
+      }
+      const { data: profiles, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", ids);
+      if (profileError) {
+        if (!cancelled) { setError("Could not load profile details. Please try again."); setLoading(false); }
+        console.error("Could not resolve connection profiles", profileError);
+        return;
+      }
+      if (!cancelled) {
+        const byId = new Map((profiles || []).map((person: ConnectionPerson) => [person.id, person]));
+        setPeople(ids.map(id => byId.get(id)).filter((person): person is ConnectionPerson => Boolean(person)));
+        setLoading(false);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [profileId, activeTab]);
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <motion.section
+        initial={{ y: 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 28, opacity: 0 }}
+        onClick={(event) => event.stopPropagation()}
+        className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#11110f] shadow-2xl sm:rounded-[28px]"
+        role="dialog" aria-modal="true" aria-label="Connections"
+      >
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.22em] text-[#cbb58e]">Community</p>
+            <h2 className="mt-1 text-lg font-semibold text-white">Connections</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close connections" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition hover:bg-white/10">✕</button>
+        </div>
+        <div className="grid grid-cols-2 gap-1 border-b border-white/[0.08] p-2">
+          {(["followers", "following"] as const).map(tab => (
+            <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`rounded-xl py-3 text-xs font-semibold capitalize tracking-wide transition ${activeTab === tab ? "bg-white/[0.10] text-white shadow-inner" : "text-zinc-500 hover:text-zinc-200"}`}>
+              {tab}
+            </button>
+          ))}
+        </div>
+        <div className="min-h-[220px] flex-1 overflow-y-auto px-4 py-3">
+          {loading ? (
+            <div className="flex items-center justify-center gap-3 py-16 text-sm text-zinc-400"><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#cbb58e] border-t-transparent" />Loading connections…</div>
+          ) : error ? (
+            <p className="py-16 text-center text-sm text-rose-300">{error}</p>
+          ) : people.length === 0 ? (
+            <div className="py-16 text-center"><div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-xl text-[#cbb58e]">✧</div><p className="text-sm font-medium text-white">No {activeTab} yet</p><p className="mt-1 text-xs text-zinc-500">Your connections will appear here.</p></div>
+          ) : (
+            <div className="space-y-1">
+              {people.map(person => {
+                const isSelf = person.username === currentUsername;
+                const isFollowing = following.includes(person.username);
+                return (
+                  <div key={person.id} className="flex items-center gap-3 rounded-2xl px-2 py-3 transition hover:bg-white/[0.04]">
+                    {person.avatar_url ? <img src={person.avatar_url} alt="" className="h-11 w-11 rounded-full border border-white/10 object-cover" /> : <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold text-[#cbb58e]">{(person.display_name || person.username || "?").slice(0,1).toUpperCase()}</div>}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white">{person.display_name || person.username}</p>
+                      <p className="truncate text-xs text-zinc-500">@{person.username}</p>
+                    </div>
+                    {!isSelf && <button type="button" onClick={() => onToggleFollow(person.username)} className={`rounded-full px-4 py-2 text-[11px] font-semibold transition ${isFollowing ? "border border-white/15 bg-white/[0.04] text-zinc-300" : "bg-[#d5bd96] text-[#17130d] hover:bg-[#e3cfaa]"}`}>{isFollowing ? "Following" : "Follow"}</button>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </motion.section>
+    </motion.div>
+  );
+};
+
 interface ProfileViewProps {
     profile: UserProfile;
     onEditProfile: () => void;
@@ -2623,10 +2731,31 @@ interface ProfileViewProps {
     posts?: Post[];
     onCreatePost?: () => void;
     following?: string[];
+    userId?: string;
+    onToggleFollow?: (username: string) => void;
 }
 
-const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpenSettings, posts, onCreatePost, following }) => {
+const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpenSettings, posts, onCreatePost, following = [], userId = "", onToggleFollow = () => {} }) => {
   const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
+  const [connectionsTab, setConnectionsTab] = useState<"followers" | "following" | null>(null);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(following.length);
+
+  useEffect(() => {
+    setFollowingCount(following.length);
+  }, [following]);
+
+  useEffect(() => {
+    if (!userId) { setFollowerCount(0); return; }
+    let cancelled = false;
+    const loadFollowerCount = async () => {
+      const { count, error } = await supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userId);
+      if (error) { console.error("Could not load follower count", error); return; }
+      if (!cancelled) setFollowerCount(count ?? 0);
+    };
+    void loadFollowerCount();
+    return () => { cancelled = true; };
+  }, [userId]);
   const myPosts = (posts ?? []).filter((p) => p.user === profile.username && p.image);
 
   const handleShare = async () => {
@@ -2665,12 +2794,16 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
               <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Posts</span>
             </div>
             <div>
-              <span className="block font-display text-2xl">{profile.stats.followers}</span>
-              <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Followers</span>
+              <button type="button" onClick={() => setConnectionsTab("followers")} className="group flex w-full flex-col items-center rounded-xl py-1 transition hover:bg-white/[0.04]" aria-label="View followers">
+                <span className="block font-display text-2xl transition group-hover:text-[#cbb58e]">{followerCount}</span>
+                <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Followers</span>
+              </button>
             </div>
             <div>
-              <span className="block font-display text-2xl">{(following ?? []).length}</span>
-              <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Following</span>
+              <button type="button" onClick={() => setConnectionsTab("following")} className="group flex w-full flex-col items-center rounded-xl py-1 transition hover:bg-white/[0.04]" aria-label="View following">
+                <span className="block font-display text-2xl transition group-hover:text-[#cbb58e]">{followingCount}</span>
+                <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Following</span>
+              </button>
             </div>
           </div>
         </div>
@@ -2731,6 +2864,18 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
           </div>
         )}
       </div>
+      <AnimatePresence>
+        {connectionsTab && userId && (
+          <ConnectionsModal
+            profileId={userId}
+            initialTab={connectionsTab}
+            following={following}
+            currentUsername={profile.username}
+            onToggleFollow={onToggleFollow}
+            onClose={() => setConnectionsTab(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -3560,7 +3705,9 @@ const App: React.FC = () => {
                 onOpenSettings={() => setActiveTab('settings')}
                 posts={posts}
                 onCreatePost={() => setIsCreateOpen(true)}
-                following={following} 
+                following={following}
+                userId={session?.user?.id || ""}
+                onToggleFollow={handleToggleFollow}
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;

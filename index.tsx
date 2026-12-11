@@ -2376,6 +2376,7 @@ type ActivityNotification = {
   created_at: string;
   read_at: string | null;
   post_media_url?: string;
+  request_decision?: "accepted" | "declined";
 };
 
 type NotificationFilter = "all" | "likes" | "follows" | "requests" | "mentions";
@@ -2468,7 +2469,7 @@ const NotificationsView: React.FC<{
       return;
     }
     const now = new Date().toISOString();
-    setItems(prev => prev.map(row => row.id === item.id ? { ...row, read_at: now } : row));
+    setItems(prev => prev.map(row => row.id === item.id ? { ...row, read_at: now, request_decision: accept ? "accepted" : "declined" } : row));
     onUnreadChange(items.filter(row => !row.read_at && row.id !== item.id).length);
     setBusyRequest(null);
   };
@@ -2529,9 +2530,9 @@ const NotificationsView: React.FC<{
       <button type="button" onClick={() => { void markRead(item); if (item.actor_username) onOpenUser(item.actor_username); }} className="min-w-0 flex-1 text-left">
         <p className="text-[14px] leading-[1.45] text-[#191b20]">{messageFor(item)}</p>
         <p className="mt-1 text-[12px] text-[#7c8491]">{timeLabel(item.created_at)}</p>
-        {item.type === "follow_request" && <p className="mt-1 text-[12px] text-[#737b88]">می‌خواهی این درخواست را بپذیری؟</p>}
+        {item.type === "follow_request" && <p className="mt-1 text-[12px] text-[#737b88]">{item.request_decision === "accepted" ? "درخواست تأیید شد" : item.request_decision === "declined" ? "درخواست رد شد" : item.read_at ? "درخواست بررسی شده" : "می‌خواهی این درخواست را بپذیری؟"}</p>}
       </button>
-      {item.type === "follow_request" ? (
+      {item.type === "follow_request" && !item.read_at ? (
         <div className="flex shrink-0 flex-col gap-1.5">
           <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, true)} className="rounded-full bg-[#111318] px-3.5 py-2 text-[11px] font-semibold text-white disabled:opacity-50">تأیید</button>
           <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, false)} className="rounded-full border border-[#cbd0d8] bg-white px-3.5 py-2 text-[11px] font-medium text-[#22252b] disabled:opacity-50">حذف</button>

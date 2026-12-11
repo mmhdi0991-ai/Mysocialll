@@ -949,116 +949,94 @@ const CreateModal: React.FC<CreateModalProps> = ({ isOpen, onClose, onShare }) =
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: "100%" }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: "100%" }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          className="fixed inset-0 z-50 bg-black flex flex-col"
+          transition={{ type: "spring", damping: 27, stiffness: 280 }}
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#050505] text-white"
         >
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-white/10">
-             <button onClick={onClose} className="text-white font-medium cursor-pointer hover:text-gray-300 transition-colors">Cancel</button>
-             <span className="font-bold text-lg">New Post</span>
-             <button 
-                onClick={handleShare}
-                disabled={!selectedImage}
-                className="text-primary font-bold cursor-pointer hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-             >
-                Share
-             </button>
-          </div>
-
-          {/* Content Area */}
-          <div className="flex-1 overflow-y-auto p-6">
-            <div 
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full aspect-square bg-white/5 rounded-2xl flex items-center justify-center border-2 border-dashed border-white/20 mb-6 relative overflow-hidden group cursor-pointer hover:border-white/40 transition-colors"
-            >
-                {selectedImage ? (
-                    <>
-                        <img src={selectedImage} className="w-full h-full object-cover" alt="Preview" />
-                        {selectedVideo && (
-                          <span className="absolute top-3 right-3 rounded-md bg-black/60 px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-white">Reel</span>
-                        )}
-                    </>
-                ) : (
-                    <>
-                        <div className="absolute inset-0 bg-white/[0.03] group-hover:bg-white/[0.06] transition-colors"></div>
-                        <div className="text-center z-10">
-                            <span className="mb-2 text-4xl leading-none" aria-hidden="true">📸</span>
-                            <p className="text-white/50 text-sm group-hover:text-white/80 transition-colors">Tap to select media</p>
-                        </div>
-                    </>
-                )}
-                <input 
-                   type="file"
-                   accept="image/*,video/*"
-                   className="hidden"
-                   ref={fileInputRef}
-                   onChange={handleFileChange}
-                />
+          <header className="relative z-10 flex h-[72px] shrink-0 items-center justify-between border-b border-white/[0.07] bg-black/80 px-5 backdrop-blur-xl">
+            <button onClick={onClose} className="text-sm font-medium text-white/65 transition hover:text-white">Cancel</button>
+            <div className="text-center">
+              <h2 className="text-[17px] font-semibold tracking-tight">New Post</h2>
+              <div className="mx-auto mt-1.5 h-[2px] w-10 rounded-full bg-gradient-to-r from-[#9d7837] via-[#f2d38c] to-[#9d7837]" />
             </div>
+            <button onClick={handleShare} disabled={!selectedImage} className="rounded-full bg-gradient-to-r from-[#c9a65f] to-[#f0d28d] px-4 py-2 text-xs font-bold text-[#17120a] shadow-[0_4px_22px_rgba(218,184,111,.18)] transition hover:brightness-110 disabled:bg-white/10 disabled:text-white/25 disabled:shadow-none">Share</button>
+          </header>
 
-            {/* AI Section */}
-            <div className="bg-surface rounded-xl p-4 border border-glassBorder shadow-2xl">
-                <div className="flex items-center space-x-2 mb-3">
-                    <span className="text-xl leading-none" aria-hidden="true">✨</span>
-                    <h3 className="font-medium tracking-wide text-gold">
-                        Caption & AI Magic
-                    </h3>
+          <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-4 sm:px-6">
+            <div className="mx-auto w-full max-w-xl">
+              <div className="relative mb-5 overflow-hidden rounded-[27px] border border-[#d6b66f]/35 bg-[#111] shadow-[0_12px_55px_rgba(0,0,0,.45),0_0_26px_rgba(205,166,91,.07)]">
+                <div className="relative flex aspect-[4/4.15] w-full items-center justify-center">
+                  {selectedImage ? (
+                    <>
+                      <img src={selectedImage} className="h-full w-full object-cover" alt="Selected media preview" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20" />
+                      <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-xl" aria-label="Change media"><Camera size={17} /></button>
+                      <button type="button" onClick={() => { setSelectedImage(null); setSelectedVideo(null); }} className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-xl" aria-label="Remove media"><X size={17} /></button>
+                      {selectedVideo && <span className="absolute right-3 bottom-3 rounded-full border border-white/15 bg-black/55 px-3 py-1.5 text-[10px] font-semibold tracking-wider text-white backdrop-blur-xl">VIDEO</span>}
+                      <span className="absolute bottom-3 left-3 rounded-full border border-white/10 bg-black/55 px-3 py-1.5 text-[10px] text-white/90 backdrop-blur-xl">{selectedVideo ? "Video preview" : "Photo preview"}</span>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="group flex h-full w-full flex-col items-center justify-center px-6 text-center transition hover:bg-white/[0.025]">
+                      <div className="mb-4 flex h-[66px] w-[66px] items-center justify-center rounded-[21px] border border-[#d7bd83]/25 bg-[#d7bd83]/[0.09] text-[#e2c98e] shadow-[0_0_40px_rgba(215,189,131,.08)] transition group-hover:scale-105"><ImagePlus size={28} strokeWidth={1.5} /></div>
+                      <span className="text-[15px] font-semibold">Add photos or videos</span>
+                      <span className="mt-2 text-xs text-white/40">Choose a moment from your gallery</span>
+                      <span className="mt-5 rounded-full border border-[#d7bd83]/40 px-4 py-2 text-[10px] font-semibold text-[#e2c98e]">Browse gallery</span>
+                    </button>
+                  )}
+                  <input type="file" accept="image/*,video/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
                 </div>
-                
-                <textarea 
-                    value={caption}
-                    onChange={(e) => setCaption(e.target.value)}
-                    placeholder="Write a caption or describe your photo for AI..."
-                    className="w-full bg-black/40 rounded-lg p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary mb-3 resize-none h-20"
-                />
-                <input
-                  type="url"
-                  value={videoUrl}
-                  onChange={(e) => setVideoUrl(e.target.value)}
-                  placeholder="Optional: direct .mp4 link (makes this a Reel)"
-                  className="w-full bg-black/40 rounded-lg p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary mb-3"
-                />
+              </div>
 
-                <button 
-                    onClick={generateCaption}
-                    disabled={loading || !caption}
-                    className="w-full py-3 rounded-lg bg-gold text-black font-medium text-sm flex items-center justify-center disabled:opacity-50 cursor-pointer hover:opacity-90 transition-opacity"
-                >
-                    {loading ? (
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                        <>
-                            <span className="mr-2 text-base leading-none" aria-hidden="true">⚡</span> AI: Write for me
-                        </>
-                    )}
-                </button>
-
+              <section className="rounded-[24px] border border-[#d0ad68]/35 bg-gradient-to-br from-[#171511] via-[#101010] to-[#0c0c0c] p-4 shadow-[0_12px_38px_rgba(0,0,0,.25)]">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d7bd83]/20 bg-[#d7bd83]/10 text-[#e2c98e]"><Sparkles size={18} /></span>
+                    <div><h3 className="text-sm font-semibold text-[#ead7aa]">Caption & AI Magic</h3><p className="mt-0.5 text-[10px] text-white/35">Make every post sound like you</p></div>
+                  </div>
+                  <span className="text-[10px] tabular-nums text-white/35">{caption.length}/2200</span>
+                </div>
+                <textarea
+                  value={caption}
+                  maxLength={2200}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder="Write a caption or describe your photo for AI..."
+                  className="min-h-[116px] w-full resize-y rounded-[17px] border border-white/[0.06] bg-black/45 px-4 py-3.5 text-[14px] leading-6 text-white outline-none placeholder:text-white/30 focus:border-[#d7bd83]/45"
+                />
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <span className="text-[10px] text-white/35">AI can help shape your idea into a caption.</span>
+                  <button onClick={generateCaption} disabled={loading || !caption.trim()} className="flex shrink-0 items-center gap-2 rounded-full border border-[#d7bd83]/45 bg-[#d7bd83]/10 px-4 py-2.5 text-[11px] font-semibold text-[#ead7aa] transition hover:bg-[#d7bd83]/20 disabled:opacity-35">
+                    {loading ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#ead7aa]/30 border-t-[#ead7aa]" /> : <Sparkles size={14} />}
+                    {loading ? "Creating…" : "Write with AI"}
+                  </button>
+                </div>
                 {generatedCaption && (
-                    <motion.div 
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        className="mt-4 bg-white/5 p-3 rounded-lg border border-white/10"
-                    >
-                        <p className="text-sm font-medium">{generatedCaption}</p>
-                        <div className="flex space-x-4 mt-3">
-                            <button 
-                              className="text-xs text-primary font-bold uppercase tracking-wider cursor-pointer hover:underline"
-                              onClick={() => {
-                                  setCaption(generatedCaption);
-                                  setGeneratedCaption("");
-                              }}
-                            >
-                                Use this caption
-                            </button>
-                        </div>
-                    </motion.div>
+                  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-[17px] border border-[#d7bd83]/20 bg-[#d7bd83]/[0.06] p-3.5">
+                    <p className="whitespace-pre-wrap text-[13px] leading-6 text-white/85">{generatedCaption}</p>
+                    <button className="mt-3 rounded-full border border-[#d7bd83]/35 px-3.5 py-2 text-[10px] font-bold text-[#e2c98e]" onClick={() => { setCaption(generatedCaption); setGeneratedCaption(""); }}>Use this caption</button>
+                  </motion.div>
                 )}
+              </section>
+
+              <details className="group mt-4 overflow-hidden rounded-[21px] border border-white/[0.09] bg-[#0d0d0d]">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-4 text-xs font-medium text-white/70">
+                  <span className="flex items-center gap-3"><span className="text-[#d7bd83]"><Video size={17} /></span> Add video link</span>
+                  <span className="text-lg text-white/35 transition group-open:rotate-45">＋</span>
+                </summary>
+                <div className="border-t border-white/[0.07] px-4 pb-4 pt-3">
+                  <label className="mb-2 block text-[10px] text-white/40">Direct .mp4 URL (optional)</label>
+                  <input type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://example.com/video.mp4" className="w-full rounded-xl border border-white/10 bg-black/45 px-3.5 py-3 text-xs text-white outline-none placeholder:text-white/25 focus:border-[#d7bd83]/45" />
+                </div>
+              </details>
+
+              <button onClick={handleShare} disabled={!selectedImage} className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-[#ffe4a8]/80 bg-gradient-to-r from-[#c59a4c] via-[#f2d28a] to-[#c99e52] py-4 text-[15px] font-bold text-[#17120a] shadow-[0_8px_32px_rgba(216,177,99,.2)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">
+                <Send size={17} fill="currentColor" /> Share Post
+              </button>
+              <p className="pb-3 pt-4 text-center text-[10px] text-white/25">A little moment can make someone’s day.</p>
             </div>
-          </div>
+          </main>
         </motion.div>
       )}
     </AnimatePresence>

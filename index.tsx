@@ -3696,8 +3696,8 @@ const App: React.FC = () => {
         .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); box-shadow: none !important; }
         .app-nav-dock nav { --nav-dock-bg: #fff; background: #fff !important; border: 1px solid #ececec !important; box-shadow: 0 12px 36px rgba(20,20,20,.10) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
         .app-nav-dock button { color: #17191d !important; } .app-nav-dock button[aria-label="Create post"] { color: #fff !important; }
-        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: rgba(255,255,255,.48); background: rgba(255,255,255,.48); border-color: rgba(255,255,255,.72); box-shadow: 0 8px 28px rgba(30,30,40,.10), inset 0 1px 0 rgba(255,255,255,.82); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
-        html[data-ms-theme="light"] .app-nav-dock button { color: #202027; }
+        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: #fff; background: #fff !important; border-color: #ececec !important; box-shadow: 0 12px 36px rgba(20,20,20,.10) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        html[data-ms-theme="light"] .app-nav-dock button { color: #17191d !important; } html[data-ms-theme="light"] .app-nav-dock button[aria-label="Create post"] { color: #fff !important; }
         .app-nav-dock button svg { transition: transform .18s ease, opacity .18s ease; }
         .app-nav-dock button:active svg { transform: scale(.92); }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } }

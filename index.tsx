@@ -6,7 +6,7 @@ import {
   Home, Search, PlusSquare, Plus, MessageCircle, User, Heart,
   Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
-  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal, ChevronLeft,
+  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -3693,8 +3693,8 @@ const App: React.FC = () => {
         html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.94) 78%, rgba(255,255,255,0)); }
         @media (min-width: 768px) { .home-screen, .explore-header { max-width: 980px; margin-left: auto; margin-right: auto; } .home-screen .home-top { padding-top: 20px; } }
         .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); box-shadow: none !important; }
-        .app-nav-dock nav { --nav-dock-bg: rgba(27,27,30,.48); background: rgba(27,27,30,.48); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 8px 28px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.12); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
-        .app-nav-dock button { color: #f5f5f6; }
+        .app-nav-dock nav { --nav-dock-bg: #fff; background: #fff !important; border: 1px solid #ececec !important; box-shadow: 0 12px 36px rgba(20,20,20,.10) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        .app-nav-dock button { color: #17191d !important; } .app-nav-dock button[aria-label="Create post"] { color: #fff !important; }
         html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: rgba(255,255,255,.48); background: rgba(255,255,255,.48); border-color: rgba(255,255,255,.72); box-shadow: 0 8px 28px rgba(30,30,40,.10), inset 0 1px 0 rgba(255,255,255,.82); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
         html[data-ms-theme="light"] .app-nav-dock button { color: #202027; }
         .app-nav-dock button svg { transition: transform .18s ease, opacity .18s ease; }

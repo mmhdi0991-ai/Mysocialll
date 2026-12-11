@@ -3,10 +3,10 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence, useScroll, useTransform, useAnimation, PanInfo } from "framer-motion";
 import { 
-  Home, Search, PlusSquare, MessageCircle, User, Heart,
+  Home, Search, PlusSquare, Plus, MessageCircle, User, Heart,
   Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
-  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3,
+  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -2332,24 +2332,27 @@ interface NavBarProps {
 const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
   { key: "home", label: "Home", icon: Home },
   { key: "search", label: "Explore", icon: Search },
-  { key: "create", label: "Create post", icon: PlusSquare },
-  { key: "notifications", label: "Activity", icon: Heart },
+  { key: "create", label: "Create post", icon: Plus },
+  { key: "reels", label: "Reels", icon: Video },
   { key: "profile", label: "Profile", icon: User },
 ];
 
-const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate, unreadNotifications }) => (
-  <div className="app-nav-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+10px)] pointer-events-none">
-    <nav aria-label="Main navigation" className="w-full max-w-[430px] pointer-events-auto rounded-[22px] border">
-      <ul className="mx-auto flex h-[62px] items-center justify-around px-2">
+const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }) => (
+  <div className="app-nav-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pointer-events-none">
+    <nav aria-label="Main navigation" className="w-full max-w-[430px] pointer-events-auto rounded-full border border-[#ececec] bg-white shadow-[0_12px_36px_rgba(20,20,20,.10)]">
+      <ul className="mx-auto flex h-[76px] items-center justify-around px-3">
         {NAV_ITEMS.map((item) => {
           const isCreate = item.key === "create";
           const isActive = activeTab === item.key || (item.key === "profile" && activeTab === "settings");
           const Icon = item.icon;
           return (
             <li key={item.key} className="flex h-full flex-1 items-center justify-center">
-              <button type="button" onClick={isCreate ? onOpenCreate : () => setActiveTab(item.key)} aria-label={item.label} aria-current={!isCreate && isActive ? "page" : undefined} className={`relative flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-200 active:scale-90 ${isActive ? "text-current" : "opacity-65"}`}>
-                <Icon className={`relative z-10 h-[23px] w-[23px] ${isCreate ? "h-[26px] w-[26px]" : ""}`} strokeWidth={1.65} aria-hidden="true" />
-                {item.key === "notifications" && unreadNotifications > 0 && <span className="absolute right-2 top-2 z-20 h-2.5 w-2.5 rounded-full bg-[#ed4956] ring-2 ring-[var(--nav-dock-bg)]" aria-label={`${unreadNotifications} unread notifications`} />}
+              <button type="button" onClick={isCreate ? onOpenCreate : () => setActiveTab(item.key)} aria-label={item.label} aria-current={!isCreate && isActive ? "page" : undefined}
+                className={isCreate
+                  ? "relative flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#08090c] text-white shadow-[0_0_0_3px_#f4dfaa,0_0_18px_rgba(206,161,75,.38)] transition-transform active:scale-90"
+                  : "relative flex h-12 w-12 items-center justify-center rounded-full text-[#17191d] transition-transform active:scale-90"}>
+                <Icon className={isCreate ? "h-[27px] w-[27px]" : "h-[25px] w-[25px]"} strokeWidth={isCreate ? 2 : 1.8} aria-hidden="true" />
+                {item.key === "profile" && isActive && <span className="absolute -bottom-1 h-2.5 w-2.5 rounded-full bg-[#d6a53f]" />}
               </button>
             </li>
           );
@@ -2372,7 +2375,11 @@ type ActivityNotification = {
   post_ref: string | null;
   created_at: string;
   read_at: string | null;
+  post_media_url?: string;
+  request_decision?: "accepted" | "declined";
 };
+
+type NotificationFilter = "all" | "likes" | "follows" | "requests" | "mentions";
 
 const NotificationsView: React.FC<{
   userId: string;
@@ -2383,6 +2390,9 @@ const NotificationsView: React.FC<{
   const [items, setItems] = useState<ActivityNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<NotificationFilter>("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [busyRequest, setBusyRequest] = useState<string | null>(null);
 
   const loadNotifications = async () => {
     const { data, error: loadError } = await supabase
@@ -2392,13 +2402,20 @@ const NotificationsView: React.FC<{
       .order("created_at", { ascending: false })
       .limit(100);
     if (loadError) {
-      setError("اعلان‌ها بارگذاری نشدند. مطمئن شو فایل notifications.sql را در Supabase اجرا کرده‌ای.");
+      setError("اعلان‌ها بارگذاری نشدند. تنظیمات جدول notifications در Supabase را بررسی کن.");
       setLoading(false);
       return;
     }
     const rows = (data || []) as ActivityNotification[];
-    setItems(rows);
-    onUnreadChange(rows.filter(item => !item.read_at).length);
+    const postRefs = [...new Set(rows.filter(row => row.type === "like" && row.post_ref).map(row => row.post_ref as string))];
+    let mediaByPost: Record<string, string> = {};
+    if (postRefs.length) {
+      const { data: posts } = await supabase.from("posts").select("id,media_url").in("id", postRefs);
+      mediaByPost = Object.fromEntries((posts || []).map(post => [post.id, post.media_url]));
+    }
+    const enriched = rows.map(row => ({ ...row, post_media_url: row.post_ref ? mediaByPost[row.post_ref] : undefined }));
+    setItems(enriched);
+    onUnreadChange(enriched.filter(item => !item.read_at).length);
     setLoading(false);
   };
 
@@ -2439,6 +2456,56 @@ const NotificationsView: React.FC<{
     }
   };
 
+  const respondToRequest = async (item: ActivityNotification, accept: boolean) => {
+    if (busyRequest) return;
+    setBusyRequest(item.id);
+    const { error: actionError } = await supabase.rpc("respond_follow_request", {
+      requester: item.actor_id,
+      accept_request: accept,
+    });
+    if (actionError) {
+      setError("انجام درخواست ممکن نشد. دوباره تلاش کن.");
+      setBusyRequest(null);
+      return;
+    }
+    const now = new Date().toISOString();
+    setItems(prev => prev.map(row => row.id === item.id ? { ...row, read_at: now, request_decision: accept ? "accepted" : "declined" } : row));
+    onUnreadChange(items.filter(row => !row.read_at && row.id !== item.id).length);
+    setBusyRequest(null);
+  };
+
+  const filteredItems = items.filter(item => {
+    if (unreadOnly && item.read_at) return false;
+    if (filter === "likes") return item.type === "like";
+    if (filter === "follows") return item.type === "follow" || item.type === "follow_accepted";
+    if (filter === "requests") return item.type === "follow_request";
+    if (filter === "mentions") return false;
+    return true;
+  });
+  const todayKey = new Date().toDateString();
+  const yesterdayKey = new Date(Date.now() - 86400000).toDateString();
+  const todayItems = filteredItems.filter(item => new Date(item.created_at).toDateString() === todayKey);
+  const yesterdayItems = filteredItems.filter(item => new Date(item.created_at).toDateString() === yesterdayKey);
+  const olderItems = filteredItems.filter(item => {
+    const key = new Date(item.created_at).toDateString();
+    return key !== todayKey && key !== yesterdayKey;
+  });
+  const unreadCount = items.filter(item => !item.read_at).length;
+  const counts = {
+    all: items.length,
+    likes: items.filter(item => item.type === "like").length,
+    follows: items.filter(item => item.type === "follow" || item.type === "follow_accepted").length,
+    requests: items.filter(item => item.type === "follow_request").length,
+    mentions: 0,
+  };
+
+  const timeLabel = (value: string) => {
+    const date = new Date(value);
+    const sameDay = date.toDateString() === todayKey;
+    return sameDay
+      ? date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
+      : date.toLocaleDateString("fa-IR", { month: "short", day: "numeric" });
+  };
   const messageFor = (item: ActivityNotification) => {
     const actor = item.actor_display_name || (item.actor_username ? `@${item.actor_username}` : "یک کاربر");
     if (item.type === "like") return <><strong>{actor}</strong> پستت را پسندید.</>;
@@ -2446,32 +2513,88 @@ const NotificationsView: React.FC<{
     if (item.type === "follow_request") return <><strong>{actor}</strong> درخواست دنبال‌کردن فرستاد.</>;
     return <><strong>{actor}</strong> درخواست دنبال‌کردنت را پذیرفت.</>;
   };
+  const badgeFor = (item: ActivityNotification) => {
+    if (item.type === "like") return <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#ff5268] text-white"><Heart className="h-3.5 w-3.5 fill-white" /></span>;
+    if (item.type === "follow_request") return <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#d9a441] text-white"><Clock3 className="h-3.5 w-3.5" /></span>;
+    return <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#3198e8] text-white"><UserPlus className="h-3.5 w-3.5" /></span>;
+  };
+
+  const renderItem = (item: ActivityNotification) => (
+    <div key={item.id} className={`flex items-center gap-3 rounded-[22px] px-3 py-3.5 transition-colors ${item.type === "follow_request" ? "bg-[#f4f5f7]" : "bg-white"} ${!item.read_at ? "ring-1 ring-[#e6bd68]/25" : ""}`}>
+      <button type="button" onClick={() => { void markRead(item); if (item.actor_username) onOpenUser(item.actor_username); }} aria-label="Open profile" className="relative h-[58px] w-[58px] shrink-0 overflow-visible rounded-full">
+        <span className="block h-full w-full overflow-hidden rounded-full bg-[#f0f1f3]">
+          {item.actor_avatar_url ? <img src={item.actor_avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-[#858b96]">{(item.actor_username || "?").slice(0,1).toUpperCase()}</span>}
+        </span>
+        <span className="absolute -bottom-1 -right-1">{badgeFor(item)}</span>
+      </button>
+      <button type="button" onClick={() => { void markRead(item); if (item.actor_username) onOpenUser(item.actor_username); }} className="min-w-0 flex-1 text-left">
+        <p className="text-[14px] leading-[1.45] text-[#191b20]">{messageFor(item)}</p>
+        <p className="mt-1 text-[12px] text-[#7c8491]">{timeLabel(item.created_at)}</p>
+        {item.type === "follow_request" && <p className="mt-1 text-[12px] text-[#737b88]">{item.request_decision === "accepted" ? "درخواست تأیید شد" : item.request_decision === "declined" ? "درخواست رد شد" : item.read_at ? "درخواست بررسی شده" : "می‌خواهی این درخواست را بپذیری؟"}</p>}
+      </button>
+      {item.type === "follow_request" && !item.read_at ? (
+        <div className="flex shrink-0 flex-col gap-1.5">
+          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, true)} className="rounded-full bg-[#111318] px-3.5 py-2 text-[11px] font-semibold text-white disabled:opacity-50">تأیید</button>
+          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, false)} className="rounded-full border border-[#cbd0d8] bg-white px-3.5 py-2 text-[11px] font-medium text-[#22252b] disabled:opacity-50">حذف</button>
+        </div>
+      ) : item.post_media_url ? (
+        <button type="button" onClick={() => { void markRead(item); }} aria-label="Related post" className="h-[54px] w-[54px] shrink-0 overflow-hidden rounded-xl bg-[#f0f1f3]">
+          <img src={item.post_media_url} alt="" className="h-full w-full object-cover" />
+        </button>
+      ) : (
+        <div className="flex w-5 shrink-0 items-center justify-center text-[#8b929d]"><ChevronLeft className="h-5 w-5" /></div>
+      )}
+      {!item.read_at && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#c58b1b]" />}
+    </div>
+  );
+
+  const filterTabs: { key: NotificationFilter; label: string }[] = [
+    { key: "all", label: "همه" },
+    { key: "likes", label: "لایک‌ها" },
+    { key: "follows", label: "فالوها" },
+    { key: "requests", label: "درخواست‌ها" },
+    { key: "mentions", label: "منشن‌ها" },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#080808] text-white pb-28 pt-3">
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.07] bg-[#080808]/95 px-4 py-4 backdrop-blur-xl">
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={onBack} aria-label="Back" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-zinc-200"><span className="text-lg leading-none" aria-hidden="true">↩️</span></button>
-          <div><h1 className="text-lg font-semibold">اعلان‌ها</h1><p className="text-[11px] text-zinc-500">فعالیت‌های اخیر حساب تو</p></div>
+    <div className="min-h-screen bg-white pb-32 pt-[max(12px,env(safe-area-inset-top))] text-[#17191d]">
+      <header className="sticky top-0 z-20 border-b border-[#f0f1f3] bg-white/95 px-4 pb-4 pt-3 backdrop-blur-xl">
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={onBack} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f4f5f7] text-[#191b20]"><ArrowLeft className="h-5 w-5" /></button>
+          <div className="text-center">
+            <h1 className="text-[22px] font-bold tracking-tight text-[#111318]">اعلان‌ها</h1>
+            <p className="mt-0.5 text-[12px] text-[#737b88]">همه فعالیت‌ها در یک نگاه</p>
+          </div>
+          <button type="button" onClick={() => setUnreadOnly(value => !value)} aria-label="Filter unread notifications" aria-pressed={unreadOnly} className={`flex h-11 w-11 items-center justify-center rounded-full ${unreadOnly ? "bg-[#111318] text-white" : "bg-[#f4f5f7] text-[#191b20]"}`}>
+            <SlidersHorizontal className="h-5 w-5" />
+          </button>
         </div>
-        {items.some(item => !item.read_at) && <button type="button" onClick={markAllRead} className="flex items-center gap-1.5 text-[11px] text-[#d4b98c]"><span className="text-sm leading-none" aria-hidden="true">✓✓</span> خواندن همه</button>}
-      </div>
-      {error && <p className="mx-4 mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-300">{error}</p>}
-      {loading ? <div className="py-20 text-center text-sm text-zinc-500">در حال دریافت اعلان‌ها…</div> :
-        items.length === 0 ? <div className="flex flex-col items-center justify-center px-8 py-24 text-center"><div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]"><span className="text-3xl leading-none" aria-hidden="true">🔔</span></div><h2 className="text-base font-medium">هنوز اعلانی نداری</h2><p className="mt-2 max-w-xs text-xs leading-6 text-zinc-500">وقتی کسی پستت را لایک کند یا تو را دنبال کند، اعلانش اینجا نمایش داده می‌شود.</p></div> :
-        <div className="divide-y divide-white/[0.06]">
-          {items.map(item => <button key={item.id} type="button" onClick={() => { void markRead(item); if (item.actor_username) onOpenUser(item.actor_username); }} className={`flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/[0.035] ${!item.read_at ? "bg-[#d4b98c]/[0.045]" : ""}`}>
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white/10">
-              {item.actor_avatar_url ? <img src={item.actor_avatar_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-sm text-zinc-400">{(item.actor_username || "?").slice(0,1).toUpperCase()}</div>}
-              <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#080808] bg-[#d4b98c] text-black">
-                {item.type === "like" ? <span className="text-[10px] leading-none" aria-hidden="true">🫀</span> : item.type === "follow_accepted" ? <span className="text-[10px] leading-none" aria-hidden="true">✅</span> : item.type === "follow_request" ? <span className="text-[10px] leading-none" aria-hidden="true">⏳</span> : <span className="text-[10px] leading-none" aria-hidden="true">👤</span>}
-              </span>
-            </div>
-            <div className="min-w-0 flex-1"><p className="text-[13px] leading-6 text-zinc-200">{messageFor(item)}</p><p className="mt-0.5 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleString("fa-IR")}</p></div>
-            {!item.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-[#d4b98c]" />}
-          </button>)}
+        <div className="mt-5 flex gap-1.5 overflow-x-auto rounded-full bg-[#f3f4f6] p-1.5 [scrollbar-width:none]">
+          {filterTabs.map(tab => (
+            <button key={tab.key} type="button" onClick={() => setFilter(tab.key)} aria-pressed={filter === tab.key}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2.5 text-[12px] font-semibold transition ${filter === tab.key ? "bg-[#111318] text-white shadow-sm" : "text-[#343943]"}`}>
+              {tab.label}
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${filter === tab.key ? "bg-[#f2d18a] text-[#292016]" : "bg-white text-[#737b88]"}`}>{counts[tab.key]}</span>
+            </button>
+          ))}
         </div>
-      }
+      </header>
+
+      <main className="mx-auto max-w-[760px] px-4">
+        {error && <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-[12px] text-red-600">{error}</p>}
+        <div className="flex items-center justify-between pb-2 pt-6">
+          <h2 className="text-[18px] font-bold text-[#17191d]">امروز</h2>
+          {unreadCount > 0 && <button type="button" onClick={() => void markAllRead()} className="flex items-center gap-1.5 text-[12px] font-medium text-[#a66d08]"><CheckCheck className="h-4 w-4" /> خواندن همه</button>}
+        </div>
+        {loading ? <div className="py-16 text-center text-sm text-[#8a909a]">در حال دریافت اعلان‌ها…</div> :
+          filteredItems.length === 0 ? <div className="rounded-[26px] bg-[#f7f8fa] px-6 py-12 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#a0a6b0] shadow-sm"><Bell className="h-6 w-6" /></div><h3 className="text-[15px] font-semibold text-[#242830]">اعلانی برای نمایش نیست</h3><p className="mt-1.5 text-[12px] leading-5 text-[#858c98]">{filter === "mentions" ? "اعلان منشن هنوز در این نسخه پشتیبانی نمی‌شود." : unreadOnly ? "اعلان خوانده‌نشده‌ای وجود ندارد." : "وقتی کسی با حساب تو تعامل داشته باشد، اینجا نمایش داده می‌شود."}</p></div> :
+          <>
+            {todayItems.length > 0 && <div className="space-y-1">{todayItems.map(renderItem)}</div>}
+            {yesterdayItems.length > 0 && <><div className="flex items-center justify-between border-t border-[#edf0f3] pb-2 pt-6"><h2 className="text-[18px] font-bold text-[#17191d]">دیروز</h2><span className="text-[12px] text-[#a66d08]">{yesterdayItems.length} اعلان</span></div><div className="space-y-1">{yesterdayItems.map(renderItem)}</div></>}
+            {olderItems.length > 0 && <><div className="flex items-center justify-between border-t border-[#edf0f3] pb-2 pt-6"><h2 className="text-[18px] font-bold text-[#17191d]">قدیمی‌تر</h2><span className="text-[12px] text-[#a66d08]">{olderItems.length} اعلان</span></div><div className="space-y-1">{olderItems.map(renderItem)}</div></>}
+          </>
+        }
+      </main>
     </div>
   );
 };
@@ -3571,10 +3694,10 @@ const App: React.FC = () => {
         html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.94) 78%, rgba(255,255,255,0)); }
         @media (min-width: 768px) { .home-screen, .explore-header { max-width: 980px; margin-left: auto; margin-right: auto; } .home-screen .home-top { padding-top: 20px; } }
         .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); box-shadow: none !important; }
-        .app-nav-dock nav { --nav-dock-bg: rgba(27,27,30,.48); background: rgba(27,27,30,.48); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 8px 28px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.12); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
-        .app-nav-dock button { color: #f5f5f6; }
-        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: rgba(255,255,255,.48); background: rgba(255,255,255,.48); border-color: rgba(255,255,255,.72); box-shadow: 0 8px 28px rgba(30,30,40,.10), inset 0 1px 0 rgba(255,255,255,.82); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
-        html[data-ms-theme="light"] .app-nav-dock button { color: #202027; }
+        .app-nav-dock nav { --nav-dock-bg: #fff; background: #fff !important; border: 1px solid #ececec !important; box-shadow: 0 12px 36px rgba(20,20,20,.10) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        .app-nav-dock button { color: #17191d !important; } .app-nav-dock button[aria-label="Create post"] { color: #fff !important; }
+        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: #fff; background: #fff !important; border-color: #ececec !important; box-shadow: 0 12px 36px rgba(20,20,20,.10) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        html[data-ms-theme="light"] .app-nav-dock button { color: #17191d !important; } html[data-ms-theme="light"] .app-nav-dock button[aria-label="Create post"] { color: #fff !important; }
         .app-nav-dock button svg { transition: transform .18s ease, opacity .18s ease; }
         .app-nav-dock button:active svg { transform: scale(.92); }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } }

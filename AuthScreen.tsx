@@ -198,65 +198,71 @@ export const AuthScreen: React.FC = () => {
   };
 
   return (
-    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#f6f5f1] px-4 py-8 text-[#24221e]">
-      <div className="pointer-events-none absolute -right-32 -top-36 h-80 w-80 rounded-full bg-[#d7c09a]/25 blur-[90px]" />
-      <div className="pointer-events-none absolute -bottom-40 -left-32 h-80 w-80 rounded-full bg-[#d7c09a]/20 blur-[90px]" />
-      <div className="relative w-full max-w-[420px]">
-        <div className="mb-7 flex items-center justify-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#24221e] text-base font-bold text-[#e1c89e] shadow-lg">M.</div>
-          <div>
-            <p className="text-sm font-bold tracking-[.2em] text-[#24221e]">MY SOCIAL</p>
-            <p className="mt-0.5 text-[9px] tracking-[.18em] text-[#928a7c]">A PLACE TO CONNECT</p>
+    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#050505] px-4 py-8 text-white selection:bg-[#d7ad58]/30">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-44 h-[440px] w-[440px] rounded-full border border-[#d6a64b]/10 shadow-[0_0_90px_rgba(214,166,75,.08)]" />
+        <div className="absolute -right-48 top-[24%] h-[520px] w-[520px] rounded-full border border-[#d6a64b]/10 shadow-[0_0_100px_rgba(214,166,75,.08)]" />
+        <div className="absolute -bottom-48 -left-32 h-[440px] w-[440px] rounded-full border border-[#d6a64b]/10" />
+        <div className="absolute left-1/2 top-[18%] h-56 w-56 -translate-x-1/2 rounded-full bg-[#b9852e]/10 blur-[100px]" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#d8ad5b]/70 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#d8ad5b]/60 to-transparent" />
+      </div>
+      <div className="relative z-10 mx-auto w-full max-w-[440px]">
+        <header className="mb-7 flex flex-col items-center text-center">
+          <div className="relative mb-4 flex h-[104px] w-[104px] items-center justify-center rounded-[30px] border border-[#d9b66f]/45 bg-gradient-to-br from-[#242017] via-[#0d0d0d] to-black shadow-[0_0_0_5px_rgba(211,166,82,.05),0_0_48px_rgba(211,166,82,.22),inset_0_1px_0_rgba(255,255,255,.12)]">
+            <svg viewBox="0 0 512 512" className="h-[82px] w-[82px]" role="img" aria-label="My Social logo">
+              <defs><linearGradient id="ms-auth-mark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f2d9ad" /><stop offset="1" stopColor="#bd9360" /></linearGradient></defs>
+              <path d="M116 214c0-59 48-107 107-107h66c59 0 107 48 107 107v28c0 59-48 107-107 107h-42l-72 54v-67c-36-18-59-55-59-94z" fill="url(#ms-auth-mark)" />
+              <path d="M183 226c0-13 10-23 23-23s23 10 23 23-10 23-23 23-23-10-23-23zm66 0c0-13 10-23 23-23s23 10 23 23-10 23-23 23-23-10-23-23zm66 0c0-13 10-23 23-23s23 10 23 23-10 23-23 23-23-10-23-23z" fill="#17131b" />
+              <path d="M174 295c24 25 52 38 82 38s58-13 82-38" fill="none" stroke="#17131b" strokeWidth="15" strokeLinecap="round" />
+              <circle cx="382" cy="134" r="27" fill="#f3dfbf" /><path d="M382 119v30m-15-15h30" stroke="#5b4631" strokeWidth="7" strokeLinecap="round" />
+            </svg>
+            <span className="absolute -inset-2 -z-10 rounded-[36px] border border-[#d6a64b]/20" />
           </div>
-        </div>
-
-        <section className="rounded-[28px] border border-[#e9e4da] bg-white/95 p-6 shadow-[0_24px_70px_rgba(54,44,28,.10)] backdrop-blur-xl sm:p-8">
-          <div className="mb-7 text-center">
-            <p className="mb-2 text-[10px] font-semibold tracking-[.22em] text-[#a88b5e]">{verificationMode ? "EMAIL VERIFICATION" : mode === "signin" ? "WELCOME BACK" : "JOIN THE COMMUNITY"}</p>
-            <h1 className="text-[27px] font-semibold tracking-tight text-[#24221e]">{verificationMode ? "تأیید ایمیل" : mode === "signin" ? "خوش برگشتی" : "ساخت حساب کاربری"}</h1>
-            <p className="mx-auto mt-2 max-w-[290px] text-xs leading-6 text-[#898276]">{verificationMode ? "کد شش‌رقمی ارسال‌شده به ایمیلت را وارد کن." : mode === "signin" ? "برای ورود به حساب خود اطلاعاتت را وارد کن." : "فقط چند قدم تا ساخت حساب My Social فاصله داری."}</p>
+          <p className="text-[30px] font-semibold tracking-[-.04em] text-white">My <span className="bg-gradient-to-r from-[#f7dfaa] via-[#d7aa55] to-[#a9782c] bg-clip-text text-transparent">Social</span></p>
+          <p className="mt-1.5 text-[10px] font-medium tracking-[.34em] text-white/55">CONNECT <span className="text-[#d6aa59]">•</span> SHARE <span className="text-[#d6aa59]">•</span> EXPLORE</p>
+        </header>
+        <section className="relative overflow-hidden rounded-[30px] border border-[#d4aa60]/45 bg-[linear-gradient(145deg,rgba(30,27,22,.94),rgba(9,9,9,.97)_45%,rgba(19,16,12,.96))] p-5 shadow-[0_24px_90px_rgba(0,0,0,.62),0_0_36px_rgba(194,145,55,.10),inset_0_1px_0_rgba(255,255,255,.10)] sm:p-7">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#c8953e]/10 blur-[70px]" />
+          <div className="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-[#c8953e]/10 blur-[70px]" />
+          <div className="relative mb-6 text-center">
+            <p className="mb-2 text-[10px] font-semibold tracking-[.25em] text-[#d9b56f]">{verificationMode ? "SECURE VERIFICATION" : mode === "signin" ? "WELCOME BACK" : "YOUR SOCIAL SPACE"}</p>
+            <h1 className="text-[25px] font-semibold tracking-tight text-white">{verificationMode ? "تأیید ایمیل" : mode === "signin" ? "خوش برگشتی" : "به My Social بپیوند"}</h1>
+            <p className="mx-auto mt-2 max-w-[300px] text-[12px] leading-6 text-white/55">{verificationMode ? "کد شش‌رقمی ارسال‌شده به ایمیلت را وارد کن." : mode === "signin" ? "برای ادامه، وارد حساب کاربری خودت شو." : "حساب خودت را بساز و ارتباطاتت را گسترش بده."}</p>
           </div>
-
           {!verificationMode && (
-            <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#f3f1ec] p-1">
-              <button type="button" onClick={() => switchMode("signin")} className={`h-10 rounded-lg text-xs font-semibold transition ${mode === "signin" ? "bg-white text-[#28251f] shadow-sm" : "text-[#898276] hover:text-[#28251f]"}`}>ورود</button>
-              <button type="button" onClick={() => switchMode("signup")} className={`h-10 rounded-lg text-xs font-semibold transition ${mode === "signup" ? "bg-white text-[#28251f] shadow-sm" : "text-[#898276] hover:text-[#28251f]"}`}>ساخت حساب</button>
+            <div className="relative mb-5 grid grid-cols-2 rounded-full border border-white/10 bg-black/45 p-1">
+              <button type="button" onClick={() => switchMode("signin")} className={mode === "signin" ? "h-11 rounded-full border border-[#f1d28d]/80 bg-gradient-to-b from-[#f8dfa7] to-[#c18b35] text-[13px] font-semibold text-[#17120a] shadow-[0_0_22px_rgba(220,172,78,.22)]" : "h-11 rounded-full text-[13px] font-semibold text-white/55 hover:text-white"}>ورود</button>
+              <button type="button" onClick={() => switchMode("signup")} className={mode === "signup" ? "h-11 rounded-full border border-[#f1d28d]/80 bg-gradient-to-b from-[#f8dfa7] to-[#c18b35] text-[13px] font-semibold text-[#17120a] shadow-[0_0_22px_rgba(220,172,78,.22)]" : "h-11 rounded-full text-[13px] font-semibold text-white/55 hover:text-white"}>ساخت حساب</button>
             </div>
           )}
-
           {verificationMode ? (
-            <form onSubmit={verifyEmailCode} className="space-y-4">
-              <div className="rounded-xl border border-[#eee5d6] bg-[#faf8f3] p-3.5">
-                <div className="mb-1 flex items-center gap-2 text-[#a88b5e]"><Mail className="h-4 w-4" /><span className="text-[11px] font-semibold">کد ارسال‌شده به</span></div>
-                <p className="break-all text-sm text-[#4c473e]">{email}</p>
+            <form onSubmit={verifyEmailCode} className="relative space-y-4">
+              <div className="rounded-2xl border border-[#d5ae69]/25 bg-black/35 p-4">
+                <div className="mb-1 flex items-center gap-2 text-[#e2bd78]"><Mail className="h-4 w-4" /><span className="text-[11px] font-semibold">کد ارسال‌شده به</span></div>
+                <p className="break-all text-sm text-white/80">{email}</p>
               </div>
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-medium text-[#746d61]">کد شش‌رقمی</span>
-                <input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={e => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="------" className="h-14 w-full rounded-xl border border-[#e8e2d7] bg-[#fbfaf7] text-center text-2xl font-semibold tracking-[.55em] text-[#28251f] outline-none transition placeholder:text-[#c7c0b4] focus:border-[#c5a678] focus:ring-4 focus:ring-[#c5a678]/10" />
-              </label>
-              {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{friendlyError(error, "کد تأیید معتبر نیست.")}</p>}
-              {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-700">{notice}</p>}
-              <button type="submit" disabled={busy || verificationCode.length !== 6} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#c7aa7b] text-sm font-semibold text-[#211b12] shadow-[0_8px_20px_rgba(199,170,123,.22)] transition hover:bg-[#d5b98b] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "در حال بررسی…" : "تأیید و ادامه"}{!busy && <ArrowRight className="h-4 w-4" />}</button>
-              <button type="button" onClick={resendCode} disabled={resendBusy} className="w-full py-2 text-xs font-medium text-[#8b7654] transition hover:text-[#5d4b30] disabled:opacity-50">{resendBusy ? "در حال ارسال…" : "ارسال دوباره کد"}</button>
-              <button type="button" onClick={() => { setVerificationMode(false); setError(""); setNotice(""); }} className="flex w-full items-center justify-center gap-2 py-1 text-xs text-[#9a9387] hover:text-[#4c473e]"><ArrowLeft className="h-3.5 w-3.5" /> بازگشت</button>
+              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">کد شش‌رقمی</span><input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={e => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="------" className="h-14 w-full rounded-2xl border border-white/15 bg-black/45 text-center text-2xl font-semibold tracking-[.55em] text-white outline-none transition placeholder:text-white/20 focus:border-[#d8ad5b] focus:ring-4 focus:ring-[#d8ad5b]/10" /></label>
+              {error && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2.5 text-xs leading-5 text-rose-200">{friendlyError(error, "کد تأیید معتبر نیست.")}</p>}
+              {notice && <p role="status" className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2.5 text-xs leading-5 text-emerald-200">{notice}</p>}
+              <button type="submit" disabled={busy || verificationCode.length !== 6} className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#ffe5ad] to-[#b98231] px-5 py-3.5 text-sm font-bold text-[#1b1409] shadow-[0_8px_28px_rgba(218,169,80,.28)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "در حال بررسی…" : "تأیید و ادامه"}{!busy && <ArrowRight className="h-4 w-4" />}</button>
+              <button type="button" onClick={resendCode} disabled={resendBusy} className="w-full py-2 text-xs font-medium text-[#e2bd78] hover:text-[#ffe4ad] disabled:opacity-50">{resendBusy ? "در حال ارسال…" : "ارسال دوباره کد"}</button>
+              <button type="button" onClick={() => { setVerificationMode(false); setError(""); setNotice(""); }} className="flex w-full items-center justify-center gap-2 py-1 text-xs text-white/45 hover:text-white/80"><ArrowLeft className="h-3.5 w-3.5" /> بازگشت</button>
             </form>
           ) : (
-            <form onSubmit={submit} className="space-y-4">
-              {mode === "signup" && <label className="block"><span className="mb-1.5 block text-[11px] font-medium text-[#746d61]">نام کاربری</span><span className="flex h-12 items-center gap-3 rounded-xl border border-[#e8e2d7] bg-[#fbfaf7] px-3.5 transition focus-within:border-[#c5a678] focus-within:ring-4 focus-within:ring-[#c5a678]/10"><AtSign className="h-4 w-4 text-[#a69d8f]" /><input required minLength={3} maxLength={24} value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username" autoComplete="username" className="h-full w-full bg-transparent text-sm text-[#28251f] outline-none placeholder:text-[#b6afa3]" /></span></label>}
-              <label className="block"><span className="mb-1.5 block text-[11px] font-medium text-[#746d61]">آدرس ایمیل</span><span className="flex h-12 items-center gap-3 rounded-xl border border-[#e8e2d7] bg-[#fbfaf7] px-3.5 transition focus-within:border-[#c5a678] focus-within:ring-4 focus-within:ring-[#c5a678]/10"><Mail className="h-4 w-4 text-[#a69d8f]" /><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@gmail.com" className="h-full w-full bg-transparent text-sm text-[#28251f] outline-none placeholder:text-[#b6afa3]" /></span></label>
-              <label className="block"><span className="mb-1.5 block text-[11px] font-medium text-[#746d61]">رمز عبور</span><span className="flex h-12 items-center gap-3 rounded-xl border border-[#e8e2d7] bg-[#fbfaf7] px-3.5 transition focus-within:border-[#c5a678] focus-within:ring-4 focus-within:ring-[#c5a678]/10"><LockKeyhole className="h-4 w-4 shrink-0 text-[#a69d8f]" /><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="حداقل ۶ کاراکتر" className="h-full w-full min-w-0 bg-transparent text-sm text-[#28251f] outline-none placeholder:text-[#b6afa3]" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label="نمایش یا مخفی‌کردن رمز عبور" className="p-1 text-[#938a7c] hover:text-[#6f5939]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span></label>
-              {mode === "signin" && <div className="-mt-1 text-left"><button type="button" onClick={resetPassword} disabled={resetBusy} className="text-[11px] font-medium text-[#92774e] hover:text-[#5d4b30]">{resetBusy ? "در حال ارسال…" : "رمز عبور را فراموش کرده‌ام"}</button></div>}
-              {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{friendlyError(error, "عملیات انجام نشد. دوباره تلاش کن.")}</p>}
-              {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-700">{notice}</p>}
-              <button type="submit" disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#c7aa7b] text-sm font-semibold text-[#211b12] shadow-[0_8px_20px_rgba(199,170,123,.22)] transition hover:bg-[#d5b98b] disabled:cursor-wait disabled:opacity-50">{busy ? "لطفاً صبر کن…" : mode === "signin" ? "ورود به حساب" : "ساخت حساب کاربری"}{!busy && <ArrowRight className="h-4 w-4" />}</button>
+            <form onSubmit={submit} className="relative space-y-4">
+              {mode === "signup" && <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">نام کاربری</span><span className="flex h-[54px] items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 transition focus-within:border-[#d8ad5b] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><AtSign className="h-[18px] w-[18px] text-[#d6ad66]" /><input required minLength={3} maxLength={24} value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username" autoComplete="username" className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></span></label>}
+              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">آدرس ایمیل</span><span className="flex h-[54px] items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 transition focus-within:border-[#d8ad5b] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><Mail className="h-[18px] w-[18px] text-[#d6ad66]" /><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></span></label>
+              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">رمز عبور</span><span className="flex h-[54px] items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 transition focus-within:border-[#d8ad5b] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><LockKeyhole className="h-[18px] w-[18px] shrink-0 text-[#d6ad66]" /><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="حداقل ۶ کاراکتر" className="h-full w-full min-w-0 bg-transparent text-sm text-white outline-none placeholder:text-white/30" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label="نمایش یا مخفی‌کردن رمز عبور" className="p-1 text-white/45 hover:text-[#e8c77f]">{showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}</button></span></label>
+              {mode === "signin" && <div className="-mt-1 text-left"><button type="button" onClick={resetPassword} disabled={resetBusy} className="text-[11px] font-medium text-[#e1ba70] hover:text-[#ffe4ad]">{resetBusy ? "در حال ارسال…" : "رمز عبور را فراموش کرده‌ام"}</button></div>}
+              {error && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2.5 text-xs leading-5 text-rose-200">{friendlyError(error, "عملیات انجام نشد. دوباره تلاش کن.")}</p>}
+              {notice && <p role="status" className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2.5 text-xs leading-5 text-emerald-200">{notice}</p>}
+              <button type="submit" disabled={busy} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full border border-[#f4d99e] bg-gradient-to-b from-[#ffe7b0] via-[#e7c071] to-[#b98231] px-5 text-sm font-bold text-[#1a1409] shadow-[0_8px_30px_rgba(218,169,80,.28)] transition hover:brightness-110 active:scale-[.99] disabled:cursor-wait disabled:opacity-50">{busy ? "لطفاً صبر کن…" : mode === "signin" ? "ورود به حساب" : "ساخت حساب کاربری"}{!busy && <ArrowRight className="h-4 w-4" />}</button>
             </form>
           )}
-
-          <div className="mt-6 border-t border-[#eeeae2] pt-5 text-center">
-            <p className="text-[11px] text-[#969083]"><ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-[#b39a70]" /> ورود امن به My Social</p>
-          </div>
+          <div className="relative mt-6 border-t border-white/10 pt-5 text-center"><p className="text-[11px] text-white/50"><ShieldCheck className="mr-1 inline h-4 w-4 text-[#d8b36c]" /> اطلاعات حساب تو با اتصال امن محافظت می‌شود.</p></div>
         </section>
-        <p className="mt-5 text-center text-[10px] text-[#a49d91]">© My Social · ارتباط ساده‌تر، نزدیک‌تر</p>
+        <footer className="mt-5 text-center"><p className="text-[10px] tracking-wide text-white/35">© My Social · ارتباط ساده‌تر، نزدیک‌تر</p></footer>
       </div>
     </main>
   );

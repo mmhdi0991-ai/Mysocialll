@@ -3474,7 +3474,7 @@ const App: React.FC = () => {
       else viewerProfiles = data || [];
     }
     const viewerNameById = new Map(viewerProfiles.map((profile) => [profile.id, profile.username || profile.display_name || "Member"]));
-    setStories(storyRows.map((row) => {
+    const mappedStories = storyRows.map((row) => {
       const profile = profileById.get(row.user_id);
       const isVideo = row.media_type === "video";
       return {

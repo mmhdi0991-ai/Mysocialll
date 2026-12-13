@@ -1450,10 +1450,40 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
 
   return (
     <div className="inbox-screen min-h-screen pb-32 pt-3">
-      <div className="flex items-center justify-between px-4 py-3 mb-3">
+    <div className="inbox-screen min-h-screen pb-32 pt-3">
+      <style>{`
+        .inbox-screen { color:#28241e; }
+        .inbox-eyebrow { color:#a18a67; letter-spacing:.2em; }
+        .inbox-title { color:#29251f; letter-spacing:-.04em; }
+        .inbox-count { color:#8d7654; background:#f5efe5; border:1px solid #ece1d0; }
+        .inbox-new-btn { color:#816745; background:#fff; border:1px solid #ebe4d9; box-shadow:0 5px 18px rgba(45,34,17,.045); }
+        .inbox-search { background:#fff; border:1px solid #eae4da; box-shadow:0 5px 20px rgba(40,32,20,.035); }
+        .inbox-search input { color:#302b24; }
+        .inbox-search input::placeholder { color:#aaa195; }
+        .inbox-row { border-bottom:1px solid rgba(52,42,26,.065); transition:background .18s; }
+        .inbox-row:active { background:rgba(194,160,108,.08); }
+        .inbox-avatar-ring { background:linear-gradient(145deg,#e7d3b1,#b99360); padding:2px; }
+        .inbox-avatar-inner { background:#f2eee7; border:2px solid #fff; }
+        .inbox-name { color:#302b24; }
+        .inbox-preview { color:#928a7e; }
+        .inbox-time { color:#a49b8e; }
+        .inbox-section-label { color:#9a8b75; letter-spacing:.18em; }
+        html[data-ms-theme="dark"] .inbox-screen { color:#f5f1e9; }
+        html[data-ms-theme="dark"] .inbox-title,html[data-ms-theme="dark"] .inbox-name { color:#f5f1e9; }
+        html[data-ms-theme="dark"] .inbox-count { color:#d4b98c; background:rgba(212,185,140,.09); border-color:rgba(212,185,140,.16); }
+        html[data-ms-theme="dark"] .inbox-new-btn,html[data-ms-theme="dark"] .inbox-search { color:#d4b98c; background:rgba(255,255,255,.045); border-color:rgba(255,255,255,.09); }
+        html[data-ms-theme="dark"] .inbox-search input { color:#f5f1e9; }
+        html[data-ms-theme="dark"] .inbox-search input::placeholder { color:#817b71; }
+        html[data-ms-theme="dark"] .inbox-row { border-bottom-color:rgba(255,255,255,.07); }
+        html[data-ms-theme="dark"] .inbox-avatar-inner { background:#292722; border-color:#10100f; }
+        html[data-ms-theme="dark"] .inbox-preview,html[data-ms-theme="dark"] .inbox-time { color:#918a7f; }
+        html[data-ms-theme="dark"] .inbox-section-label { color:#a99a82; }
+      `}</style>
+      <div className="flex items-end justify-between px-5 pb-4 pt-4 mb-2">
         <div>
-          <h1 className="text-2xl font-bold">Messages</h1>
-          <p className="text-xs text-zinc-500 mt-1">{conversations.length} conversations</p>
+          <p className="inbox-eyebrow mb-1.5 text-[9px] font-bold">MY SOCIAL · PRIVATE</p>
+          <div className="flex items-center gap-2.5"><h1 className="inbox-title text-[30px] font-semibold leading-none">Messages</h1><span className="inbox-count rounded-full px-2.5 py-1 text-[10px] font-semibold">{conversations.length}</span></div>
+          <p className="mt-2 text-[11px] text-zinc-500">Your conversations, all in one place</p>
         </div>
         <button
           type="button"
@@ -1473,9 +1503,9 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
         </div>
       )}
 
-      <div className="px-4 mb-4">
-        <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-base leading-none" aria-hidden="true">🔎</span>
+      <div className="mb-5 px-5">
+        <div className="inbox-search relative flex items-center rounded-2xl px-3.5">
+          <Search className="h-[17px] w-[17px] shrink-0 text-[#a28a66]" strokeWidth={1.8} />
           <input
             type="search"
             value={query}
@@ -1541,15 +1571,15 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
           {sentRequests.length > 0 && (
             <section className="mx-5 mb-5 rounded-2xl border border-[#eae3d8] bg-white/75 p-4 shadow-[0_6px_24px_rgba(40,32,20,.035)]">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-white">Sent requests</h2>
+                <h2 className="text-sm font-semibold text-[#302b24]">Sent requests</h2>
                 <span className="text-xs text-zinc-500">{sentRequests.length}</span>
               </div>
               <div className="space-y-3">
                 {sentRequests.map((request) => (
                   <div key={request.id} className="flex items-center gap-3">
                     {request.user.avatar ? <img src={request.user.avatar} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center">{request.user.name.slice(0,1).toUpperCase()}</div>}
-                    <div className="min-w-0 flex-1"><p className="text-sm text-white truncate">{request.user.name}</p><p className="text-xs text-zinc-500">@{request.user.username}</p></div>
-                    <span className="text-xs text-zinc-400">Awaiting response</span>
+                    <div className="min-w-0 flex-1"><p className="text-sm text-[#302b24] truncate">{request.user.name}</p><p className="text-xs text-zinc-500">@{request.user.username}</p></div>
+                    <span className="text-xs text-zinc-500">Awaiting response</span>
                   </div>
                 ))}
               </div>
@@ -1558,7 +1588,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
           {incomingRequests.length > 0 && (
             <section className="mx-5 mb-5 rounded-2xl border border-[#eadcc5] bg-[#faf6ef] p-4">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-white">Message requests</h2>
+                <h2 className="text-sm font-semibold text-[#302b24]">Message requests</h2>
                 <span className="text-xs text-gold">{incomingRequests.length}</span>
               </div>
               <div className="space-y-3">
@@ -1582,11 +1612,12 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
               <button key={conv.id} type="button"
                 onClick={() => onSelectConversation(conv.id)}
                 className="inbox-row flex w-full items-center px-5 py-3.5 text-left">
-                <div className="relative mr-4 shrink-0">
-                  <div className="w-14 h-14 rounded-full p-[1px] bg-white/10">
-                    {conv.user.avatar ? <img src={conv.user.avatar} alt="" className="w-full h-full rounded-full object-cover" /> :
-                      <div className="w-full h-full rounded-full bg-zinc-800 flex items-center justify-center text-lg text-zinc-300">{conv.user.name.slice(0, 1).toUpperCase()}</div>}
+                <div className="relative mr-3.5 shrink-0">
+                  <div className="inbox-avatar-ring h-[54px] w-[54px] rounded-full">
+                    {conv.user.avatar ? <img src={conv.user.avatar} alt="" className="inbox-avatar-inner h-full w-full rounded-full object-cover" /> :
+                      <div className="inbox-avatar-inner flex h-full w-full items-center justify-center rounded-full text-base font-semibold text-[#9a805b]">{conv.user.name.slice(0, 1).toUpperCase()}</div>}
                   </div>
+                  {conv.user.isOnline && <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-[2.5px] border-white bg-emerald-500" />}
                 </div>
                 <div className="min-w-0 flex-1 py-1">
                   <div className="flex justify-between items-baseline mb-1 gap-3">

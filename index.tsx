@@ -2358,12 +2358,12 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
         return (
           <section key={post.id} className="reel-slide relative h-[calc(100dvh-114px)] min-h-[420px] w-full snap-start overflow-hidden bg-[#080808]">
             {(post.videoUrl || post.videoKey) ? (
-              <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted={muted} loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+              <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted={muted} loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-contain" />
             ) : (
               <img src={post.image} alt={post.caption} className="absolute inset-0 h-full w-full object-cover" />
             )}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
-            <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Turn sound on" : "Mute sound"} className="absolute right-4 top-4 z-10 rounded-full bg-black/35 px-3 py-2 text-xs text-white backdrop-blur-md">
+            <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Turn sound on" : "Mute sound"} className="absolute right-4 top-16 z-30 rounded-full border border-white/15 bg-black/45 px-3 py-2 text-xs text-white shadow-lg backdrop-blur-md">
               {muted ? "Sound off" : "Sound on"}
             </button>
             <div className="absolute bottom-8 left-4 right-[76px] z-10 text-white">

@@ -361,9 +361,11 @@ interface StoryViewerProps {
   onDelete?: (id: number | string) => void;
   onReply?: (username: string, text: string) => void;
   onViewStory?: (story: Story) => void;
+  likedStoryIds: string[];
+  onToggleStoryLike: (storyId: string) => void;
 }
 
-const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose, onDelete, onReply, onViewStory }) => {
+const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose, onDelete, onReply, onViewStory, likedStoryIds, onToggleStoryLike }) => {
   const [currentIndex, setCurrentIndex] = useState(startIndex);
   const [progress, setProgress] = useState(0);
   const controls = useAnimation();
@@ -374,7 +376,6 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
   const [paused, setPaused] = useState(false);
   const [videoMuted, setVideoMuted] = useState(true);
   const [showViewers, setShowViewers] = useState(false);
-  const [storyLikes, setStoryLikes] = useState<Record<string, boolean>>({});
   const storyVideoRef = useRef<HTMLVideoElement>(null);
   const activeStory = stories[currentIndex];
   const isVideoStory = Boolean(activeStory?.videoUrl || activeStory?.videoKey);
@@ -623,10 +624,10 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                     <button
                         type="button"
                         aria-label="Like story"
-                        onClick={() => setStoryLikes((prev) => ({ ...prev, [String(currentStory.id)]: !prev[String(currentStory.id)] }))}
+                        onClick={() => { if (typeof currentStory.id === "string") onToggleStoryLike(currentStory.id); }}
                         className="w-12 h-12 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
                     >
-                        <Heart className={`w-7 h-7 ${storyLikes[String(currentStory.id)] ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
+                        <Heart className={`w-7 h-7 ${likedStoryIds.includes(String(currentStory.id)) ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
                     </button>
                     <button
                         type="button"
@@ -648,12 +649,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
 // 1. Stories Rail with 3D effect
 interface StoriesRailProps {
   stories: Story[];
-  onAddStory: (img: string, videoFile?: File) => void;
+  onAddStory: (img: string, videoFile?: File) => Promise<void>;
   onStoryClick: (index: number) => void;
 }
 
 const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryClick }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const storyEntries = stories.reduce<Array<{ story: Story; index: number }>>((entries, story, index) => {
     const ownerKey = story.userId || story.user;
     if (!entries.some((entry) => (entry.story.userId || entry.story.user) === ownerKey)) entries.push({ story, index });
@@ -664,6 +666,7 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setIsUploading(true);
     try {
       if (file.type.startsWith("video/")) {
         if (!["video/mp4", "video/webm"].includes(file.type)) {
@@ -679,13 +682,15 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
           alert("Story videos must be 60 seconds or shorter.");
           return;
         }
-        onAddStory(poster, file);
+        await onAddStory(poster, file);
       } else {
-        onAddStory(await readImageAsJpeg(file));
+        await onAddStory(await readImageAsJpeg(file));
       }
     } catch (err) {
       console.error(err);
       alert("This file can't be opened. Try another one.");
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -694,14 +699,14 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
       {/* My Story Add Button */}
       <div 
         className="relative flex w-[58px] flex-shrink-0 cursor-pointer flex-col items-center gap-1.5"
-        onClick={() => fileInputRef.current?.click()}
+        onClick={() => { if (!isUploading) fileInputRef.current?.click(); }}
       >
         <div className="relative h-[58px] w-[58px] rounded-full border border-dashed border-gray-400/60 bg-white/[0.03] p-[3px] transition-colors group-hover:border-gold/70">
           <div className="flex h-full w-full items-center justify-center rounded-full bg-black/40">
             <span className="text-xl leading-none text-zinc-300" aria-hidden="true">+</span>
           </div>
         </div>
-        <span className="max-w-[66px] truncate text-[10px] font-medium tracking-normal text-zinc-400">Your story</span>
+        <span className="max-w-[66px] truncate text-[10px] font-medium tracking-normal text-zinc-400">{isUploading ? "Uploading…" : "Your story"}</span>
         <input 
           type="file" 
           ref={fileInputRef} 
@@ -2739,6 +2744,8 @@ interface HomeViewProps {
   onDeleteStory: (id: number | string) => void;
   onOpenUser: (username: string) => void;
   onStoryReply: (username: string, text: string) => void;
+  likedStoryIds: string[];
+  onToggleStoryLike: (storyId: string) => void;
   onLike: (username: string, postId: number) => void;
   onOpenNotifications: () => void;
   onOpenInbox: () => void;
@@ -2746,7 +2753,7 @@ interface HomeViewProps {
   unreadMessages: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     // Keep the home feed focused on stories; feed filtering controls are intentionally hidden.
     const feedPosts = posts;
@@ -2813,6 +2820,8 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                         onDelete={onDeleteStory}
                         onReply={onStoryReply}
                         onViewStory={handleViewStory}
+                        likedStoryIds={likedStoryIds}
+                        onToggleStoryLike={onToggleStoryLike}
                     />
                 )}
             </AnimatePresence>
@@ -3440,6 +3449,7 @@ const App: React.FC = () => {
 
 
   const [stories, setStories] = useState<Story[]>([]);
+  const [likedStoryIds, setLikedStoryIds] = useState<string[]>([]);
 
   const refreshStories = useCallback(async () => {
     const currentUserId = session?.user?.id;
@@ -3451,7 +3461,11 @@ const App: React.FC = () => {
       .order("created_at", { ascending: false });
     if (error) { console.error("Could not load stories", error); return; }
     const storyRows = rows || [];
-    if (!storyRows.length) { setStories([]); return; }
+    if (!storyRows.length) { setStories([]); setLikedStoryIds([]); return; }
+    const { data: likedRows, error: likedRowsError } = await supabase.from("story_likes")
+      .select("story_id").eq("user_id", currentUserId).in("story_id", storyRows.map((row) => row.id));
+    if (likedRowsError) console.error("Could not load story likes", likedRowsError);
+    else setLikedStoryIds((likedRows || []).map((row) => row.story_id));
     const userIds = [...new Set(storyRows.map((row) => row.user_id))];
     const { data: profiles, error: profileError } = await supabase
       .from("profiles").select("id,username,display_name,avatar_url").in("id", userIds);
@@ -3509,6 +3523,7 @@ const App: React.FC = () => {
     const channel = supabase.channel(`stories-${session.user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => { void refreshStories(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "story_views" }, () => { void refreshStories(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_likes", filter: "user_id=eq." + session.user.id }, () => { void refreshStories(); })
       .subscribe();
     const expiryTimer = window.setInterval(() => { void refreshStories(); }, 60000);
     return () => {
@@ -3662,6 +3677,21 @@ const App: React.FC = () => {
     setStories((previous) => previous.filter((story) => String(story.id) !== String(storyId)));
   };
 
+  const handleToggleStoryLike = async (storyId: string) => {
+    const userId = session?.user?.id;
+    if (!userId || !storyId) return;
+    const wasLiked = likedStoryIds.includes(storyId);
+    setLikedStoryIds((current) => wasLiked ? current.filter((id) => id !== storyId) : [...current, storyId]);
+    const result = wasLiked
+      ? await supabase.from("story_likes").delete().eq("story_id", storyId).eq("user_id", userId)
+      : await supabase.from("story_likes").insert({ story_id: storyId, user_id: userId });
+    if (result.error) {
+      console.error("Could not update story like", result.error);
+      setLikedStoryIds((current) => wasLiked ? [...current, storyId] : current.filter((id) => id !== storyId));
+      alert("لایک استوری ثبت نشد. دوباره تلاش کن.");
+    }
+  };
+
   const handleViewStory = useCallback(async (story: Story) => {
     if (!session?.user?.id || story.isUser || typeof story.id !== "string") return;
     const { error } = await supabase.from("story_views").upsert(
@@ -3763,32 +3793,39 @@ const App: React.FC = () => {
       alert("برای انتشار استوری ابتدا وارد حساب کاربری شو.");
       return;
     }
-    const id = Date.now();
+    const id = crypto.randomUUID();
     let mediaPath = "";
+    let uploadStage = "آماده‌سازی فایل";
     try {
       const mediaBlob = videoFile || await (await fetch(img)).blob();
+      if (!mediaBlob.size) throw new Error("فایل انتخاب‌شده خالی است.");
+      if (mediaBlob.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error("حجم فایل از سقف مجاز ۲۰۰ مگابایت بیشتر است.");
       const extension = videoFile ? (videoFile.type.includes("webm") ? "webm" : "mp4") : "jpg";
       mediaPath = `${session.user.id}/stories/${id}.${extension}`;
+      uploadStage = "آپلود فایل در فضای ذخیره‌سازی";
       const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaBlob, {
         contentType: videoFile?.type || "image/jpeg",
+        cacheControl: "3600",
         upsert: false,
       });
       if (uploadError) throw uploadError;
       const { data: publicData } = supabase.storage.from("social-media").getPublicUrl(mediaPath);
+      uploadStage = "ثبت استوری در پایگاه داده";
       const { error: insertError } = await supabase.from("stories").insert({
         user_id: session.user.id,
         media_url: publicData.publicUrl,
         media_type: videoFile ? "video" : "image",
         expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      });
+      }).select("id").single();
       if (insertError) {
         await supabase.storage.from("social-media").remove([mediaPath]);
         throw insertError;
       }
       await refreshStories();
     } catch (error) {
-      console.error("Could not publish story", error);
-      alert("استوری منتشر نشد. اتصال اینترنت و فضای ذخیره‌سازی را بررسی کن و دوباره تلاش کن.");
+      console.error("Could not publish story", { stage: uploadStage, error });
+      const detail = error instanceof Error ? error.message : String(error);
+      alert("استوری منتشر نشد (" + uploadStage + "): " + detail);
     }
   };
 
@@ -3979,7 +4016,7 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
         case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
@@ -4005,7 +4042,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
     }
   };
 

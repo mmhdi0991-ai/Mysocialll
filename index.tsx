@@ -6,7 +6,7 @@ import {
   Home, Search, PlusSquare, Plus, MessageCircle, User, Heart,
   Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
-  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal,
+  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal, Volume2, VolumeX,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -372,6 +372,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
   const [replyText, setReplyText] = useState("");
   const [replySent, setReplySent] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(true);
   const [showViewers, setShowViewers] = useState(false);
   const [storyLikes, setStoryLikes] = useState<Record<string, boolean>>({});
   const storyVideoRef = useRef<HTMLVideoElement>(null);
@@ -384,15 +385,17 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
     setReplyText("");
     setReplySent(false);
     setShowViewers(false);
+    setVideoMuted(true);
     setProgress(0);
   }, [currentIndex]);
 
   useEffect(() => {
     const video = storyVideoRef.current;
     if (!video) return;
+    video.muted = videoMuted;
     if (paused) video.pause();
     else void video.play().catch(() => setPaused(true));
-  }, [paused, currentIndex, activeStory?.videoUrl, activeStory?.videoKey]);
+  }, [paused, videoMuted, currentIndex, activeStory?.videoUrl, activeStory?.videoKey]);
 
   useEffect(() => {
     if (!activeStory) return;
@@ -454,6 +457,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
   const currentStory = stories[currentIndex];
   if (!currentStory) return null;
 
+  const storyAgeLabel = currentStory.createdAt
+    ? (() => {
+        const minutes = Math.max(0, Math.floor((Date.now() - currentStory.createdAt!) / 60000));
+        return minutes < 1 ? "Just now" : minutes < 60 ? `${minutes}m ago` : `${Math.floor(minutes / 60)}h ago`;
+      })()
+    : "Recently";
+
   const sendReply = () => {
     const text = replyText.trim();
     if (!text || !onReply) return;
@@ -508,10 +518,15 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                     </div>
                     <div>
                         <p className="text-white font-bold text-sm shadow-black drop-shadow-md">{currentStory.user}</p>
-                        <p className="text-white/70 text-xs drop-shadow-md">3h ago</p>
+                        <p className="text-white/70 text-xs drop-shadow-md">{storyAgeLabel}</p>
                     </div>
                 </div>
                 <div className="flex items-center space-x-4">
+                    {isVideoStory && (
+                      <button type="button" aria-label={videoMuted ? "Unmute story" : "Mute story"} onClick={() => setVideoMuted((muted) => !muted)}>
+                        {videoMuted ? <VolumeX className="w-5 h-5 text-white drop-shadow-md" /> : <Volume2 className="w-5 h-5 text-white drop-shadow-md" />}
+                      </button>
+                    )}
                     {currentStory.isUser && onDelete && (
                         <button
                             type="button"
@@ -547,7 +562,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                             videoUrl={currentStory.videoUrl}
                             poster={currentStory.img}
                             autoPlay
-                            muted
+                            muted={videoMuted}
                             onEnded={() => setProgress(100)}
                             onLoadedMetadata={(e) => setVideoDuration(Number.isFinite(e.currentTarget.duration) ? Math.round(e.currentTarget.duration * 1000) : null)}
                             className="max-h-full max-w-full rounded-xl object-contain"
@@ -639,6 +654,11 @@ interface StoriesRailProps {
 
 const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryClick }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const storyEntries = stories.reduce<Array<{ story: Story; index: number }>>((entries, story, index) => {
+    const ownerKey = story.userId || story.user;
+    if (!entries.some((entry) => (entry.story.userId || entry.story.user) === ownerKey)) entries.push({ story, index });
+    return entries;
+  }, []);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -691,7 +711,7 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
         />
       </div>
 
-      {stories.map((story, index) => (
+      {storyEntries.map(({ story, index }) => (
         <motion.div 
             key={story.id} 
             className="flex w-[58px] flex-shrink-0 cursor-pointer flex-col items-center gap-1.5"
@@ -3470,7 +3490,17 @@ const App: React.FC = () => {
         viewers: viewerRows.filter((view) => view.story_id === row.id)
           .map((view) => viewerNameById.get(view.viewer_id) || "Member"),
       };
-    }));
+    });
+    const storiesByOwner = new Map<string, Story[]>();
+    mappedStories.forEach((story) => {
+      const ownerKey = story.userId || story.user;
+      const ownerStories = storiesByOwner.get(ownerKey) || [];
+      ownerStories.push(story);
+      storiesByOwner.set(ownerKey, ownerStories);
+    });
+    setStories([...storiesByOwner.values()].flatMap((ownerStories) =>
+      ownerStories.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+    ));
   }, [session?.user?.id]);
 
   useEffect(() => {

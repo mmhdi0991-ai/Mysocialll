@@ -39,6 +39,15 @@ export const AuthScreen: React.FC = () => {
           options: { data: { username: cleanUsername, display_name: username.trim() } },
         });
         if (authError) throw authError;
+        // Supabase intentionally returns an empty identities array for an email
+        // that already belongs to an account. Do not imply that a new signup
+        // confirmation email was sent in that case.
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setVerificationMode(true);
+          setVerificationCode("");
+          setNotice("این ایمیل قبلاً در My Social ثبت شده است. اگر حساب هنوز تأیید نشده، «ارسال دوباره کد» را بزن؛ در غیر این صورت به بخش ورود برگرد.");
+          return;
+        }
         if (data.session?.user) {
           await ensureSignupProfile(data.session.user);
           setNotice("حساب شما ساخته شد؛ در حال ورود به My Social هستید.");

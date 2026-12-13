@@ -3453,7 +3453,7 @@ const App: React.FC = () => {
 
   const refreshStories = useCallback(async () => {
     const currentUserId = session?.user?.id;
-    if (!currentUserId) { setStories([]); return; }
+    if (!currentUserId) { setStories([]); setLikedStoryIds([]); return; }
     const { data: rows, error } = await supabase
       .from("stories")
       .select("id,user_id,media_url,media_type,created_at,expires_at")

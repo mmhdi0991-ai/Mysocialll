@@ -18,7 +18,7 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           const serviceWorkerUrl = new URL('./sw.js', document.baseURI);
-          navigator.serviceWorker.register(serviceWorkerUrl).catch((error) => {
+          navigator.serviceWorker.register(serviceWorkerUrl, { updateViaCache: 'none' }).then((registration) => registration.update()).catch((error) => {
             console.error('My Social service worker registration failed:', error);
           });
         });

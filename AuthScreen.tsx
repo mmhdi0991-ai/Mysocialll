@@ -113,36 +113,6 @@ export const AuthScreen: React.FC = () => {
     if (profileError) throw profileError;
   };
 
-  const verifyEmailCode = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError("");
-    setNotice("");
-    const token = verificationCode.replace(/\D/g, "").slice(0, 6);
-    if (token.length !== 6) {
-      setError("کد تأیید باید ۶ رقم باشد.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const { error: verifyError } = await supabase.auth.verifyOtp({
-        email: normalizeEmail(email),
-        token,
-        type: "signup",
-      });
-      if (verifyError) throw verifyError;
-      const { data: currentUser, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!currentUser.user) throw new Error("ایمیل تأیید شد، اما نشست ورود ساخته نشد. دوباره وارد حساب شو.");
-      await ensureSignupProfile(currentUser.user);
-      setNotice("ایمیل با موفقیت تأیید شد. در حال ورود به My Social...");
-      setVerificationMode(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "کد تأیید معتبر نیست یا منقضی شده است.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const resendCode = async () => {
     setError("");
     setNotice("");
@@ -195,7 +165,7 @@ export const AuthScreen: React.FC = () => {
 
   const friendlyError = (value: unknown, fallback: string) => {
     const raw = value instanceof Error ? value.message : String(value || "");
-    if (/email address not authorized|failed to send.*email|error sending confirmation email/i.test(raw)) return "ارسال ایمیل توسط سرویس فعلی Supabase انجام نشد. برای ارسال کد به همه کاربران باید SMTP اختصاصی و قالب ایمیل حاوی متغیر {{ .Token }} تنظیم شود.";
+    if (/email address not authorized|failed to send.*email|error sending confirmation email/i.test(raw)) return "ارسال ایمیل توسط سرویس فعلی Supabase انجام نشد. برای ارسال لینک به همه کاربران باید SMTP اختصاصی و قالب تأیید ایمیل دارای لینک تأیید تنظیم شود.";
     if (/over_email_send_rate_limit|rate limit|too many requests/i.test(raw)) return "تعداد درخواست‌های ارسال کد زیاد شده است. کمی صبر کن و دوباره تلاش کن.";
     if (/invalid.*otp|otp.*expired|token has expired/i.test(raw)) return "کد واردشده معتبر نیست یا زمان آن تمام شده است. کد تازه بگیر.";
     return raw || fallback;

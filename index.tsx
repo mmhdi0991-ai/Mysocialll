@@ -2776,7 +2776,16 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
         <div className="home-screen pb-32 pt-2">
             <div className="home-top px-4 pb-2">
               <div className="flex items-center justify-between">
-                <h1 className="font-script text-[24px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#C5A46D]/70 bg-[#182334] shadow-[0_3px_12px_rgba(24,35,52,.16)]" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" className="h-7 w-7" fill="none">
+                      <path d="M9 49V15l23 20 23-20v34" stroke="#C5A46D" strokeWidth="4.5" strokeLinecap="square" strokeLinejoin="miter"/>
+                      <path d="M19 49V29l13 11 13-11v20" stroke="#F8F9FB" strokeWidth="3.2" strokeLinecap="square" strokeLinejoin="miter"/>
+                      <path d="M26 49h12" stroke="#C5A46D" strokeWidth="3" strokeLinecap="round"/>
+                    </svg>
+                  </div>
+                  <h1 className="font-sans text-[24px] font-extrabold leading-none tracking-[-0.045em] text-[#182334]">{APP_NAME}</h1>
+                </div>
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={onOpenInbox} aria-label="Direct messages" className="relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-200 transition active:scale-95">
                     <Send className="h-[21px] w-[21px]" strokeWidth={1.7} aria-hidden="true" />

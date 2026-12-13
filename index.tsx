@@ -1236,70 +1236,97 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
       className="chat-shell fixed inset-0 z-[60] flex flex-col overflow-hidden"
     >
       <style>{`
-        .chat-shell { background:#090909; color:#f7f5f0; }
-        .chat-header { background:rgba(13,13,13,.94); border-bottom:1px solid rgba(255,255,255,.07); box-shadow:0 8px 30px rgba(0,0,0,.12); backdrop-filter:blur(22px); }
-        .chat-icon-btn { display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.1); border-radius:15px; background:rgba(255,255,255,.055); color:#e7d2ad; }
-        .chat-avatar-status { border-color:#111; }
-        .chat-muted { color:#92908b; }
-        .chat-primary { color:#f7f5f0; }
-        .chat-secure-tag { color:#cbb38e; background:rgba(212,185,140,.09); border:1px solid rgba(212,185,140,.16); }
-        .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(212,185,140,.055),transparent 48%),#101010; }
-        .chat-date-pill { color:#99948a; background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.07); }
-        .chat-bubble { border:1px solid rgba(255,255,255,.055); border-radius:19px; }
-        .chat-bubble-outgoing { color:#17130d; background:linear-gradient(145deg,#ead8b8,#c9aa7b); border-color:rgba(255,255,255,.16); border-bottom-right-radius:6px; }
-        .chat-bubble-incoming { color:#f0eee9; background:#242424; border-bottom-left-radius:6px; }
-        .chat-outgoing-meta { color:rgba(35,27,17,.62); }
-        .chat-composer-wrap { background:rgba(12,12,12,.96); border-top:1px solid rgba(255,255,255,.07); backdrop-filter:blur(22px); }
-        .chat-composer { border:1px solid rgba(212,185,140,.2); background:rgba(255,255,255,.055); box-shadow:0 12px 38px rgba(0,0,0,.24); }
-        .chat-tool-btn { display:flex; align-items:center; justify-content:center; border:1px solid rgba(212,185,140,.22); border-radius:50%; background:rgba(212,185,140,.09); color:#d4b98c; }
-        .chat-message-input { color:#f7f5f0; }
-        .chat-message-input::placeholder { color:#77736d; }
-        .chat-send-btn { background:linear-gradient(145deg,#ead8b8,#bd9965); color:#17130d; box-shadow:0 4px 14px rgba(189,153,101,.2); }
-        html[data-ms-theme="light"] .chat-shell { background:#fff; color:#24221e; }
-        html[data-ms-theme="light"] .chat-header { background:rgba(255,255,255,.98); border-bottom-color:#eeeeee; box-shadow:0 6px 24px rgba(0,0,0,.035); }
-        html[data-ms-theme="light"] .chat-icon-btn { color:#66563e; border-color:#e6e0d6; background:#fff; }
-        html[data-ms-theme="light"] .chat-avatar-status { border-color:#faf9f6; }
-        html[data-ms-theme="light"] .chat-muted { color:#858078; }
-        html[data-ms-theme="light"] .chat-primary { color:#24221e; }
-        html[data-ms-theme="light"] .chat-secure-tag { color:#8d7048; background:#f4eee3; border-color:#e9dfcf; }
-        html[data-ms-theme="light"] .chat-message-area { background:#fff; }
-        html[data-ms-theme="light"] .chat-date-pill { color:#8d877d; background:rgba(255,255,255,.8); border-color:#e8e2d8; }
-        html[data-ms-theme="light"] .chat-bubble { border-color:rgba(55,45,30,.07); box-shadow:0 3px 12px rgba(40,32,20,.045); }
-        html[data-ms-theme="light"] .chat-bubble-incoming { color:#35312b; background:#fff; }
-        html[data-ms-theme="light"] .chat-bubble-outgoing { color:#211a10; background:linear-gradient(145deg,#ead8b8,#d6b98d); }
-        html[data-ms-theme="light"] .chat-outgoing-meta { color:rgba(35,27,17,.62); }
-        html[data-ms-theme="light"] .chat-composer-wrap { background:rgba(255,255,255,.98); border-top-color:#eeeeee; }
-        html[data-ms-theme="light"] .chat-composer { background:#fff; border-color:#e6ddce; box-shadow:0 8px 28px rgba(40,32,20,.07); }
-        html[data-ms-theme="light"] .chat-tool-btn { color:#92764e; border-color:#eadfce; background:#f8f4ec; }
-        html[data-ms-theme="light"] .chat-message-input { color:#29251f; }
-        html[data-ms-theme="light"] .chat-message-input::placeholder { color:#a09a90; }
-        html[data-ms-theme="light"] .chat-send-btn { background:linear-gradient(145deg,#e7d2ad,#c5a16d); color:#211a10; }
-
-        /* Refined luxury system: consistent surfaces, touch targets and restrained gold accents. */
-        .app-shell { min-height: 100dvh; }
-        .app-shell button { -webkit-tap-highlight-color: transparent; }
-        .app-shell button:focus-visible, .app-shell a:focus-visible, .app-shell input:focus-visible, .app-shell textarea:focus-visible { outline: 2px solid rgba(212,185,140,.82); outline-offset: 3px; }
-        .app-nav-dock { box-shadow: 0 -12px 36px rgba(0,0,0,.24); border-top-color: rgba(212,185,140,.12) !important; }
-        .home-welcome, .explore-hero { border-radius: 26px; border: 1px solid rgba(212,185,140,.14); }
-        .explore-tile { border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-        .app-shell ::-webkit-scrollbar { width: 5px; height: 5px; }
-        .app-shell ::-webkit-scrollbar-thumb { background: rgba(212,185,140,.22); border-radius: 99px; }
-        @media (max-width: 480px) { .home-screen { padding-bottom: max(78px, calc(68px + env(safe-area-inset-bottom))); } }
+        .chat-shell { background:#f7f6f2; color:#26231e; }
+        .chat-header { background:rgba(255,255,255,.92); border-bottom:1px solid rgba(43,35,22,.07); box-shadow:0 8px 28px rgba(34,28,18,.035); backdrop-filter:blur(24px); }
+        .chat-icon-btn { display:flex; align-items:center; justify-content:center; border:1px solid #ebe6dc; border-radius:15px; background:#fff; color:#806746; transition:background .2s,border-color .2s,transform .2s; }
+        .chat-icon-btn:active,.chat-tool-btn:active { transform:scale(.96); }
+        .chat-avatar-status { border-color:#fff; }
+        .chat-muted { color:#918a7f; }
+        .chat-primary { color:#29251f; }
+        .chat-secure-tag { color:#8c7049; background:#f7f2e9; border:1px solid #eee4d3; }
+        .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(201,169,119,.10),transparent 42%),#f7f6f2; }
+        .chat-date-pill { color:#928878; background:rgba(255,255,255,.82); border-color:#ebe5db; box-shadow:0 4px 18px rgba(35,28,18,.035); }
+        .chat-bubble { border:1px solid rgba(49,39,23,.065); border-radius:21px; box-shadow:0 5px 18px rgba(35,28,18,.045); }
+        .chat-bubble-outgoing { color:#f8f5ef; background:linear-gradient(145deg,#383229,#24211d); border-color:rgba(201,169,119,.32); border-bottom-right-radius:7px; }
+        .chat-bubble-incoming { color:#39342c; background:#fff; border-bottom-left-radius:7px; }
+        .chat-outgoing-meta { color:rgba(248,245,239,.58); }
+        .chat-composer-wrap { background:rgba(255,255,255,.94); border-top:1px solid rgba(43,35,22,.07); backdrop-filter:blur(24px); }
+        .chat-composer { border:1px solid #e9e2d6; background:#fff; box-shadow:0 8px 28px rgba(40,32,20,.055); }
+        .chat-tool-btn { display:flex; align-items:center; justify-content:center; border:1px solid #eee5d7; border-radius:50%; background:#faf7f1; color:#92764e; transition:all .2s; }
+        .chat-message-input { color:#29251f; }
+        .chat-message-input::placeholder { color:#aaa297; }
+        .chat-send-btn { background:linear-gradient(145deg,#e7d4b4,#c4a16e); color:#241b10; box-shadow:0 5px 16px rgba(180,143,87,.22); transition:transform .2s,filter .2s; }
+        .chat-send-btn:active { transform:scale(.94); }
+        html[data-ms-theme="dark"] .chat-shell { background:#0b0b0a; color:#f5f1e9; }
+        html[data-ms-theme="dark"] .chat-header { background:rgba(14,14,13,.94); border-bottom-color:rgba(255,255,255,.07); }
+        html[data-ms-theme="dark"] .chat-icon-btn { color:#d7bd94; border-color:rgba(255,255,255,.1); background:rgba(255,255,255,.055); }
+        html[data-ms-theme="dark"] .chat-avatar-status { border-color:#111; }
+        html[data-ms-theme="dark"] .chat-muted { color:#918c82; }
+        html[data-ms-theme="dark"] .chat-primary { color:#f5f1e9; }
+        html[data-ms-theme="dark"] .chat-secure-tag { color:#d2b88e; background:rgba(212,185,140,.09); border-color:rgba(212,185,140,.16); }
+        html[data-ms-theme="dark"] .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(212,185,140,.055),transparent 48%),#10100f; }
+        html[data-ms-theme="dark"] .chat-date-pill { color:#aaa294; background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.08); }
+        html[data-ms-theme="dark"] .chat-bubble { border-color:rgba(255,255,255,.07); }
+        html[data-ms-theme="dark"] .chat-bubble-outgoing { color:#1e1911; background:linear-gradient(145deg,#ead8b8,#c9aa7b); border-color:rgba(255,255,255,.16); }
+        html[data-ms-theme="dark"] .chat-bubble-incoming { color:#f0eee9; background:#242321; }
+        html[data-ms-theme="dark"] .chat-outgoing-meta { color:rgba(35,27,17,.62); }
+        html[data-ms-theme="dark"] .chat-composer-wrap { background:rgba(12,12,11,.96); border-top-color:rgba(255,255,255,.07); }
+        html[data-ms-theme="dark"] .chat-composer { background:rgba(255,255,255,.055); border-color:rgba(212,185,140,.2); }
+        html[data-ms-theme="dark"] .chat-tool-btn { color:#d4b98c; border-color:rgba(212,185,140,.22); background:rgba(212,185,140,.09); }
+        html[data-ms-theme="dark"] .chat-message-input { color:#f7f5f0; }
+        html[data-ms-theme="dark"] .chat-message-input::placeholder { color:#77736d; }
+        html[data-ms-theme="dark"] .chat-send-btn { background:linear-gradient(145deg,#ead8b8,#bd9965); color:#17130d; }
+        .inbox-screen { color:#28241e; background:transparent; }
+        .inbox-eyebrow { color:#a18a67; letter-spacing:.2em; }
+        .inbox-title { color:#29251f; letter-spacing:-.04em; }
+        .inbox-count { color:#8d7654; background:#f5efe5; border:1px solid #ece1d0; }
+        .inbox-new-btn { color:#816745; background:#fff; border:1px solid #ebe4d9; box-shadow:0 5px 18px rgba(45,34,17,.045); }
+        .inbox-search { background:#fff; border:1px solid #eae4da; box-shadow:0 5px 20px rgba(40,32,20,.035); }
+        .inbox-search input { color:#302b24; }
+        .inbox-search input::placeholder { color:#aaa195; }
+        .inbox-row { border-bottom:1px solid rgba(52,42,26,.065); transition:background .18s; }
+        .inbox-row:active { background:rgba(194,160,108,.08); }
+        .inbox-avatar-ring { background:linear-gradient(145deg,#e7d3b1,#b99360); padding:2px; }
+        .inbox-avatar-inner { background:#f2eee7; border:2px solid #fff; }
+        .inbox-name { color:#302b24; }
+        .inbox-preview { color:#928a7e; }
+        .inbox-time { color:#a49b8e; }
+        .inbox-section-label { color:#9a8b75; letter-spacing:.18em; }
+        .inbox-empty { color:#8d8579; }
+        html[data-ms-theme="dark"] .inbox-screen { color:#f5f1e9; }
+        html[data-ms-theme="dark"] .inbox-title,html[data-ms-theme="dark"] .inbox-name { color:#f5f1e9; }
+        html[data-ms-theme="dark"] .inbox-count { color:#d4b98c; background:rgba(212,185,140,.09); border-color:rgba(212,185,140,.16); }
+        html[data-ms-theme="dark"] .inbox-new-btn,html[data-ms-theme="dark"] .inbox-search { color:#d4b98c; background:rgba(255,255,255,.045); border-color:rgba(255,255,255,.09); }
+        html[data-ms-theme="dark"] .inbox-search input { color:#f5f1e9; }
+        html[data-ms-theme="dark"] .inbox-search input::placeholder { color:#817b71; }
+        html[data-ms-theme="dark"] .inbox-row { border-bottom-color:rgba(255,255,255,.07); }
+        html[data-ms-theme="dark"] .inbox-avatar-inner { background:#292722; border-color:#10100f; }
+        html[data-ms-theme="dark"] .inbox-preview,html[data-ms-theme="dark"] .inbox-time,html[data-ms-theme="dark"] .inbox-empty { color:#918a7f; }
+        html[data-ms-theme="dark"] .inbox-section-label { color:#a99a82; }
+        .app-shell { min-height:100dvh; }
+        .app-shell button { -webkit-tap-highlight-color:transparent; }
+        .app-shell button:focus-visible,.app-shell a:focus-visible,.app-shell input:focus-visible,.app-shell textarea:focus-visible { outline:2px solid rgba(212,185,140,.82); outline-offset:3px; }
+        .app-nav-dock { box-shadow:0 -12px 36px rgba(0,0,0,.12); border-top-color:rgba(212,185,140,.12) !important; }
+        .home-welcome,.explore-hero { border-radius:26px; border:1px solid rgba(212,185,140,.14); }
+        .explore-tile { border-radius:18px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+        .app-shell ::-webkit-scrollbar { width:5px; height:5px; }
+        .app-shell ::-webkit-scrollbar-thumb { background:rgba(212,185,140,.22); border-radius:99px; }
+        @media (max-width:480px) { .home-screen { padding-bottom:max(78px,calc(68px + env(safe-area-inset-bottom))); } }
       `}</style>
-      <header className="chat-header relative z-10 flex items-center gap-3 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="chat-header relative z-10 flex items-center gap-3 px-4 pb-3.5 pt-[max(1rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onBack} aria-label="Back to messages" className="chat-icon-btn h-10 w-10 shrink-0">
-          <span className="text-xl leading-none" aria-hidden="true">‹</span>
+          <ChevronLeft className="h-5 w-5" />
         </button>
         <div className="relative shrink-0">
-          <img src={conversation.user.avatar} alt={conversation.user.name} className="h-11 w-11 rounded-full object-cover ring-2 ring-[#d4b98c]/50 ring-offset-2 ring-offset-transparent" />
+          <img src={conversation.user.avatar} alt={conversation.user.name} className="h-11 w-11 rounded-full object-cover ring-2 ring-[#d4b98c]/55 ring-offset-2 ring-offset-white" />
           <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 chat-avatar-status ${conversation.user.isOnline ? "bg-emerald-500" : "bg-zinc-400"}`} />
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-[15px] font-semibold tracking-tight">{conversation.user.name}</h3>
           <p className="mt-0.5 truncate text-xs chat-muted">{conversation.user.isOnline ? "Active now" : `@${conversation.user.username}`}</p>
         </div>
-        <div className="chat-secure-tag hidden items-center gap-1.5 rounded-full px-3 py-2 text-[10px] font-medium sm:flex">
-          <span className="text-xs leading-none" aria-hidden="true">🔒</span> Private chat
+        <div className="chat-secure-tag hidden items-center gap-1.5 rounded-full px-3 py-2 text-[10px] font-semibold tracking-wide sm:flex">
+          <LockKeyhole className="h-3.5 w-3.5" /> Private conversation
         </div>
       </header>
 
@@ -1311,11 +1338,11 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
       )}
 
       <div className="chat-message-area relative flex-1 overflow-y-auto px-4 pb-5 pt-5">
-        <div className="pointer-events-none absolute left-1/2 top-6 -translate-x-1/2 whitespace-nowrap rounded-full border chat-date-pill px-3 py-1 text-[10px] tracking-wide">YOUR CONVERSATION</div>
+        <div className="pointer-events-none absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-full border chat-date-pill px-3.5 py-1.5 text-[9px] font-semibold tracking-[.2em]">MESSAGES</div>
         <div className="mx-auto flex max-w-3xl flex-col gap-3 pt-9">
           {conversation.messages.length === 0 && (
             <div className="mx-auto my-auto flex max-w-[260px] flex-col items-center py-16 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#c5a474]"><span className="text-3xl leading-none" aria-hidden="true">💬</span></div>
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#c5a474]"><MessageCircle className="h-7 w-7" strokeWidth={1.5} /></div>
               <p className="text-sm font-semibold chat-primary">Start a conversation</p>
               <p className="mt-1 text-xs leading-5 chat-muted">Send a message, photo or voice note to {conversation.user.name}.</p>
             </div>
@@ -1331,7 +1358,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                     </button>
                   ) : msg.mediaType === "audio" && msg.mediaUrl ? (
                     <div className="flex min-w-[230px] items-center gap-2.5 py-1">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d4b98c]/20 text-[#c5a474]"><span className="text-base leading-none" aria-hidden="true">🎙️</span></span>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d4b98c]/20 text-[#c5a474]"><Mic className="h-4 w-4" /></span>
                       <div className="min-w-0 flex-1"><p className="mb-1 text-[10px] font-medium opacity-70">VOICE MESSAGE</p><audio controls src={msg.mediaUrl} className="h-8 w-full max-w-[220px]" /></div>
                     </div>
                   ) : <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
@@ -1350,14 +1377,14 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
       <footer className="chat-composer-wrap px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {recording && <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 px-2 text-xs text-rose-500"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" /> Recording voice · tap stop when finished</div>}
         {mediaBusy && <div className="mx-auto mb-2 max-w-3xl px-2 text-xs chat-muted">Uploading your media…</div>}
-        <div className="chat-composer mx-auto flex max-w-3xl items-end gap-2 rounded-[25px] p-2">
+        <div className="chat-composer mx-auto flex max-w-3xl items-end gap-2 rounded-[25px] p-2.5">
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleGalleryImage} />
-          <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><span className="text-lg leading-none" aria-hidden="true">🖼️</span></button>
+          <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><ImagePlus className="h-[18px] w-[18px]" strokeWidth={1.7} /></button>
           <textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Write a message…" rows={1} className="chat-message-input max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 focus:outline-none" />
           {inputText.trim() ? (
-            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><span className="text-lg leading-none" aria-hidden="true">📤</span></button>
+            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" strokeWidth={2} /></button>
           ) : (
-            <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <span className="text-base leading-none" aria-hidden="true">⏹️</span> : <span className="text-lg leading-none" aria-hidden="true">🎙️</span>}</button>
+            <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-[18px] w-[18px]" strokeWidth={1.7} />}</button>
           )}
         </div>
         <p className="mx-auto mt-2 max-w-3xl text-center text-[9px] tracking-wide chat-muted">MESSAGES ARE PRIVATE · MY SOCIAL</p>
@@ -1433,9 +1460,9 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
           onClick={() => { setShowNewMessage((value) => !value); setQuery(""); setPeople([]); }}
           aria-label={showNewMessage ? "Close new message" : "Start a conversation"}
           aria-expanded={showNewMessage}
-          className={`h-11 w-11 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${showNewMessage ? "border-gold/40 bg-gold/10 text-gold" : "border-white/10 bg-white/[0.05] text-white hover:border-gold/40"}`}
+          className="inbox-new-btn flex h-11 w-11 items-center justify-center rounded-2xl transition-all active:scale-95"
         >
-          {showNewMessage ? <span className="text-xl leading-none">✕</span> : <span className="text-xl leading-none">➕</span>}
+          {showNewMessage ? <X className="h-5 w-5" /> : <Plus className="h-5 w-5" strokeWidth={1.8} />}
         </button>
       </div>
 
@@ -1455,12 +1482,12 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             onChange={(e) => setQuery(e.target.value)}
             placeholder={showNewMessage ? "Search username..." : "Search messages or people"}
             aria-label="Search messages or people"
-            className="w-full bg-white/[0.05] border border-white/10 rounded-xl py-3 pl-10 pr-10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-gold/40 transition-colors"
+            className="w-full bg-transparent py-3.5 pl-3 pr-9 text-[13px] focus:outline-none"
           />
           {query && (
             <button type="button" onClick={() => setQuery("")} aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white">
-              <span className="text-base leading-none" aria-hidden="true">✕</span>
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-400 hover:text-[#92764e]">
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -1512,7 +1539,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             </section>
           )}
           {sentRequests.length > 0 && (
-            <section className="mx-4 mb-5 rounded-2xl border border-white/10 bg-white/[0.025] p-4">
+            <section className="mx-5 mb-5 rounded-2xl border border-[#eae3d8] bg-white/75 p-4 shadow-[0_6px_24px_rgba(40,32,20,.035)]">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-white">Sent requests</h2>
                 <span className="text-xs text-zinc-500">{sentRequests.length}</span>
@@ -1529,7 +1556,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             </section>
           )}
           {incomingRequests.length > 0 && (
-            <section className="mx-4 mb-5 rounded-2xl border border-gold/20 bg-gold/[0.05] p-4">
+            <section className="mx-5 mb-5 rounded-2xl border border-[#eadcc5] bg-[#faf6ef] p-4">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-white">Message requests</h2>
                 <span className="text-xs text-gold">{incomingRequests.length}</span>
@@ -1554,17 +1581,17 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             {filteredConversations.map((conv) => (
               <button key={conv.id} type="button"
                 onClick={() => onSelectConversation(conv.id)}
-                className="w-full flex items-center px-4 py-3 text-left transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]">
+                className="inbox-row flex w-full items-center px-5 py-3.5 text-left">
                 <div className="relative mr-4 shrink-0">
                   <div className="w-14 h-14 rounded-full p-[1px] bg-white/10">
                     {conv.user.avatar ? <img src={conv.user.avatar} alt="" className="w-full h-full rounded-full object-cover" /> :
                       <div className="w-full h-full rounded-full bg-zinc-800 flex items-center justify-center text-lg text-zinc-300">{conv.user.name.slice(0, 1).toUpperCase()}</div>}
                   </div>
                 </div>
-                <div className="flex-1 min-w-0 border-b border-white/[0.045] py-1">
+                <div className="min-w-0 flex-1 py-1">
                   <div className="flex justify-between items-baseline mb-1 gap-3">
-                    <h3 className="font-semibold text-white truncate">{conv.user.name}</h3>
-                    <span className="text-[11px] text-zinc-500 shrink-0">
+                    <h3 className="inbox-name truncate text-[13px] font-semibold tracking-tight">{conv.user.name}</h3>
+                    <span className="inbox-time shrink-0 text-[10px]">
                       {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>

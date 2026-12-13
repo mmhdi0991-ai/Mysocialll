@@ -1311,7 +1311,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         .explore-tile { border-radius:18px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,.12); }
         .app-shell ::-webkit-scrollbar { width:5px; height:5px; }
         .app-shell ::-webkit-scrollbar-thumb { background:rgba(212,185,140,.22); border-radius:99px; }
-        @media (max-width:480px) { .home-screen { padding-bottom:max(78px,calc(68px + env(safe-area-inset-bottom))); } }
+        @media (max-width:480px) { .home-screen { padding-bottom:max(70px,calc(62px + env(safe-area-inset-bottom))); } }
       `}</style>
       <header className="chat-header relative z-10 flex items-center gap-3 px-4 pb-3.5 pt-[max(1rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onBack} aria-label="Back to messages" className="chat-icon-btn h-10 w-10 shrink-0">
@@ -2419,9 +2419,9 @@ const NAV_ITEMS: { key: string; label: string; icon: React.ElementType }[] = [
 ];
 
 const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }) => (
-  <div className="app-nav-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pointer-events-none">
+  <div className="app-nav-dock fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+6px)] pointer-events-none">
     <nav aria-label="Main navigation" className="w-full max-w-[430px] pointer-events-auto rounded-full border border-[#ececec] bg-white shadow-[0_12px_36px_rgba(20,20,20,.10)]">
-      <ul className="mx-auto flex h-[76px] items-center justify-around px-3">
+      <ul className="mx-auto flex h-[62px] items-center justify-around px-3">
         {NAV_ITEMS.map((item) => {
           const isCreate = item.key === "create";
           const isActive = activeTab === item.key || (item.key === "profile" && activeTab === "settings");
@@ -2430,9 +2430,9 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab, onOpenCreate }
             <li key={item.key} className="flex h-full flex-1 items-center justify-center">
               <button type="button" onClick={isCreate ? onOpenCreate : () => setActiveTab(item.key)} aria-label={item.label} aria-current={!isCreate && isActive ? "page" : undefined}
                 className={isCreate
-                  ? "relative flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#08090c] text-white shadow-[0_0_0_3px_#f4dfaa,0_0_18px_rgba(206,161,75,.38)] transition-transform active:scale-90"
-                  : "relative flex h-12 w-12 items-center justify-center rounded-full text-[#17191d] transition-transform active:scale-90"}>
-                <Icon className={isCreate ? "h-[27px] w-[27px]" : "h-[25px] w-[25px]"} strokeWidth={isCreate ? 2 : 1.8} aria-hidden="true" />
+                  ? "relative flex h-[48px] w-[48px] items-center justify-center rounded-full bg-[#08090c] text-white shadow-[0_0_0_2px_#f4dfaa,0_0_14px_rgba(206,161,75,.28)] transition-transform active:scale-90"
+                  : "relative flex h-11 w-11 items-center justify-center rounded-full text-[#17191d] transition-transform active:scale-90"}>
+                <Icon className={isCreate ? "h-[23px] w-[23px]" : "h-[22px] w-[22px]"} strokeWidth={isCreate ? 2 : 1.8} aria-hidden="true" />
                 {item.key === "profile" && isActive && <span className="absolute -bottom-1 h-2.5 w-2.5 rounded-full bg-[#d6a53f]" />}
               </button>
             </li>
@@ -3918,7 +3918,7 @@ const App: React.FC = () => {
         .app-nav-dock button svg { transition: transform .18s ease, opacity .18s ease; }
         .app-nav-dock button:active svg { transform: scale(.92); }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } }
-        @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 66px !important; max-width: 560px !important; } }
+        @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 58px !important; max-width: 560px !important; } }
 
         .reels-screen { overscroll-behavior-y: contain; scrollbar-width: none; padding-bottom: env(safe-area-inset-bottom); }
         .reels-screen::-webkit-scrollbar { display: none; }

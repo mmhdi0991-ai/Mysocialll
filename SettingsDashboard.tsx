@@ -533,7 +533,8 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
   return (
     <div className="settings-premium pb-32 pt-8 min-h-screen font-sans selection:bg-[#d4b98c]/30">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <p className="settings-eyebrow mb-2 text-[10px] font-semibold uppercase">MY SOCIAL · PERSONAL SPACE</p>\n            <h1 className="settings-title text-3xl sm:text-4xl font-semibold mb-4 tracking-tight">
+            <p className="settings-eyebrow mb-2 text-[10px] font-semibold uppercase">MY SOCIAL · PERSONAL SPACE</p>
+            <h1 className="settings-title text-3xl sm:text-4xl font-semibold mb-4 tracking-tight">
                 Settings
             </h1>
             <div className="settings-account-strip mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-4 sm:px-5">

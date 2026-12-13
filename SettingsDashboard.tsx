@@ -182,7 +182,43 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       html[data-ms-theme="light"] .chat-tool-btn { color:#92764e; border-color:#eadfce; background:#f8f4ec; }
       html[data-ms-theme="light"] .chat-message-input { color:#29251f; }
       html[data-ms-theme="light"] .chat-message-input::placeholder { color:#a09a90; }
-      html[data-ms-theme="light"] .chat-send-btn { background:linear-gradient(145deg,#e7d2ad,#c5a16d); color:#211a10; }`;
+      html[data-ms-theme="light"] .chat-send-btn { background:linear-gradient(145deg,#e7d2ad,#c5a16d); color:#211a10; }
+      /* Champagne Luxury settings system */
+      .settings-premium { background:#fbfaf7; color:#24211c; }
+      .settings-premium .settings-eyebrow { color:#9a8058; letter-spacing:.2em; }
+      .settings-premium .settings-title { color:#211f1a !important; letter-spacing:-.045em; }
+      .settings-premium .settings-subtitle { color:#888174 !important; }
+      .settings-premium .settings-account-strip { background:linear-gradient(115deg,#fff 0%,#f6f2e9 100%); border:1px solid #e9e2d5; box-shadow:0 8px 26px rgba(58,45,24,.045); }
+      .settings-premium .settings-nav { background:rgba(255,255,255,.86); border:1px solid #e9e4da; box-shadow:0 8px 28px rgba(58,45,24,.04); }
+      .settings-premium .settings-nav button { color:#777166; }
+      .settings-premium .settings-nav button[aria-current="page"] { background:linear-gradient(110deg,#f3eee4,#fff); color:#28231b; border-color:#e4d8c4; box-shadow:0 5px 16px rgba(119,91,49,.07); }
+      .settings-premium .settings-nav button[aria-current="page"] span:first-child { background:#eee5d6; color:#94764a; }
+      .settings-premium .settings-panel { background:rgba(255,255,255,.94); border:1px solid #e9e3d8; box-shadow:0 18px 55px rgba(57,44,24,.065); }
+      .settings-premium .settings-panel:before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,transparent,#d4b98c 22%,#b99b6d 50%,#d4b98c 78%,transparent); opacity:.8; }
+      .settings-premium .settings-panel h3, .settings-premium .settings-panel h4 { color:#25221d !important; }
+      .settings-premium .settings-panel p, .settings-premium .settings-panel label { color:#716b60; }
+      .settings-premium .settings-panel input, .settings-premium .settings-panel textarea { background:#fbfaf7 !important; color:#26231e !important; border-color:#e8e1d5 !important; }
+      .settings-premium .settings-panel input::placeholder, .settings-premium .settings-panel textarea::placeholder { color:#aaa397 !important; }
+      .settings-premium .settings-panel input:focus, .settings-premium .settings-panel textarea:focus { border-color:#c8ad80 !important; box-shadow:0 0 0 3px rgba(200,173,128,.13); }
+      .settings-premium .settings-panel .rounded-2xl.border { border-color:#e9e3d8; background:#fff; }
+      .settings-premium .settings-panel .text-zinc-200, .settings-premium .settings-panel .text-white { color:#29251f !important; }
+      .settings-premium .settings-panel .text-zinc-500, .settings-premium .settings-panel .text-gray-400 { color:#8c8579 !important; }
+      .settings-premium .settings-panel .bg-black\/30, .settings-premium .settings-panel .bg-black\/20 { background:#fbfaf7 !important; }
+      .settings-premium .settings-panel .border-white\/\[0\.08\], .settings-premium .settings-panel .border-white\/\[0\.09\] { border-color:#e9e3d8 !important; }
+      .settings-premium .settings-panel .border-t { border-color:#ebe5da !important; }
+      .settings-premium .settings-panel .bg-white\/5, .settings-premium .settings-panel .bg-white\/10 { background:#f8f6f1 !important; }
+      .settings-premium .settings-panel .text-gray-500, .settings-premium .settings-panel .text-zinc-600 { color:#989184 !important; }
+      .settings-premium .settings-panel .bg-gold { background:#d4b98c !important; }
+      .settings-premium .settings-panel .text-\\[\#d4b98c\] { color:#a8895d !important; }
+      .settings-premium .settings-panel .shadow-\\[0_18px_60px_rgba\(0,0,0,0\.28\)\] { box-shadow:0 18px 55px rgba(57,44,24,.065); }
+      html[data-ms-theme="dark"] .settings-premium { background:#111; color:#f7f3eb; }
+      html[data-ms-theme="dark"] .settings-premium .settings-panel { background:#171614; border-color:#383329; }
+      html[data-ms-theme="dark"] .settings-premium .settings-nav { background:#171614; border-color:#383329; }
+      html[data-ms-theme="dark"] .settings-premium .settings-account-strip { background:#171614; border-color:#383329; }
+      html[data-ms-theme="dark"] .settings-premium .settings-title, html[data-ms-theme="dark"] .settings-premium .settings-panel h3, html[data-ms-theme="dark"] .settings-premium .settings-panel h4 { color:#f7f3eb !important; }
+      html[data-ms-theme="dark"] .settings-premium .settings-panel input, html[data-ms-theme="dark"] .settings-premium .settings-panel textarea { background:#10100f !important; color:#f7f3eb !important; border-color:#383329 !important; }
+      html[data-ms-theme="dark"] .settings-premium .settings-panel .rounded-2xl.border { background:#1d1b18; border-color:#383329; }
+`;
     // Keep the selected appearance active when the settings panel closes.
   }, [settings.theme, settings.accentColor]);
 
@@ -495,12 +531,12 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
   };
 
   return (
-    <div className="pb-32 pt-8 min-h-screen font-sans selection:bg-white/20 selection:text-white">
+    <div className="settings-premium pb-32 pt-8 min-h-screen font-sans selection:bg-[#d4b98c]/30">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 className="text-2xl font-bold mb-3 text-white tracking-tight">
+            <p className="settings-eyebrow mb-2 text-[10px] font-semibold uppercase">MY SOCIAL · PERSONAL SPACE</p>\n            <h1 className="settings-title text-3xl sm:text-4xl font-semibold mb-4 tracking-tight">
                 Settings
             </h1>
-            <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3">
+            <div className="settings-account-strip mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-4 sm:px-5">
               <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-500">Currently signed in</p>
                 <p className="mt-1 truncate text-sm font-medium text-zinc-200">{currentEmail || "Account email unavailable"}</p>
@@ -510,7 +546,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
 
             <div className="grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-5 lg:gap-8 items-start">
                 {/* Vertical settings navigation */}
-                <aside className="w-full flex flex-col gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-2">
+                <aside className="settings-nav w-full flex flex-col gap-2 rounded-2xl p-2">
                     <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">Preferences</p>
                     {categories.map((cat) => {
                         const isActive = activeCategory === cat.id;
@@ -540,10 +576,10 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
                 </aside>
 
                 {/* Main Content Area */}
-                <div className="min-w-0 bg-[#090909]/90 backdrop-blur-2xl border border-white/[0.08] rounded-2xl lg:rounded-3xl p-5 sm:p-7 lg:p-9 shadow-[0_18px_60px_rgba(0,0,0,0.28)] relative overflow-hidden min-h-[600px]">
+                <div className="settings-panel min-w-0 backdrop-blur-2xl rounded-2xl lg:rounded-3xl p-5 sm:p-7 lg:p-9 relative overflow-hidden min-h-[600px]">
                     {/* Futuristic Glassmorphism Orbs */}
-                    <div className={`absolute top-[-15%] right-[-10%] w-[500px] h-[500px] ${currentAccent.bg} rounded-full blur-[140px] opacity-10 pointer-events-none transition-colors duration-1000`} />
-                    <div className="absolute bottom-[-15%] left-[-10%] w-[500px] h-[500px] bg-blue-600 rounded-full blur-[140px] opacity-10 pointer-events-none transition-colors duration-1000" />
+                    <div className="absolute top-[-18%] right-[-12%] h-72 w-72 rounded-full bg-[#d4b98c] opacity-[.08] blur-[110px] pointer-events-none" />
+                    <div className="absolute bottom-[-15%] left-[-10%] h-72 w-72 rounded-full bg-[#c7b18d] blur-[120px] opacity-[.06] pointer-events-none" />
                     
                     <AnimatePresence mode="wait">
                         {renderContent()}

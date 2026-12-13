@@ -184,11 +184,11 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       html[data-ms-theme="light"] .chat-message-input::placeholder { color:#a09a90; }
       html[data-ms-theme="light"] .chat-send-btn { background:linear-gradient(145deg,#e7d2ad,#c5a16d); color:#211a10; }
       /* Champagne Luxury settings system */
-      .settings-premium { background:#fbfaf7; color:#24211c; }
+      .settings-premium { background:#fff; color:#24211c; }
       .settings-premium .settings-eyebrow { color:#9a8058; letter-spacing:.2em; }
       .settings-premium .settings-title { color:#211f1a !important; letter-spacing:-.045em; }
       .settings-premium .settings-subtitle { color:#888174 !important; }
-      .settings-premium .settings-account-strip { background:linear-gradient(115deg,#fff 0%,#f6f2e9 100%); border:1px solid #e9e2d5; box-shadow:0 8px 26px rgba(58,45,24,.045); }
+      .settings-premium .settings-account-strip { background:linear-gradient(115deg,#fff 0%,#fff 100%); border:1px solid #e9e2d5; box-shadow:0 8px 26px rgba(58,45,24,.045); }
       .settings-premium .settings-nav { background:rgba(255,255,255,.86); border:1px solid #e9e4da; box-shadow:0 8px 28px rgba(58,45,24,.04); }
       .settings-premium .settings-nav button { color:#777166; }
       .settings-premium .settings-nav button[aria-current="page"] { background:linear-gradient(110deg,#f3eee4,#fff); color:#28231b; border-color:#e4d8c4; box-shadow:0 5px 16px rgba(119,91,49,.07); }
@@ -197,7 +197,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       .settings-premium .settings-panel:before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,transparent,#d4b98c 22%,#b99b6d 50%,#d4b98c 78%,transparent); opacity:.8; }
       .settings-premium .settings-panel h3, .settings-premium .settings-panel h4 { color:#25221d !important; }
       .settings-premium .settings-panel p, .settings-premium .settings-panel label { color:#716b60; }
-      .settings-premium .settings-panel input, .settings-premium .settings-panel textarea { background:#fbfaf7 !important; color:#26231e !important; border-color:#e8e1d5 !important; }
+      .settings-premium .settings-panel input, .settings-premium .settings-panel textarea { background:#fff !important; color:#26231e !important; border-color:#e8e1d5 !important; }
       .settings-premium .settings-panel input::placeholder, .settings-premium .settings-panel textarea::placeholder { color:#aaa397 !important; }
       .settings-premium .settings-panel input:focus, .settings-premium .settings-panel textarea:focus { border-color:#c8ad80 !important; box-shadow:0 0 0 3px rgba(200,173,128,.13); }
       .settings-premium .settings-panel .rounded-2xl.border { border-color:#e9e3d8; background:#fff; }

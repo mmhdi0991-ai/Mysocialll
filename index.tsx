@@ -31,7 +31,17 @@ interface Story {
   createdAt?: number;
   expiresAt?: string;
   viewers?: string[];
+  isDemo?: boolean;
 }
+
+// Starter stories remain until the member follows ten real accounts.
+const DEFAULT_DEMO_STORIES: Story[] = [
+  { id: "demo-story-alex", user: "alex_designs", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=900&h=1500&fit=crop", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=160&h=160&fit=crop", isDemo: true },
+  { id: "demo-story-sarah", user: "sarah_travels", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=900&h=1500&fit=crop", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=160&h=160&fit=crop", isDemo: true },
+  { id: "demo-story-future", user: "future_tech", img: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=900&h=1500&fit=crop", avatar: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=160&h=160&fit=crop", isDemo: true },
+  { id: "demo-story-music", user: "music_vibe", img: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=900&h=1500&fit=crop", avatar: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=160&h=160&fit=crop", isDemo: true },
+  { id: "demo-story-jason", user: "jason_dev", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=900&h=1500&fit=crop", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=160&h=160&fit=crop", isDemo: true },
+];
 
 interface Comment {
   id: number;
@@ -519,6 +529,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                     </div>
                     <div>
                         <p className="text-white font-bold text-sm shadow-black drop-shadow-md">{currentStory.user}</p>
+                        <p className="text-white/70 text-xs drop-shadow-md">{currentStory.isDemo ? "حساب نمونه" : storyAgeLabel}</p>
                         <p className="text-white/70 text-xs drop-shadow-md">{storyAgeLabel}</p>
                     </div>
                 </div>
@@ -583,6 +594,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                 </AnimatePresence>
             </div>
 
+            {currentStory.isDemo && <div className="px-4 pb-2 text-center text-[11px] text-white/55">این استوری نمایشی است</div>}
             {currentStory.isUser && (
               <div className="px-4 pb-2 z-20">
                 <button
@@ -609,7 +621,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
 
             {/* Footer Input */}
             <div className="p-4 pb-8 z-20">
-                <div className={`flex items-center space-x-3 ${currentStory.isUser ? 'hidden' : ''}`}>
+                <div className={`flex items-center space-x-3 ${currentStory.isUser || currentStory.isDemo ? 'hidden' : ''}`}>
                     <div className="flex-1 h-12 rounded-full border border-white/30 flex items-center px-4 bg-black/20 backdrop-blur-sm">
                         <input
                             value={replyText}
@@ -2746,6 +2758,7 @@ interface HomeViewProps {
   onStoryReply: (username: string, text: string) => void;
   likedStoryIds: string[];
   onToggleStoryLike: (storyId: string) => void;
+  onViewStory: (story: Story) => void;
   onLike: (username: string, postId: number) => void;
   onOpenNotifications: () => void;
   onOpenInbox: () => void;
@@ -2753,8 +2766,9 @@ interface HomeViewProps {
   unreadMessages: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
+    const displayStories = following.length >= 10 ? stories : [...stories, ...DEFAULT_DEMO_STORIES];
     // Keep the home feed focused on stories; feed filtering controls are intentionally hidden.
     const feedPosts = posts;
 
@@ -2778,7 +2792,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
             </div>
             
             <StoriesRail 
-                stories={stories} 
+                stories={displayStories} 
                 onAddStory={onAddStory}
                 onStoryClick={(index) => setViewingStoryIndex(index)}
             />
@@ -2814,12 +2828,12 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
             <AnimatePresence>
                 {viewingStoryIndex !== null && (
                     <StoryViewer 
-                        stories={stories} 
+                        stories={displayStories} 
                         startIndex={viewingStoryIndex} 
                         onClose={() => setViewingStoryIndex(null)}
                         onDelete={onDeleteStory}
                         onReply={onStoryReply}
-                        onViewStory={handleViewStory}
+                        onViewStory={onViewStory}
                         likedStoryIds={likedStoryIds}
                         onToggleStoryLike={onToggleStoryLike}
                     />
@@ -3678,6 +3692,7 @@ const App: React.FC = () => {
   };
 
   const handleToggleStoryLike = async (storyId: string) => {
+    if (storyId.startsWith("demo-story-")) return;
     const userId = session?.user?.id;
     if (!userId || !storyId) return;
     const wasLiked = likedStoryIds.includes(storyId);
@@ -3693,7 +3708,7 @@ const App: React.FC = () => {
   };
 
   const handleViewStory = useCallback(async (story: Story) => {
-    if (!session?.user?.id || story.isUser || typeof story.id !== "string") return;
+    if (!session?.user?.id || story.isUser || story.isDemo || typeof story.id !== "string") return;
     const { error } = await supabase.from("story_views").upsert(
       { story_id: story.id, viewer_id: session.user.id },
       { onConflict: "story_id,viewer_id", ignoreDuplicates: true }
@@ -4016,7 +4031,7 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
         case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
@@ -4042,7 +4057,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
     }
   };
 

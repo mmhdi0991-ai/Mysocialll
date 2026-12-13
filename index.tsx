@@ -2338,7 +2338,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
 
   return (
     <div ref={reelContainerRef} className="reels-screen fixed inset-x-0 top-0 bottom-[58px] z-30 overflow-y-auto bg-black text-white snap-y snap-mandatory">
-      <header className="reels-topbar sticky top-0 z-20 flex h-14 items-center justify-between px-4">
+      <header className="reels-topbar sticky top-0 z-20 -mb-14 flex h-14 items-center justify-between px-4">
         <h1 className="text-xl font-bold tracking-tight">Reels</h1>
         <button type="button" onClick={onExplore} aria-label="Explore" className="flex h-10 w-10 items-center justify-center rounded-full text-white">
           <Search className="h-6 w-6" strokeWidth={1.8} />
@@ -2356,7 +2356,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
         const likeCount = post.likes + (isLiked === post.liked ? 0 : isLiked ? 1 : -1);
         const isFollowing = following.includes(post.user);
         return (
-          <section key={post.id} className="reel-slide relative h-[calc(100dvh-114px)] min-h-[420px] w-full snap-start overflow-hidden bg-[#080808]">
+          <section key={post.id} className="reel-slide relative h-[calc(100dvh-58px)] min-h-[420px] w-full snap-start overflow-hidden bg-[#080808]">
             {(post.videoUrl || post.videoKey) ? (
               <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted={muted} loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-contain" />
             ) : (

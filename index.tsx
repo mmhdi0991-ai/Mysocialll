@@ -6,7 +6,7 @@ import {
   Home, Search, PlusSquare, Plus, MessageCircle, User, Heart,
   Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
-  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal,
+  Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal, Volume2, VolumeX,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -20,13 +20,16 @@ const API_KEY = process.env.API_KEY;
 
 // --- Types ---
 interface Story {
-  id: number;
+  id: number | string;
   user: string;
   img: string;
   avatar?: string;
   isUser?: boolean;
+  userId?: string;
   videoKey?: string;
+  videoUrl?: string;
   createdAt?: number;
+  expiresAt?: string;
   viewers?: string[];
 }
 
@@ -301,13 +304,7 @@ const readVideoPoster = (file: Blob): Promise<{ poster: string; duration: number
     video.onerror = () => finish(() => reject(new Error("video")));
   });
 
-const INITIAL_STORIES: Story[] = [
-  { id: 1, user: "alex_designs", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop" },
-  { id: 2, user: "sarah_travels", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop" },
-  { id: 3, user: "future_tech", img: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=100&h=100&fit=crop" },
-  { id: 4, user: "music_vibe", img: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=100&h=100&fit=crop" },
-  { id: 5, user: "jason_dev", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop" },
-];
+
 
 const INITIAL_POSTS: Post[] = [
   {
@@ -361,11 +358,12 @@ interface StoryViewerProps {
   stories: Story[];
   startIndex: number;
   onClose: () => void;
-  onDelete?: (id: number) => void;
+  onDelete?: (id: number | string) => void;
   onReply?: (username: string, text: string) => void;
+  onViewStory?: (story: Story) => void;
 }
 
-const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose, onDelete, onReply }) => {
+const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose, onDelete, onReply, onViewStory }) => {
   const [currentIndex, setCurrentIndex] = useState(startIndex);
   const [progress, setProgress] = useState(0);
   const controls = useAnimation();
@@ -374,40 +372,51 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
   const [replyText, setReplyText] = useState("");
   const [replySent, setReplySent] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(true);
   const [showViewers, setShowViewers] = useState(false);
-  const [storyLikes, setStoryLikes] = useState<Record<number, boolean>>({});
+  const [storyLikes, setStoryLikes] = useState<Record<string, boolean>>({});
+  const storyVideoRef = useRef<HTMLVideoElement>(null);
   const activeStory = stories[currentIndex];
-  const storyDuration = activeStory?.videoKey ? Math.min(videoDuration ?? 15000, 60000) : baseDuration;
+  const isVideoStory = Boolean(activeStory?.videoUrl || activeStory?.videoKey);
+  const storyDuration = isVideoStory ? Math.max(1000, videoDuration ?? 15000) : baseDuration;
 
   useEffect(() => {
     setVideoDuration(null);
     setReplyText("");
+    setReplySent(false);
+    setShowViewers(false);
+    setVideoMuted(true);
+    setProgress(0);
   }, [currentIndex]);
 
   useEffect(() => {
-    // Reset progress when index changes
-    setProgress(0);
+    const video = storyVideoRef.current;
+    if (!video) return;
+    video.muted = videoMuted;
+    if (paused) video.pause();
+    else void video.play().catch(() => setPaused(true));
+  }, [paused, videoMuted, currentIndex, activeStory?.videoUrl, activeStory?.videoKey]);
+
+  useEffect(() => {
+    if (!activeStory) return;
+    onViewStory?.(activeStory);
+  }, [activeStory?.id, onViewStory]);
+
+  useEffect(() => {
+    if (paused) return;
     const intervalTime = 50;
     const step = 100 / (storyDuration / intervalTime);
-
-    const timer = setInterval(() => {
-      setProgress((prev) => {
-        if (paused) return prev;
-        if (prev >= 100) {
-          if (currentIndex < stories.length - 1) {
-            setCurrentIndex(currentIndex + 1);
-            return 0;
-          } else {
-            onClose();
-            return 100;
-          }
-        }
-        return prev + step;
-      });
+    const timer = window.setInterval(() => {
+      setProgress((previous) => Math.min(100, previous + step));
     }, intervalTime);
+    return () => window.clearInterval(timer);
+  }, [currentIndex, storyDuration, paused]);
 
-    return () => clearInterval(timer);
-  }, [currentIndex, stories.length, onClose, storyDuration, paused]);
+  useEffect(() => {
+    if (progress < 100) return;
+    if (currentIndex < stories.length - 1) setCurrentIndex((index) => index + 1);
+    else onClose();
+  }, [progress, currentIndex, stories.length, onClose]);
 
   const handleTap = (e: React.MouseEvent) => {
     const width = window.innerWidth;
@@ -447,6 +456,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
 
   const currentStory = stories[currentIndex];
   if (!currentStory) return null;
+
+  const storyAgeLabel = currentStory.createdAt
+    ? (() => {
+        const minutes = Math.max(0, Math.floor((Date.now() - currentStory.createdAt!) / 60000));
+        return minutes < 1 ? "Just now" : minutes < 60 ? `${minutes}m ago` : `${Math.floor(minutes / 60)}h ago`;
+      })()
+    : "Recently";
 
   const sendReply = () => {
     const text = replyText.trim();
@@ -502,10 +518,15 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                     </div>
                     <div>
                         <p className="text-white font-bold text-sm shadow-black drop-shadow-md">{currentStory.user}</p>
-                        <p className="text-white/70 text-xs drop-shadow-md">3h ago</p>
+                        <p className="text-white/70 text-xs drop-shadow-md">{storyAgeLabel}</p>
                     </div>
                 </div>
                 <div className="flex items-center space-x-4">
+                    {isVideoStory && (
+                      <button type="button" aria-label={videoMuted ? "Unmute story" : "Mute story"} onClick={() => setVideoMuted((muted) => !muted)}>
+                        {videoMuted ? <VolumeX className="w-5 h-5 text-white drop-shadow-md" /> : <Volume2 className="w-5 h-5 text-white drop-shadow-md" />}
+                      </button>
+                    )}
                     {currentStory.isUser && onDelete && (
                         <button
                             type="button"
@@ -524,15 +545,26 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
             </div>
 
             {/* Story Image */}
-            <div className="flex-1 flex items-center justify-center relative overflow-hidden my-2 rounded-xl mx-2" onClick={handleTap}>
+            <div
+              className="flex-1 flex items-center justify-center relative overflow-hidden my-2 rounded-xl mx-2 select-none"
+              onClick={handleTap}
+              onPointerDown={() => setPaused(true)}
+              onPointerUp={() => setPaused(false)}
+              onPointerCancel={() => setPaused(false)}
+              onPointerLeave={() => setPaused(false)}
+            >
                 <AnimatePresence mode="wait">
-                    {currentStory.videoKey ? (
+                    {currentStory.videoUrl || currentStory.videoKey ? (
                         <StoredVideo
                             key={currentStory.id}
+                            videoRef={storyVideoRef}
                             videoKey={currentStory.videoKey}
+                            videoUrl={currentStory.videoUrl}
                             poster={currentStory.img}
                             autoPlay
-                            onLoadedMetadata={(e) => setVideoDuration(Math.round(e.currentTarget.duration * 1000) || null)}
+                            muted={videoMuted}
+                            onEnded={() => setProgress(100)}
+                            onLoadedMetadata={(e) => setVideoDuration(Number.isFinite(e.currentTarget.duration) ? Math.round(e.currentTarget.duration * 1000) : null)}
                             className="max-h-full max-w-full rounded-xl object-contain"
                         />
                     ) : (
@@ -591,10 +623,10 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                     <button
                         type="button"
                         aria-label="Like story"
-                        onClick={() => setStoryLikes((prev) => ({ ...prev, [currentStory.id]: !prev[currentStory.id] }))}
+                        onClick={() => setStoryLikes((prev) => ({ ...prev, [String(currentStory.id)]: !prev[String(currentStory.id)] }))}
                         className="w-12 h-12 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
                     >
-                        <Heart className={`w-7 h-7 ${storyLikes[currentStory.id] ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
+                        <Heart className={`w-7 h-7 ${storyLikes[String(currentStory.id)] ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
                     </button>
                     <button
                         type="button"
@@ -622,6 +654,11 @@ interface StoriesRailProps {
 
 const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryClick }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const storyEntries = stories.reduce<Array<{ story: Story; index: number }>>((entries, story, index) => {
+    const ownerKey = story.userId || story.user;
+    if (!entries.some((entry) => (entry.story.userId || entry.story.user) === ownerKey)) entries.push({ story, index });
+    return entries;
+  }, []);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -629,11 +666,19 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
     if (!file) return;
     try {
       if (file.type.startsWith("video/")) {
+        if (!["video/mp4", "video/webm"].includes(file.type)) {
+          alert("Please choose an MP4 or WebM video for your story.");
+          return;
+        }
         if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
           alert(`This video is too large. The limit is ${MAX_VIDEO_MB} MB.`);
           return;
         }
-        const { poster } = await readVideoPoster(file);
+        const { poster, duration } = await readVideoPoster(file);
+        if (!duration || duration > 60000) {
+          alert("Story videos must be 60 seconds or shorter.");
+          return;
+        }
         onAddStory(poster, file);
       } else {
         onAddStory(await readImageAsJpeg(file));
@@ -666,7 +711,7 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
         />
       </div>
 
-      {stories.map((story, index) => (
+      {storyEntries.map(({ story, index }) => (
         <motion.div 
             key={story.id} 
             className="flex w-[58px] flex-shrink-0 cursor-pointer flex-col items-center gap-1.5"
@@ -2691,7 +2736,7 @@ interface HomeViewProps {
   onToggleFollow: (username: string) => void;
   currentUsername: string;
   onDeletePost: (id: number) => void;
-  onDeleteStory: (id: number) => void;
+  onDeleteStory: (id: number | string) => void;
   onOpenUser: (username: string) => void;
   onStoryReply: (username: string, text: string) => void;
   onLike: (username: string, postId: number) => void;
@@ -2766,7 +2811,8 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                         startIndex={viewingStoryIndex} 
                         onClose={() => setViewingStoryIndex(null)}
                         onDelete={onDeleteStory}
-                        onReply={onStoryReply} 
+                        onReply={onStoryReply}
+                        onViewStory={handleViewStory}
                     />
                 )}
             </AnimatePresence>
@@ -3393,23 +3439,83 @@ const App: React.FC = () => {
   });
 
 
-  const [stories, setStories] = useState<Story[]>(() => {
-    try {
-      const saved: Story[] = JSON.parse(localStorage.getItem('mysocial_user_stories') || '[]');
-      const fresh = saved.filter(st => st.createdAt && Date.now() - st.createdAt < 24 * 60 * 60 * 1000);
-      return [...fresh, ...INITIAL_STORIES];
-    } catch (e) {
-      return INITIAL_STORIES;
+  const [stories, setStories] = useState<Story[]>([]);
+
+  const refreshStories = useCallback(async () => {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId) { setStories([]); return; }
+    const { data: rows, error } = await supabase
+      .from("stories")
+      .select("id,user_id,media_url,media_type,created_at,expires_at")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false });
+    if (error) { console.error("Could not load stories", error); return; }
+    const storyRows = rows || [];
+    if (!storyRows.length) { setStories([]); return; }
+    const userIds = [...new Set(storyRows.map((row) => row.user_id))];
+    const { data: profiles, error: profileError } = await supabase
+      .from("profiles").select("id,username,display_name,avatar_url").in("id", userIds);
+    if (profileError) { console.error("Could not load story profiles", profileError); return; }
+    const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
+    const ownStoryIds = storyRows.filter((row) => row.user_id === currentUserId).map((row) => row.id);
+    let viewerRows: Array<{ story_id: string; viewer_id: string }> = [];
+    if (ownStoryIds.length) {
+      const { data, error: viewsError } = await supabase.from("story_views")
+        .select("story_id,viewer_id").in("story_id", ownStoryIds);
+      if (viewsError) console.error("Could not load story views", viewsError);
+      else viewerRows = data || [];
     }
-  });
+    const viewerIds = [...new Set(viewerRows.map((view) => view.viewer_id))];
+    let viewerProfiles: Array<{ id: string; username: string | null; display_name: string | null }> = [];
+    if (viewerIds.length) {
+      const { data, error: viewerProfileError } = await supabase.from("profiles")
+        .select("id,username,display_name").in("id", viewerIds);
+      if (viewerProfileError) console.error("Could not load story viewer profiles", viewerProfileError);
+      else viewerProfiles = data || [];
+    }
+    const viewerNameById = new Map(viewerProfiles.map((profile) => [profile.id, profile.username || profile.display_name || "Member"]));
+    const mappedStories = storyRows.map((row) => {
+      const profile = profileById.get(row.user_id);
+      const isVideo = row.media_type === "video";
+      return {
+        id: row.id,
+        userId: row.user_id,
+        user: profile?.username || profile?.display_name || "Member",
+        img: isVideo ? (profile?.avatar_url || "") : row.media_url,
+        avatar: profile?.avatar_url || row.media_url,
+        videoUrl: isVideo ? row.media_url : undefined,
+        isUser: row.user_id === currentUserId,
+        createdAt: new Date(row.created_at).getTime(),
+        expiresAt: row.expires_at,
+        viewers: viewerRows.filter((view) => view.story_id === row.id)
+          .map((view) => viewerNameById.get(view.viewer_id) || "Member"),
+      };
+    });
+    const storiesByOwner = new Map<string, Story[]>();
+    mappedStories.forEach((story) => {
+      const ownerKey = story.userId || story.user;
+      const ownerStories = storiesByOwner.get(ownerKey) || [];
+      ownerStories.push(story);
+      storiesByOwner.set(ownerKey, ownerStories);
+    });
+    setStories([...storiesByOwner.values()].flatMap((ownerStories) =>
+      ownerStories.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+    ));
+  }, [session?.user?.id]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('mysocial_user_stories', JSON.stringify(stories.filter(st => st.isUser && st.createdAt)));
-    } catch (e) {
-      console.error("Failed to save stories", e);
-    }
-  }, [stories]);
+    if (!session?.user?.id) { setStories([]); return; }
+    void refreshStories();
+    const channel = supabase.channel(`stories-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => { void refreshStories(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_views" }, () => { void refreshStories(); })
+      .subscribe();
+    const expiryTimer = window.setInterval(() => { void refreshStories(); }, 60000);
+    return () => {
+      window.clearInterval(expiryTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [session?.user?.id, refreshStories]);
   const [posts, setPosts] = useState<Post[]>(() => {
     const saved = localStorage.getItem('aura_posts_v2');
     if (saved) {
@@ -3537,11 +3643,33 @@ const App: React.FC = () => {
     setSavedPostIds(prev => prev.filter(id => id !== postId));
   };
 
-  const handleDeleteStory = (storyId: number) => {
-    const doomed = stories.find(st => st.id === storyId);
-    if (doomed?.videoKey) deleteMedia(doomed.videoKey).catch(() => {});
-    setStories(prev => prev.filter(s => s.id !== storyId));
+  const handleDeleteStory = async (storyId: number | string) => {
+    const doomed = stories.find((story) => String(story.id) === String(storyId));
+    if (!session?.user?.id || !doomed || !doomed.isUser) return;
+    const { error } = await supabase.from("stories").delete().eq("id", storyId).eq("user_id", session.user.id);
+    if (error) {
+      console.error("Could not delete story", error);
+      alert("استوری حذف نشد. دوباره تلاش کن.");
+      return;
+    }
+    const mediaUrl = doomed.videoUrl || (doomed.img.startsWith("http") ? doomed.img : "");
+    const marker = "/object/public/social-media/";
+    if (mediaUrl.includes(marker)) {
+      const storagePath = decodeURIComponent(mediaUrl.split(marker)[1].split("?")[0]);
+      const { error: storageError } = await supabase.storage.from("social-media").remove([storagePath]);
+      if (storageError) console.error("Could not remove story media", storageError);
+    }
+    setStories((previous) => previous.filter((story) => String(story.id) !== String(storyId)));
   };
+
+  const handleViewStory = useCallback(async (story: Story) => {
+    if (!session?.user?.id || story.isUser || typeof story.id !== "string") return;
+    const { error } = await supabase.from("story_views").upsert(
+      { story_id: story.id, viewer_id: session.user.id },
+      { onConflict: "story_id,viewer_id", ignoreDuplicates: true }
+    );
+    if (error) console.error("Could not record story view", error);
+  }, [session?.user?.id]);
 
   const [viewingUser, setViewingUser] = useState<string | null>(null);
 
@@ -3631,29 +3759,37 @@ const App: React.FC = () => {
   };
 
   const handleAddStory = async (img: string, videoFile?: File) => {
-    const id = Date.now();
-    let videoKey: string | undefined;
-    if (videoFile) {
-      try {
-        videoKey = `story-${id}`;
-        await saveMedia(videoKey, videoFile);
-      } catch (e) {
-        console.error(e);
-        alert("Couldn't save this video on your device. Try a shorter one.");
-        return;
-      }
+    if (!session?.user?.id) {
+      alert("برای انتشار استوری ابتدا وارد حساب کاربری شو.");
+      return;
     }
-    const newStory: Story = {
-      id,
-      user: 'You',
-      img: img,
-      isUser: true,
-      avatar: userProfile.avatar,
-      videoKey,
-      createdAt: id,
-      viewers: [],
-    };
-    setStories(prev => [newStory, ...prev]);
+    const id = Date.now();
+    let mediaPath = "";
+    try {
+      const mediaBlob = videoFile || await (await fetch(img)).blob();
+      const extension = videoFile ? (videoFile.type.includes("webm") ? "webm" : "mp4") : "jpg";
+      mediaPath = `${session.user.id}/stories/${id}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaBlob, {
+        contentType: videoFile?.type || "image/jpeg",
+        upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = supabase.storage.from("social-media").getPublicUrl(mediaPath);
+      const { error: insertError } = await supabase.from("stories").insert({
+        user_id: session.user.id,
+        media_url: publicData.publicUrl,
+        media_type: videoFile ? "video" : "image",
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      });
+      if (insertError) {
+        await supabase.storage.from("social-media").remove([mediaPath]);
+        throw insertError;
+      }
+      await refreshStories();
+    } catch (error) {
+      console.error("Could not publish story", error);
+      alert("استوری منتشر نشد. اتصال اینترنت و فضای ذخیره‌سازی را بررسی کن و دوباره تلاش کن.");
+    }
   };
 
   const handleStoryReply = async (username: string, text: string) => {

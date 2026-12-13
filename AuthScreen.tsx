@@ -14,7 +14,6 @@ export const AuthScreen: React.FC = () => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [verificationMode, setVerificationMode] = useState(false);
-  const [verificationCode, setVerificationCode] = useState("");
 
   const normalizeEmail = (value: string) => value.trim().toLowerCase();
 
@@ -36,7 +35,7 @@ export const AuthScreen: React.FC = () => {
         const { data, error: authError } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
-          options: { data: { username: cleanUsername, display_name: username.trim() } },
+          options: { data: { username: cleanUsername, display_name: username.trim() }, emailRedirectTo: `${window.location.origin}${window.location.pathname}` },
         });
         if (authError) throw authError;
         // Supabase intentionally returns an empty identities array for an email
@@ -44,8 +43,7 @@ export const AuthScreen: React.FC = () => {
         // confirmation email was sent in that case.
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           setVerificationMode(true);
-          setVerificationCode("");
-          setNotice("این ایمیل قبلاً در My Social ثبت شده است. اگر حساب هنوز تأیید نشده، «ارسال دوباره کد» را بزن؛ در غیر این صورت به بخش ورود برگرد.");
+          setNotice("این ایمیل قبلاً ثبت شده است. اگر حساب هنوز تأیید نشده، لینک تأیید را دوباره درخواست کن؛ در غیر این صورت وارد حساب شو.");
           return;
         }
         if (data.session?.user) {
@@ -54,16 +52,14 @@ export const AuthScreen: React.FC = () => {
           setVerificationMode(false);
         } else {
           setVerificationMode(true);
-          setVerificationCode("");
-          setNotice("پیام تأیید برای ایمیلت ارسال شد. اگر کد شش‌رقمی دریافت کردی، آن را اینجا وارد کن.");
+          setNotice("درخواست ساخت حساب ثبت شد. ایمیلت را باز کن و روی لینک تأیید My Social بزن؛ سپس به برنامه برگرد.");
         }
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (authError) {
           if (/email not confirmed/i.test(authError.message)) {
             setVerificationMode(true);
-            setVerificationCode("");
-            setNotice("ایمیل این حساب هنوز تأیید نشده است. برای دریافت کد تازه، دکمه ارسال دوباره کد را بزن.");
+            setNotice("ایمیل این حساب هنوز تأیید نشده است. لینک تأیید را دوباره درخواست کن.");
             return;
           }
           if (/invalid login credentials/i.test(authError.message)) {
@@ -158,9 +154,9 @@ export const AuthScreen: React.FC = () => {
     try {
       const cleanEmail = normalizeEmail(email);
       setEmail(cleanEmail);
-      const { error: resendError } = await supabase.auth.resend({ type: "signup", email: cleanEmail });
+      const { error: resendError } = await supabase.auth.resend({ type: "signup", email: cleanEmail, options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` } });
       if (resendError) throw resendError;
-      setNotice("در صورت وجود حساب تأییدنشده، کد تازه‌ای برایت ارسال شد. پوشه Spam را هم بررسی کن.");
+      setNotice("اگر حساب تأییدنشده‌ای با این ایمیل وجود داشته باشد، لینک تأیید تازه ارسال می‌شود. پوشه Spam را هم بررسی کن.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "ارسال مجدد کد انجام نشد.");
     } finally {
@@ -195,7 +191,6 @@ export const AuthScreen: React.FC = () => {
     setError("");
     setNotice("");
     setVerificationMode(false);
-    setVerificationCode("");
   };
 
   const friendlyError = (value: unknown, fallback: string) => {
@@ -237,7 +232,7 @@ export const AuthScreen: React.FC = () => {
           <div className="relative mb-6 text-center">
             <p className="mb-2 text-[10px] font-semibold tracking-[.25em] text-[#d9b56f]">{verificationMode ? "SECURE VERIFICATION" : mode === "signin" ? "WELCOME BACK" : "YOUR SOCIAL SPACE"}</p>
             <h1 className="text-[25px] font-semibold tracking-tight text-white">{verificationMode ? "تأیید ایمیل" : mode === "signin" ? "خوش برگشتی" : "به My Social بپیوند"}</h1>
-            <p className="mx-auto mt-2 max-w-[300px] text-[12px] leading-6 text-white/55">{verificationMode ? "کد شش‌رقمی ارسال‌شده به ایمیلت را وارد کن." : mode === "signin" ? "برای ادامه، وارد حساب کاربری خودت شو." : "حساب خودت را بساز و ارتباطاتت را گسترش بده."}</p>
+            <p className="mx-auto mt-2 max-w-[300px] text-[12px] leading-6 text-white/55">{verificationMode ? "لینک امن داخل ایمیلت را باز کن تا حسابت فعال شود." : mode === "signin" ? "برای ادامه، وارد حساب کاربری خودت شو." : "حساب خودت را بساز و ارتباطاتت را گسترش بده."}</p>
           </div>
           {!verificationMode && (
             <div className="relative mb-5 grid grid-cols-2 rounded-full border border-white/10 bg-black/45 p-1">
@@ -246,18 +241,17 @@ export const AuthScreen: React.FC = () => {
             </div>
           )}
           {verificationMode ? (
-            <form onSubmit={verifyEmailCode} className="relative space-y-4">
+            <div className="relative space-y-4">
               <div className="rounded-2xl border border-[#d5ae69]/25 bg-black/35 p-4">
-                <div className="mb-1 flex items-center gap-2 text-[#e2bd78]"><Mail className="h-4 w-4" /><span className="text-[11px] font-semibold">کد ارسال‌شده به</span></div>
+                <div className="mb-1 flex items-center gap-2 text-[#e2bd78]"><Mail className="h-4 w-4" /><span className="text-[11px] font-semibold">لینک تأیید برای این ایمیل</span></div>
                 <p className="break-all text-sm text-white/80">{email}</p>
               </div>
-              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">کد شش‌رقمی</span><input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={e => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="------" className="h-14 w-full rounded-2xl border border-white/15 bg-black/45 text-center text-2xl font-semibold tracking-[.55em] text-white outline-none transition placeholder:text-white/20 focus:border-[#d8ad5b] focus:ring-4 focus:ring-[#d8ad5b]/10" /></label>
-              {error && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2.5 text-xs leading-5 text-rose-200">{friendlyError(error, "کد تأیید معتبر نیست.")}</p>}
+              {error && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2.5 text-xs leading-5 text-rose-200">{friendlyError(error, "ارسال لینک تأیید انجام نشد.")}</p>}
               {notice && <p role="status" className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2.5 text-xs leading-5 text-emerald-200">{notice}</p>}
-              <button type="submit" disabled={busy || verificationCode.length !== 6} className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#ffe5ad] to-[#b98231] px-5 py-3.5 text-sm font-bold text-[#1b1409] shadow-[0_8px_28px_rgba(218,169,80,.28)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "در حال بررسی…" : "تأیید و ادامه"}{!busy && <ArrowRight className="h-4 w-4" />}</button>
-              <button type="button" onClick={resendCode} disabled={resendBusy} className="w-full py-2 text-xs font-medium text-[#e2bd78] hover:text-[#ffe4ad] disabled:opacity-50">{resendBusy ? "در حال ارسال…" : "ارسال دوباره کد"}</button>
-              <button type="button" onClick={() => { setVerificationMode(false); setError(""); setNotice(""); }} className="flex w-full items-center justify-center gap-2 py-1 text-xs text-white/45 hover:text-white/80"><ArrowLeft className="h-3.5 w-3.5" /> بازگشت</button>
-            </form>
+              <p className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-xs leading-6 text-white/65">برای فعال‌سازی حساب، ایمیلت را باز کن و روی لینک تأیید بزن. بعد از بازگشت به My Social، حسابت به‌صورت خودکار وارد می‌شود. اگر ایمیل را نمی‌بینی، پوشه Spam را بررسی کن.</p>
+              <button type="button" onClick={resendCode} disabled={resendBusy} className="w-full rounded-full bg-gradient-to-b from-[#ffe5ad] to-[#b98231] px-5 py-3.5 text-sm font-bold text-[#1b1409] disabled:opacity-50">{resendBusy ? "در حال ارسال…" : "ارسال دوباره لینک تأیید"}</button>
+              <button type="button" onClick={() => { setVerificationMode(false); setError(""); setNotice(""); }} className="flex w-full items-center justify-center gap-2 py-1 text-xs text-white/45 hover:text-white/80"><ArrowLeft className="h-3.5 w-3.5" /> بازگشت به ورود</button>
+            </div>
           ) : (
             <form onSubmit={submit} className="relative space-y-4">
               {mode === "signup" && <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">نام کاربری</span><span className="flex h-[54px] items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 transition focus-within:border-[#d8ad5b] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><AtSign className="h-[18px] w-[18px] text-[#d6ad66]" /><input required minLength={3} maxLength={24} value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username" autoComplete="username" className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></span></label>}

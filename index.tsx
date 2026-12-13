@@ -304,13 +304,7 @@ const readVideoPoster = (file: Blob): Promise<{ poster: string; duration: number
     video.onerror = () => finish(() => reject(new Error("video")));
   });
 
-const INITIAL_STORIES: Story[] = [
-  { id: 1, user: "alex_designs", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop" },
-  { id: 2, user: "sarah_travels", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop" },
-  { id: 3, user: "future_tech", img: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=100&h=100&fit=crop" },
-  { id: 4, user: "music_vibe", img: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=100&h=100&fit=crop" },
-  { id: 5, user: "jason_dev", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=800&fit=crop", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop" },
-];
+
 
 const INITIAL_POSTS: Post[] = [
   {
@@ -364,7 +358,7 @@ interface StoryViewerProps {
   stories: Story[];
   startIndex: number;
   onClose: () => void;
-  onDelete?: (id: number) => void;
+  onDelete?: (id: number | string) => void;
   onReply?: (username: string, text: string) => void;
   onViewStory?: (story: Story) => void;
 }
@@ -460,11 +454,6 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
   const currentStory = stories[currentIndex];
   if (!currentStory) return null;
 
-  const goToNextStory = () => {
-    if (currentIndex < stories.length - 1) setCurrentIndex((index) => index + 1);
-    else onClose();
-  };
-
   const sendReply = () => {
     const text = replyText.trim();
     if (!text || !onReply) return;
@@ -558,9 +547,9 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                             videoUrl={currentStory.videoUrl}
                             poster={currentStory.img}
                             autoPlay
-                            onEnded={goToNextStory}
+                            muted
+                            onEnded={() => setProgress(100)}
                             onLoadedMetadata={(e) => setVideoDuration(Number.isFinite(e.currentTarget.duration) ? Math.round(e.currentTarget.duration * 1000) : null)}
-                            onClick={(e) => e.stopPropagation()}
                             className="max-h-full max-w-full rounded-xl object-contain"
                         />
                     ) : (
@@ -657,6 +646,10 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
     if (!file) return;
     try {
       if (file.type.startsWith("video/")) {
+        if (!["video/mp4", "video/webm"].includes(file.type)) {
+          alert("Please choose an MP4 or WebM video for your story.");
+          return;
+        }
         if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
           alert(`This video is too large. The limit is ${MAX_VIDEO_MB} MB.`);
           return;
@@ -2723,7 +2716,7 @@ interface HomeViewProps {
   onToggleFollow: (username: string) => void;
   currentUsername: string;
   onDeletePost: (id: number) => void;
-  onDeleteStory: (id: number) => void;
+  onDeleteStory: (id: number | string) => void;
   onOpenUser: (username: string) => void;
   onStoryReply: (username: string, text: string) => void;
   onLike: (username: string, postId: number) => void;

@@ -1450,7 +1450,6 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
 
   return (
     <div className="inbox-screen min-h-screen pb-32 pt-3">
-    <div className="inbox-screen min-h-screen pb-32 pt-3">
       <style>{`
         .inbox-screen { color:#28241e; }
         .inbox-eyebrow { color:#a18a67; letter-spacing:.2em; }
@@ -1541,7 +1540,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
                 </div>
               )}
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white truncate">{person.display_name || person.username}</p>
+                <p className="text-sm font-semibold text-[#302b24] truncate">{person.display_name || person.username}</p>
                 <p className="text-xs text-zinc-500">@{person.username}</p>
               </div>
               <span className="ml-auto text-xs text-gold">Message</span>
@@ -1595,7 +1594,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
                 {incomingRequests.map((request) => (
                   <div key={request.id} className="flex items-center gap-3">
                     {request.user.avatar ? <img src={request.user.avatar} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center">{request.user.name.slice(0,1).toUpperCase()}</div>}
-                    <div className="min-w-0 flex-1"><p className="text-sm text-white truncate">{request.user.name}</p><p className="text-xs text-zinc-500">@{request.user.username}</p></div>
+                    <div className="min-w-0 flex-1"><p className="text-sm text-[#302b24] truncate">{request.user.name}</p><p className="text-xs text-zinc-500">@{request.user.username}</p></div>
                     <button type="button" onClick={() => onRespondMessageRequest(request.id, false)} className="px-3 py-2 rounded-lg text-xs text-zinc-300 bg-white/5">Decline</button>
                     <button type="button" onClick={() => onRespondMessageRequest(request.id, true)} className="px-3 py-2 rounded-lg text-xs font-semibold bg-gold text-black">Accept</button>
                   </div>
@@ -1603,8 +1602,8 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
               </div>
             </section>
           )}
-          <div className="px-4 pb-2 flex items-center justify-between">
-            <h2 className="text-[11px] uppercase tracking-[0.18em] text-zinc-500 font-semibold">Recent</h2>
+          <div className="flex items-center justify-between px-5 pb-2.5">
+            <h2 className="inbox-section-label text-[9px] font-bold uppercase">Recent conversations</h2>
             {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
           </div>
           <div className="space-y-1">
@@ -1626,17 +1625,17 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
                       {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
-                  <p className="text-sm text-zinc-500 truncate">
-                    {conv.messages.length > 0 ? `${conv.messages[conv.messages.length - 1].senderId === currentUserId ? "You: " : ""}${conv.messages[conv.messages.length - 1].text}` : "No messages yet"}
+                  <p className="inbox-preview mt-1 truncate text-[11px] leading-5">
+                    {conv.messages.length > 0 ? `${conv.messages[conv.messages.length - 1].senderId === currentUserId ? "You: " : ""}${conv.messages[conv.messages.length - 1].mediaType === "image" ? "Photo" : conv.messages[conv.messages.length - 1].mediaType === "audio" ? "Voice message" : conv.messages[conv.messages.length - 1].text}` : "Start a conversation"}
                   </p>
                 </div>
               </button>
             ))}
             {filteredConversations.length === 0 && (
-              <div className="px-6 py-14 text-center">
-                <span className="mb-3 text-3xl leading-none" aria-hidden="true">🔎</span>
-                <p className="text-sm text-zinc-300 font-medium">No conversations found</p>
-                <p className="text-xs text-zinc-500 mt-1">Try another name or keyword.</p>
+              <div className="inbox-empty px-6 py-14 text-center">
+                <Search className="mx-auto mb-3 h-7 w-7 opacity-45" strokeWidth={1.5} />
+                <p className="text-sm font-medium">No conversations found</p>
+                <p className="mt-1 text-xs">Try another name or keyword.</p>
               </div>
             )}
           </div>

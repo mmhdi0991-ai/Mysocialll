@@ -2677,8 +2677,8 @@ const NotificationsView: React.FC<{
       </button>
       {item.type === "follow_request" && !item.read_at ? (
         <div className="flex shrink-0 flex-col gap-1.5">
-          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, true)} className="rounded-full bg-[#111318] px-3.5 py-2 text-[11px] font-semibold text-white disabled:opacity-50">تأیید</button>
-          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, false)} className="rounded-full border border-[#cbd0d8] bg-white px-3.5 py-2 text-[11px] font-medium text-[#22252b] disabled:opacity-50">حذف</button>
+          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, true)} className="rounded-full bg-[#111318] px-3.5 py-2 text-[11px] font-semibold text-white disabled:opacity-50">Accept</button>
+          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, false)} className="rounded-full border border-[#cbd0d8] bg-white px-3.5 py-2 text-[11px] font-medium text-[#22252b] disabled:opacity-50">Decline</button>
         </div>
       ) : item.post_media_url ? (
         <button type="button" onClick={() => { void markRead(item); }} aria-label="Related post" className="h-[54px] w-[54px] shrink-0 overflow-hidden rounded-xl bg-[#f0f1f3]">

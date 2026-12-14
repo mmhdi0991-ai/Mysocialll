@@ -2093,9 +2093,9 @@ const ExploreView: React.FC<{
 
       <div className="px-1 pt-1">
         {isLoading ? (
-          <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1 md:gap-2">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div key={i} className="aspect-square rounded-lg bg-white/[0.04] animate-pulse" />
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-[2px] sm:gap-1">
+            {Array.from({ length: 15 }).map((_, i) => (
+              <div key={i} className="aspect-square bg-white/[0.045] animate-pulse" />
             ))}
           </div>
         ) : visiblePosts.length === 0 ? (
@@ -2116,7 +2116,7 @@ const ExploreView: React.FC<{
             </button>
           </div>
         ) : (
-          <div className="explore-masonry columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-2.5 [column-fill:_balance] px-2">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-[2px] sm:gap-1 px-0.5">
             {visiblePosts.map((post, idx) => (
               <motion.button
                 key={post.id}
@@ -2124,11 +2124,9 @@ const ExploreView: React.FC<{
                 onClick={() => openPost(post)}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.3, delay: Math.min(idx * 0.02, 0.3) }}
-                aria-label={`Open post by ${post.user}`}
-                className={`explore-tile group relative mb-2.5 inline-block w-full break-inside-avoid overflow-hidden bg-zinc-950 ring-1 ring-white/[0.07] shadow-[0_8px_24px_rgba(0,0,0,.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d4b98c]/70 ${
-                  post.isReel ? "aspect-[9/16] rounded-[20px]" : idx % 4 === 1 ? "aspect-[4/5] rounded-[20px]" : "aspect-square rounded-[20px]"
-                }`}
+                transition={{ duration: 0.22, delay: Math.min(idx * 0.012, 0.18) }}
+                aria-label={`Open ${post.isReel ? "reel" : "post"} by ${post.user}`}
+                className="explore-tile group relative aspect-square min-w-0 overflow-hidden bg-zinc-950 focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d4b98c]"
               >
                 {post.isReel ? (
                   <ExploreReelPreview post={post} />
@@ -2137,22 +2135,21 @@ const ExploreView: React.FC<{
                     src={post.image}
                     alt={post.caption}
                     loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                   />
                 )}
-                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/0 to-black/10 opacity-90" />
-                <span className="pointer-events-none absolute bottom-0 left-0 right-0 p-3 text-left">
-                  <span className="block truncate text-[10px] font-semibold text-white drop-shadow">{post.user}</span>
-                  <span className="mt-1 block line-clamp-2 text-[9px] leading-relaxed text-white/75">{post.caption}</span>
-                </span>
+                <span className="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-200 group-hover:bg-black/25" />
                 {post.isReel && (
-                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/55 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
-                    <span aria-hidden="true">🎬</span> Reel
+                  <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-black/35 p-1 text-white drop-shadow" aria-label="Reel">
+                    <Video className="h-4 w-4" strokeWidth={2.2} />
                   </span>
                 )}
-                {isLiked(post) && (
-                  <Heart className="absolute bottom-2 left-2 w-3.5 h-3.5 text-gold fill-gold" strokeWidth={1.25} aria-label="Liked" />
-                )}
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-black/45 py-2 text-[11px] font-semibold text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                  <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5 fill-white" />{likeCount(post).toLocaleString()}</span>
+                  <span className="inline-flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />{(post.comments ?? []).length}</span>
+                </span>
+                {isLiked(post) && <Heart className="pointer-events-none absolute bottom-2 left-2 h-3.5 w-3.5 fill-white text-white drop-shadow sm:hidden" strokeWidth={1.5} />}
               </motion.button>
             ))}
           </div>

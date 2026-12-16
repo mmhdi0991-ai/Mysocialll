@@ -2544,35 +2544,22 @@ const NotificationsView: React.FC<{
       .eq("recipient_id", userId)
       .order("created_at", { ascending: false })
       .limit(100);
-
     if (loadError) {
       setError("Notifications couldn't be loaded. Check your connection and try again.");
       setLoading(false);
       return;
     }
-
     const rows = (data || []) as ActivityNotification[];
-    // Show notification text immediately; thumbnail lookup is non-blocking.
     setItems(rows.map(row => ({ ...row, post_media_url: undefined })));
     onUnreadChange(rows.filter(item => !item.read_at).length);
     setLoading(false);
 
-    // Thumbnails are decorative. Fetch only a small recent subset after first paint.
-    const postRefs = [...new Set(rows
-      .filter(row => row.type === "like" && row.post_ref)
-      .slice(0, 12)
-      .map(row => row.post_ref as string))];
+    const postRefs = [...new Set(rows.filter(row => row.type === "like" && row.post_ref).slice(0, 12).map(row => row.post_ref as string))];
     if (postRefs.length) {
-      const { data: posts, error: mediaError } = await supabase
-        .from("posts")
-        .select("id,media_url")
-        .in("id", postRefs);
+      const { data: posts, error: mediaError } = await supabase.from("posts").select("id,media_url").in("id", postRefs);
       if (!mediaError && posts?.length) {
         const mediaByPost = Object.fromEntries(posts.map(post => [String(post.id), post.media_url]));
-        setItems(current => current.map(item => ({
-          ...item,
-          post_media_url: item.post_ref ? mediaByPost[item.post_ref] : undefined,
-        })));
+        setItems(current => current.map(item => ({ ...item, post_media_url: item.post_ref ? mediaByPost[item.post_ref] : undefined })));
       }
     }
   };
@@ -2867,14 +2854,7 @@ const ConnectionsModal: React.FC<{
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` }, () => {
         if (!alive) return;
         if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => {
-          if (alive) void loadNotifications();
-        }, 350);
-      })
-      .subscribe();
-    return () => {
-      alive = false;
-      if (refreshTimer) clearTimeout(refreshTimer);
-      void supabase.removeChannel(channel);
-    };
+        refreshTimer = setTimeout(() => { if (alive) void loadNotifications(); }, 350);
+      }).subscribe();
+    return () => { alive = false; if (refreshTimer) clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
   }, [userId]);

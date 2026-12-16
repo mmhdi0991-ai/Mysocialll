@@ -2538,12 +2538,9 @@ const NotificationsView: React.FC<{
   const [busyRequest, setBusyRequest] = useState<string | null>(null);
 
   const loadNotifications = async () => {
-    const { data, error: loadError } = await supabase
-      .from("notifications")
+    const { data, error: loadError } = await supabase.from("notifications")
       .select("id,recipient_id,actor_id,actor_username,actor_display_name,actor_avatar_url,type,post_ref,created_at,read_at")
-      .eq("recipient_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(100);
+      .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(100);
     if (loadError) {
       setError("Notifications couldn't be loaded. Check your connection and try again.");
       setLoading(false);
@@ -2554,6 +2551,7 @@ const NotificationsView: React.FC<{
     onUnreadChange(rows.filter(item => !item.read_at).length);
     setLoading(false);
 
+    // Optional thumbnails load after the notification list is already visible.
     const postRefs = [...new Set(rows.filter(row => row.type === "like" && row.post_ref).slice(0, 12).map(row => row.post_ref as string))];
     if (postRefs.length) {
       const { data: posts, error: mediaError } = await supabase.from("posts").select("id,media_url").in("id", postRefs);
@@ -2847,14 +2845,1364 @@ const ConnectionsModal: React.FC<{
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let alive = true;
-    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    void loadNotifications();
-    const channel = supabase.channel(`notifications-${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` }, () => {
-        if (!alive) return;
-        if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => { if (alive) void loadNotifications(); }, 350);
-      }).subscribe();
-    return () => { alive = false; if (refreshTimer) clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      const relationColumn = activeTab === "followers" ? "follower_id" : "following_id";
+      const filterColumn = activeTab === "followers" ? "following_id" : "follower_id";
+      const { data: relations, error: relationError } = await supabase
+        .from("follows")
+        .select(relationColumn)
+        .eq(filterColumn, profileId);
+      if (relationError) {
+        if (!cancelled) { setError("Could not load connections. Please try again."); setLoading(false); }
+        console.error("Could not load profile connections", relationError);
+        return;
+      }
+      const ids = [...new Set((relations || []).map((row: Record<string, string>) => row[relationColumn]).filter(Boolean))];
+      if (!ids.length) {
+        if (!cancelled) { setPeople([]); setLoading(false); }
+        return;
+      }
+      const { data: profiles, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", ids);
+      if (profileError) {
+        if (!cancelled) { setError("Could not load profile details. Please try again."); setLoading(false); }
+        console.error("Could not resolve connection profiles", profileError);
+        return;
+      }
+      if (!cancelled) {
+        const byId = new Map((profiles || []).map((person: ConnectionPerson) => [person.id, person]));
+        setPeople(ids.map(id => byId.get(id)).filter((person): person is ConnectionPerson => Boolean(person)));
+        setLoading(false);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [profileId, activeTab]);
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <motion.section
+        initial={{ y: 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 28, opacity: 0 }}
+        onClick={(event) => event.stopPropagation()}
+        className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#11110f] shadow-2xl sm:rounded-[28px]"
+        role="dialog" aria-modal="true" aria-label="Connections"
+      >
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.22em] text-[#cbb58e]">Community</p>
+            <h2 className="mt-1 text-lg font-semibold text-white">Connections</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close connections" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition hover:bg-white/10">✕</button>
+        </div>
+        <div className="grid grid-cols-2 gap-1 border-b border-white/[0.08] p-2">
+          {(["followers", "following"] as const).map(tab => (
+            <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`rounded-xl py-3 text-xs font-semibold capitalize tracking-wide transition ${activeTab === tab ? "bg-white/[0.10] text-white shadow-inner" : "text-zinc-500 hover:text-zinc-200"}`}>
+              {tab}
+            </button>
+          ))}
+        </div>
+        <div className="min-h-[220px] flex-1 overflow-y-auto px-4 py-3">
+          {loading ? (
+            <div className="flex items-center justify-center gap-3 py-16 text-sm text-zinc-400"><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#cbb58e] border-t-transparent" />Loading connections…</div>
+          ) : error ? (
+            <p className="py-16 text-center text-sm text-rose-300">{error}</p>
+          ) : people.length === 0 ? (
+            <div className="py-16 text-center"><div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-xl text-[#cbb58e]">✧</div><p className="text-sm font-medium text-white">No {activeTab} yet</p><p className="mt-1 text-xs text-zinc-500">Your connections will appear here.</p></div>
+          ) : (
+            <div className="space-y-1">
+              {people.map(person => {
+                const isSelf = person.username === currentUsername;
+                const isFollowing = following.includes(person.username);
+                return (
+                  <div key={person.id} className="flex items-center gap-3 rounded-2xl px-2 py-3 transition hover:bg-white/[0.04]">
+                    {person.avatar_url ? <img src={person.avatar_url} alt="" className="h-11 w-11 rounded-full border border-white/10 object-cover" /> : <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold text-[#cbb58e]">{(person.display_name || person.username || "?").slice(0,1).toUpperCase()}</div>}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white">{person.display_name || person.username}</p>
+                      <p className="truncate text-xs text-zinc-500">@{person.username}</p>
+                    </div>
+                    {!isSelf && <button type="button" onClick={() => onToggleFollow(person.username)} className={`rounded-full px-4 py-2 text-[11px] font-semibold transition ${isFollowing ? "border border-white/15 bg-white/[0.04] text-zinc-300" : "bg-[#d5bd96] text-[#17130d] hover:bg-[#e3cfaa]"}`}>{isFollowing ? "Following" : "Follow"}</button>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </motion.section>
+    </motion.div>
+  );
+};
+
+interface ProfileViewProps {
+    profile: UserProfile;
+    onEditProfile: () => void;
+    onOpenSettings: () => void;
+    posts?: Post[];
+    onCreatePost?: () => void;
+    following?: string[];
+    userId?: string;
+    onToggleFollow?: (username: string) => void;
+}
+
+const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpenSettings, posts, onCreatePost, following = [], userId = "", onToggleFollow = () => {} }) => {
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
+  const [connectionsTab, setConnectionsTab] = useState<"followers" | "following" | null>(null);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(following.length);
+
+  useEffect(() => {
+    setFollowingCount(following.length);
+  }, [following]);
+
+  useEffect(() => {
+    if (!userId) { setFollowerCount(0); return; }
+    let cancelled = false;
+    const loadFollowerCount = async () => {
+      const { count, error } = await supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userId);
+      if (error) { console.error("Could not load follower count", error); return; }
+      if (!cancelled) setFollowerCount(count ?? 0);
+    };
+    void loadFollowerCount();
+    return () => { cancelled = true; };
   }, [userId]);
+  const myPosts = (posts ?? []).filter((p) => p.user === profile.username && p.image);
+
+  const handleShare = async () => {
+    const link = `https://${profile.website || "mysocial.app"}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setShareStatus("copied");
+      setTimeout(() => setShareStatus("idle"), 2000);
+    } catch (e) {
+      console.error("Clipboard unavailable", e);
+    }
+  };
+
+  return (
+    <div className="profile-screen pb-36 max-w-3xl mx-auto">
+      <div className="px-6 pt-6">
+        <div className="mb-5 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Open settings"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-400 transition hover:border-gold/30 hover:text-gold active:scale-95"
+          >
+            <span className="text-xl leading-none" aria-hidden="true">⚙️</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-6 md:gap-10">
+          <img
+            src={profile.avatar}
+            alt={profile.name}
+            className="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover ring-1 ring-gold/40 p-0.5"
+          />
+          <div className="flex-1 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <span className="block font-display text-2xl">{myPosts.length}</span>
+              <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Posts</span>
+            </div>
+            <div>
+              <button type="button" onClick={() => setConnectionsTab("followers")} className="group flex w-full flex-col items-center rounded-xl py-1 transition hover:bg-white/[0.04]" aria-label="View followers">
+                <span className="block font-display text-2xl transition group-hover:text-[#cbb58e]">{followerCount}</span>
+                <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Followers</span>
+              </button>
+            </div>
+            <div>
+              <button type="button" onClick={() => setConnectionsTab("following")} className="group flex w-full flex-col items-center rounded-xl py-1 transition hover:bg-white/[0.04]" aria-label="View following">
+                <span className="block font-display text-2xl transition group-hover:text-[#cbb58e]">{followingCount}</span>
+                <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Following</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6">
+          <h2 className="font-display text-2xl tracking-wide">{profile.name}</h2>
+          <p className="text-zinc-400 text-sm whitespace-pre-wrap mt-1 leading-relaxed">{profile.bio}</p>
+          {profile.website && (
+            <a
+              href={`https://${profile.website}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gold text-sm mt-2 inline-block hover:underline underline-offset-4"
+            >
+              {profile.website}
+            </a>
+          )}
+        </div>
+
+        <div className="flex gap-2 mt-6">
+          <button
+            type="button"
+            onClick={onEditProfile}
+            className="flex-1 h-10 rounded-xl bg-white text-black text-[12px] uppercase tracking-[0.16em] font-medium hover:bg-zinc-200 transition"
+          >
+            Edit profile
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex-1 h-10 rounded-xl border border-white/[0.1] text-[12px] uppercase tracking-[0.16em] font-medium hover:border-white/25 transition"
+          >
+            {shareStatus === "copied" ? "Link copied" : "Share profile"}
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-10 border-t border-white/[0.06]">
+        {myPosts.length === 0 ? (
+          <div className="flex flex-col items-center text-center py-20 px-6">
+            <p className="font-display text-2xl">No posts yet</p>
+            <p className="text-sm text-zinc-500 mt-2">Share your first piece of work.</p>
+            <button
+              type="button"
+              onClick={onCreatePost}
+              className="mt-5 h-9 px-5 rounded-full bg-gold text-black text-[11px] uppercase tracking-[0.16em] font-medium"
+            >
+              Create post
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-1 mt-1">
+            {myPosts.map((post) => (
+              <div key={post.id} className="aspect-square overflow-hidden bg-zinc-950">
+                <img src={post.image} alt={post.caption} className="w-full h-full object-cover" />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <AnimatePresence>
+        {connectionsTab && userId && (
+          <ConnectionsModal
+            profileId={userId}
+            initialTab={connectionsTab}
+            following={following}
+            currentUsername={profile.username}
+            onToggleFollow={onToggleFollow}
+            onClose={() => setConnectionsTab(null)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+interface UserProfileModalProps {
+  username: string;
+  posts: Post[];
+  following: string[];
+  currentUsername: string;
+  onToggleFollow: (username: string) => void;
+  onMessage: (username: string) => void;
+  onClose: () => void;
+}
+
+const UserProfileModal: React.FC<UserProfileModalProps> = ({
+  username,
+  posts,
+  following,
+  currentUsername,
+  onToggleFollow,
+  onMessage,
+  onClose,
+}) => {
+  const userPosts = posts.filter((p) => p.user === username && p.image);
+  const author = posts.find((p) => p.user === username);
+  const isOwn = username === currentUsername;
+  const isFollowing = following.includes(username);
+  const [expandedPost, setExpandedPost] = useState<Post | null>(null);
+  const [isPostZoomed, setIsPostZoomed] = useState(false);
+
+  useEffect(() => {
+    if (!expandedPost) setIsPostZoomed(false);
+  }, [expandedPost]);
+
+  useEffect(() => {
+    if (!expandedPost) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpandedPost(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [expandedPost]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
+      <motion.div
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative z-10 w-full sm:max-w-md max-h-[88vh] overflow-y-auto bg-[#0c0c0c] rounded-t-3xl sm:rounded-2xl border border-white/[0.08]"
+      >
+        <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-white/[0.06]">
+          <span className="text-sm font-medium truncate">{username}</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition"
+          >
+            <span className="text-xl leading-none" aria-hidden="true">✕</span>
+          </button>
+        </div>
+
+        <div className="px-5 pt-5 pb-6">
+          <div className="flex items-center gap-5">
+            {author?.avatar ? (
+              <img src={author.avatar} alt={username} className="w-20 h-20 rounded-full object-cover ring-1 ring-gold/40 p-0.5" />
+            ) : (
+              <div className="w-20 h-20 rounded-full bg-zinc-900" />
+            )}
+            <div>
+              <span className="block font-display text-2xl">{userPosts.length}</span>
+              <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Posts</span>
+            </div>
+          </div>
+
+          <h2 className="font-display text-xl tracking-wide mt-4">{username}</h2>
+
+          {isOwn ? (
+            <p className="mt-4 text-sm text-zinc-500">This is your profile.</p>
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => onToggleFollow(username)}
+                aria-pressed={isFollowing}
+                className={`h-10 rounded-xl text-[12px] uppercase tracking-[0.16em] font-medium transition ${
+                  isFollowing
+                    ? "border border-white/[0.12] text-zinc-300 hover:border-white/25"
+                    : "bg-gold text-black"
+                }`}
+              >
+                {isFollowing ? "Following" : "Follow"}
+              </button>
+              <button
+                type="button"
+                onClick={() => onMessage(username)}
+                className="h-10 rounded-xl border border-white/[0.12] text-[12px] uppercase tracking-[0.16em] font-medium text-white hover:border-white/25 transition"
+              >
+                Message
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-white/[0.06]">
+          {userPosts.length === 0 ? (
+            <p className="text-sm text-zinc-500 text-center py-12">No posts yet.</p>
+          ) : (
+            <div className="grid grid-cols-3 gap-1 p-1">
+              {userPosts.map((post) => (
+                <button
+                  key={post.id}
+                  type="button"
+                  onClick={() => setExpandedPost(post)}
+                  aria-label={`View post by ${post.user}`}
+                  className="aspect-square overflow-hidden bg-zinc-950 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  {(post.videoUrl || post.videoKey) ? (
+                    <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted playsInline className="w-full h-full object-cover" />
+                  ) : (
+                    <img src={post.image} alt={post.caption} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 hover:scale-105" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </motion.div>
+
+      <AnimatePresence>
+        {expandedPost && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/95 p-3 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Expanded post"
+            onClick={() => setExpandedPost(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setExpandedPost(null)}
+              aria-label="Close expanded post"
+              className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white backdrop-blur-md"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div
+              className="relative flex h-full w-full items-center justify-center overflow-auto"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {(expandedPost.videoUrl || expandedPost.videoKey) ? (
+                <StoredVideo
+                  videoKey={expandedPost.videoKey}
+                  videoUrl={expandedPost.videoUrl}
+                  poster={expandedPost.image}
+                  controls
+                  playsInline
+                  className="max-h-full max-w-full rounded-lg object-contain"
+                />
+              ) : (
+                <img
+                  src={expandedPost.image}
+                  alt={expandedPost.caption || "Post"}
+                  onClick={() => setIsPostZoomed((value) => !value)}
+                  className={`max-h-full max-w-full rounded-lg object-contain transition-transform duration-300 cursor-zoom-in ${isPostZoomed ? "scale-[1.8] cursor-zoom-out" : ""}`}
+                  style={{ transformOrigin: "center center" }}
+                />
+              )}
+            </div>
+            {expandedPost.caption && (
+              <div className="absolute bottom-4 left-4 right-4 mx-auto max-w-2xl rounded-xl bg-black/60 px-4 py-3 text-center text-sm text-white/90 backdrop-blur-md">
+                {expandedPost.caption}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+};
+
+interface ComingSoonProps {
+    title: string;
+    icon: React.ElementType;
+}
+const ComingSoon: React.FC<ComingSoonProps> = ({ title, icon: Icon }) => (
+    <div className="h-screen flex flex-col items-center justify-center p-8 text-center pb-32">
+        <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6 animate-pulse-slow">
+            <Icon className="w-10 h-10 text-primary" />
+        </div>
+        <h2 className="text-2xl font-bold mb-2">{title}</h2>
+        <p className="text-gray-400">This next-gen feature is currently being compiled by our neural networks.</p>
+    </div>
+);
+
+// --- Main App Component ---
+const App: React.FC = () => {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const email = session?.user?.email || "guest";
+    const key = `mysocial_settings_${email}`;
+    const migrationKey = `mysocial_theme_default_light_v1_${email}`;
+    try {
+      const saved = localStorage.getItem(key);
+      const preferences = saved ? JSON.parse(saved) : {};
+      if (!localStorage.getItem(migrationKey)) {
+        const migrated = { ...preferences, theme: "light" };
+        localStorage.setItem(key, JSON.stringify(migrated));
+        localStorage.setItem(migrationKey, "1");
+        document.documentElement.dataset.msTheme = "light";
+      } else {
+        document.documentElement.dataset.msTheme = preferences.theme === "dark" || preferences.theme === "system"
+          ? (preferences.theme === "system" ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : "dark")
+          : "light";
+      }
+    } catch (error) {
+      document.documentElement.dataset.msTheme = "light";
+      console.error("Could not restore appearance preferences", error);
+    }
+  }, [session?.user?.email]);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) console.error("Could not restore Supabase session", error);
+      if (mounted) {
+        setSession(data.session);
+        setAuthLoading(false);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session?.user) {
+      setUserProfile({
+        ...INITIAL_PROFILE,
+        name: "",
+        username: "",
+        bio: "",
+        website: "",
+        avatar: "",
+        stats: { posts: "0", followers: "0", following: "0" },
+      });
+      return;
+    }
+    setUserProfile({
+      ...INITIAL_PROFILE,
+      name: "",
+      username: "",
+      bio: "",
+      website: "",
+      avatar: "",
+      stats: { posts: "0", followers: "0", following: "0" },
+    });
+    let cancelled = false;
+    const loadProfile = async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("username, display_name, bio, website, avatar_url")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        console.error("Could not load profile", error);
+        return;
+      }
+      if (data) {
+        setUserProfile(prev => ({
+          ...prev,
+          name: data.display_name || data.username || "",
+          username: data.username || "",
+          bio: data.bio || "",
+          website: data.website || "",
+          avatar: data.avatar_url || "",
+        }));
+      } else {
+        const metadata = session.user.user_metadata || {};
+        const emailName = (session.user.email || "member").split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "");
+        const username = String(metadata.username || emailName || "member").slice(0, 24);
+        const initial = {
+          id: session.user.id,
+          username,
+          display_name: String(metadata.display_name || username),
+          bio: "",
+          website: "",
+          avatar_url: "",
+        };
+        const { error: insertError } = await supabase.from("profiles").upsert(initial);
+        if (insertError) console.error("Could not create profile", insertError);
+        if (!cancelled) setUserProfile(prev => ({
+          ...prev,
+          name: initial.display_name,
+          username: initial.username,
+          bio: initial.bio,
+          website: initial.website,
+        }));
+      }
+    };
+    void loadProfile();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+
+  const [activeTab, setActiveTab] = useState("home");
+  useEffect(() => {
+    setConversations([]);
+    setActiveConversationId(null);
+    setViewingUser(null);
+    setActiveTab("home");
+  }, [session?.user?.id]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user?.id) { setUnreadNotifications(0); return; }
+    let alive = true;
+    const refreshCount = async () => {
+      const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", session.user.id).is("read_at", null);
+      if (alive && !error) setUnreadNotifications(count || 0);
+    };
+    void refreshCount();
+    const channel = supabase.channel(`notification-count-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${session.user.id}` }, () => { void refreshCount(); })
+      .subscribe();
+    return () => { alive = false; void supabase.removeChannel(channel); };
+  }, [session?.user?.id]);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile>({
+    ...INITIAL_PROFILE,
+    name: "",
+    username: "",
+    bio: "",
+    website: "",
+    avatar: "",
+    stats: { posts: "0", followers: "0", following: "0" },
+  });
+
+
+  const [stories, setStories] = useState<Story[]>([]);
+  const [likedStoryIds, setLikedStoryIds] = useState<string[]>([]);
+
+  const refreshStories = useCallback(async () => {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId) { setStories([]); setLikedStoryIds([]); return; }
+    const { data: rows, error } = await supabase
+      .from("stories")
+      .select("id,user_id,media_url,media_type,created_at,expires_at")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false });
+    if (error) { console.error("Could not load stories", error); return; }
+    const storyRows = rows || [];
+    if (!storyRows.length) { setStories([]); setLikedStoryIds([]); return; }
+    const { data: likedRows, error: likedRowsError } = await supabase.from("story_likes")
+      .select("story_id").eq("user_id", currentUserId).in("story_id", storyRows.map((row) => row.id));
+    if (likedRowsError) console.error("Could not load story likes", likedRowsError);
+    else setLikedStoryIds((likedRows || []).map((row) => row.story_id));
+    const userIds = [...new Set(storyRows.map((row) => row.user_id))];
+    const { data: profiles, error: profileError } = await supabase
+      .from("profiles").select("id,username,display_name,avatar_url").in("id", userIds);
+    if (profileError) { console.error("Could not load story profiles", profileError); return; }
+    const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
+    const ownStoryIds = storyRows.filter((row) => row.user_id === currentUserId).map((row) => row.id);
+    let viewerRows: Array<{ story_id: string; viewer_id: string }> = [];
+    if (ownStoryIds.length) {
+      const { data, error: viewsError } = await supabase.from("story_views")
+        .select("story_id,viewer_id").in("story_id", ownStoryIds);
+      if (viewsError) console.error("Could not load story views", viewsError);
+      else viewerRows = data || [];
+    }
+    const viewerIds = [...new Set(viewerRows.map((view) => view.viewer_id))];
+    let viewerProfiles: Array<{ id: string; username: string | null; display_name: string | null }> = [];
+    if (viewerIds.length) {
+      const { data, error: viewerProfileError } = await supabase.from("profiles")
+        .select("id,username,display_name").in("id", viewerIds);
+      if (viewerProfileError) console.error("Could not load story viewer profiles", viewerProfileError);
+      else viewerProfiles = data || [];
+    }
+    const viewerNameById = new Map(viewerProfiles.map((profile) => [profile.id, profile.username || profile.display_name || "Member"]));
+    const mappedStories = storyRows.map((row) => {
+      const profile = profileById.get(row.user_id);
+      const isVideo = row.media_type === "video";
+      return {
+        id: row.id,
+        userId: row.user_id,
+        user: profile?.username || profile?.display_name || "Member",
+        img: isVideo ? (profile?.avatar_url || "") : row.media_url,
+        avatar: profile?.avatar_url || row.media_url,
+        videoUrl: isVideo ? row.media_url : undefined,
+        isUser: row.user_id === currentUserId,
+        createdAt: new Date(row.created_at).getTime(),
+        expiresAt: row.expires_at,
+        viewers: viewerRows.filter((view) => view.story_id === row.id)
+          .map((view) => viewerNameById.get(view.viewer_id) || "Member"),
+      };
+    });
+    const storiesByOwner = new Map<string, Story[]>();
+    mappedStories.forEach((story) => {
+      const ownerKey = story.userId || story.user;
+      const ownerStories = storiesByOwner.get(ownerKey) || [];
+      ownerStories.push(story);
+      storiesByOwner.set(ownerKey, ownerStories);
+    });
+    setStories([...storiesByOwner.values()].flatMap((ownerStories) =>
+      ownerStories.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+    ));
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!session?.user?.id) { setStories([]); return; }
+    void refreshStories();
+    const channel = supabase.channel(`stories-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => { void refreshStories(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_views" }, () => { void refreshStories(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_likes", filter: "user_id=eq." + session.user.id }, () => { void refreshStories(); })
+      .subscribe();
+    const expiryTimer = window.setInterval(() => { void refreshStories(); }, 60000);
+    return () => {
+      window.clearInterval(expiryTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [session?.user?.id, refreshStories]);
+  const [posts, setPosts] = useState<Post[]>(() => {
+    const saved = localStorage.getItem('aura_posts_v2');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          // Filter out black/invalid posts
+          const validPosts = parsed
+            .filter(p => p && p.image && typeof p.image === 'string' && p.image.trim() !== '')
+            .map(p => p.id === 1009 ? { ...p, image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=85" } : p);
+          if (validPosts.length > 0) {
+            return validPosts;
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load posts", e);
+      }
+    }
+    return INITIAL_POSTS;
+  });
+
+  const [savedPostIds, setSavedPostIds] = useState<number[]>(() => {
+    const saved = localStorage.getItem('savedPostIds');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Failed to load saved posts", e);
+      }
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('aura_posts_v2', JSON.stringify(posts));
+  }, [posts]);
+
+  useEffect(() => {
+    localStorage.setItem('savedPostIds', JSON.stringify(savedPostIds));
+  }, [savedPostIds]);
+
+  const handleToggleSave = (postId: number) => {
+    setSavedPostIds(prev => 
+      prev.includes(postId) 
+        ? prev.filter(id => id !== postId) 
+        : [...prev, postId]
+    );
+  };
+  
+  const [following, setFollowing] = useState<string[]>([]);
+
+  // The signed-in account's server relationships are authoritative; never reuse
+  // another account's browser-only follow list on a shared device.
+  useEffect(() => {
+    let cancelled = false;
+    const loadFollowing = async () => {
+      const userId = session?.user?.id;
+      if (!userId) {
+        setFollowing([]);
+        return;
+      }
+      const { data: relations, error: relationError } = await supabase
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", userId);
+      if (relationError) {
+        console.error("Could not load following relationships", relationError);
+        return;
+      }
+      const ids = [...new Set((relations || []).map(row => row.following_id))];
+      if (!ids.length) {
+        if (!cancelled) setFollowing([]);
+        return;
+      }
+      const { data: profiles, error: profileError } = await supabase
+        .from("profiles")
+        .select("username")
+        .in("id", ids);
+      if (profileError) {
+        console.error("Could not resolve following usernames", profileError);
+        return;
+      }
+      if (!cancelled) setFollowing((profiles || []).map(row => row.username).filter((name): name is string => Boolean(name)));
+    };
+    void loadFollowing();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+
+  const handleToggleFollow = async (username: string) => {
+    if (!session?.user?.id || !username || username === userProfile.username) return;
+    const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (lookupError || !target?.id) { console.error("Could not find follow target", lookupError); return; }
+    const isFollowingNow = following.includes(username);
+    if (isFollowingNow) {
+      const { error } = await supabase.from("follows").delete().eq("follower_id", session.user.id).eq("following_id", target.id);
+      if (error) { console.error("Could not unfollow", error); return; }
+      setFollowing(prev => prev.filter(u => u !== username));
+    } else {
+      const { error } = await supabase.rpc("request_follow", { target_user: target.id });
+      if (error) { console.error("Could not follow", error); return; }
+      setFollowing(prev => prev.includes(username) ? prev : [...prev, username]);
+    }
+  };
+
+  const handleLikeNotification = async (username: string, postId: number) => {
+    if (!session?.user?.id || !username || username === userProfile.username) return;
+    const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (lookupError || !target?.id) return;
+    const { error } = await supabase.from("notifications").insert({
+      recipient_id: target.id,
+      actor_id: session.user.id,
+      actor_username: userProfile.username,
+      actor_display_name: userProfile.name,
+      actor_avatar_url: userProfile.avatar,
+      type: "like",
+      post_ref: String(postId),
+    });
+    if (error) console.error("Could not create like notification", error);
+  };
+
+  const handleDeletePost = (postId: number) => {
+    const doomed = posts.find(p => p.id === postId);
+    if (doomed?.videoKey) deleteMedia(doomed.videoKey).catch(() => {});
+    setPosts(prev => prev.filter(p => p.id !== postId));
+    setSavedPostIds(prev => prev.filter(id => id !== postId));
+  };
+
+  const handleDeleteStory = async (storyId: number | string) => {
+    const doomed = stories.find((story) => String(story.id) === String(storyId));
+    if (!session?.user?.id || !doomed || !doomed.isUser) return;
+    const { error } = await supabase.from("stories").delete().eq("id", storyId).eq("user_id", session.user.id);
+    if (error) {
+      console.error("Could not delete story", error);
+      alert("استوری حذف نشد. دوباره تلاش کن.");
+      return;
+    }
+    const mediaUrl = doomed.videoUrl || (doomed.img.startsWith("http") ? doomed.img : "");
+    const marker = "/object/public/social-media/";
+    if (mediaUrl.includes(marker)) {
+      const storagePath = decodeURIComponent(mediaUrl.split(marker)[1].split("?")[0]);
+      const { error: storageError } = await supabase.storage.from("social-media").remove([storagePath]);
+      if (storageError) console.error("Could not remove story media", storageError);
+    }
+    setStories((previous) => previous.filter((story) => String(story.id) !== String(storyId)));
+  };
+
+  const handleToggleStoryLike = async (storyId: string) => {
+    if (storyId.startsWith("demo-story-")) return;
+    const userId = session?.user?.id;
+    if (!userId || !storyId) return;
+    const wasLiked = likedStoryIds.includes(storyId);
+    setLikedStoryIds((current) => wasLiked ? current.filter((id) => id !== storyId) : [...current, storyId]);
+    const result = wasLiked
+      ? await supabase.from("story_likes").delete().eq("story_id", storyId).eq("user_id", userId)
+      : await supabase.from("story_likes").insert({ story_id: storyId, user_id: userId });
+    if (result.error) {
+      console.error("Could not update story like", result.error);
+      setLikedStoryIds((current) => wasLiked ? [...current, storyId] : current.filter((id) => id !== storyId));
+      alert("لایک استوری ثبت نشد. دوباره تلاش کن.");
+    }
+  };
+
+  const handleViewStory = useCallback(async (story: Story) => {
+    if (!session?.user?.id || story.isUser || story.isDemo || typeof story.id !== "string") return;
+    const { error } = await supabase.from("story_views").upsert(
+      { story_id: story.id, viewer_id: session.user.id },
+      { onConflict: "story_id,viewer_id", ignoreDuplicates: true }
+    );
+    if (error) console.error("Could not record story view", error);
+  }, [session?.user?.id]);
+
+  const [viewingUser, setViewingUser] = useState<string | null>(null);
+
+  // Messaging State
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+
+  const refreshConversations = async () => {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId) { setConversations([]); return; }
+    const { data: memberships, error: membershipError } = await supabase.from("conversation_members").select("conversation_id").eq("user_id", currentUserId);
+    if (membershipError) { console.error("Could not load conversations", membershipError); return; }
+    const conversationIds = [...new Set((memberships || []).map(row => row.conversation_id))];
+    if (!conversationIds.length) { setConversations([]); return; }
+    const [{ data: conversationRows, error: conversationError }, { data: memberRows, error: memberError }, { data: messageRows, error: messageError }] = await Promise.all([
+      supabase.from("conversations").select("id,status,requested_by").in("id", conversationIds),
+      supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
+      supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: true }),
+    ]);
+    if (conversationError || memberError || messageError) { console.error("Could not load direct messages", conversationError || memberError || messageError); return; }
+    const visibleRows = (conversationRows || []).filter(row => row.status === "accepted" || row.status === "pending");
+    const visibleIds = new Set(visibleRows.map(row => row.id));
+    const otherIds = [...new Set((memberRows || []).filter(row => visibleIds.has(row.conversation_id) && row.user_id !== currentUserId).map(row => row.user_id))];
+    if (!otherIds.length) { setConversations([]); return; }
+    const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
+    if (profileError) { console.error("Could not load chat profiles", profileError); return; }
+    const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    const mappedMessagesByConversation = new Map<string, Message[]>();
+    for (const conversationId of conversationIds) {
+      const rows = (messageRows || []).filter(message => message.conversation_id === conversationId);
+      const mappedMessages = await Promise.all(rows.map(async message => {
+        if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
+          try {
+            const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
+            const { data: signed } = await supabase.storage.from("chat-media").createSignedUrl(media.path, 3600);
+            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type, mediaUrl: signed?.signedUrl } as Message;
+          } catch (error) { console.error("Could not resolve chat media", error); }
+        }
+        return { id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) } as Message;
+      }));
+      mappedMessagesByConversation.set(conversationId, mappedMessages);
+    }
+    const mapped: Conversation[] = visibleRows.map(row => {
+      const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
+      const profile = otherMember ? profileById.get(otherMember.user_id) : null;
+      if (!profile) return null;
+      return {
+        id: row.id,
+        status: row.status,
+        requestedBy: row.requested_by || undefined,
+        user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
+        messages: mappedMessagesByConversation.get(row.id) || [],
+        unreadCount: 0,
+      };
+    }).filter((item): item is Conversation => item !== null);
+    mapped.sort((a,b) => (b.messages[b.messages.length-1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length-1]?.timestamp.getTime() || 0));
+    setConversations(mapped);
+  };
+
+  useEffect(() => {
+    void refreshConversations();
+    if (!session?.user?.id) return;
+    const channel = supabase.channel(`direct-messages-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => { void refreshConversations(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => { void refreshConversations(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [session?.user?.id]);
+
+  const handleUpdateProfile = async (updatedProfile: UserProfile) => {
+    if (!session?.user) return;
+    const { error } = await supabase.from("profiles").upsert({
+      id: session.user.id,
+      username: updatedProfile.username.trim().toLowerCase(),
+      display_name: updatedProfile.name.trim(),
+      bio: updatedProfile.bio,
+      website: updatedProfile.website,
+      avatar_url: updatedProfile.avatar,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) {
+      console.error("Could not save profile to Supabase", error);
+      alert("Your profile could not be saved. Please try again.");
+      return;
+    }
+    setUserProfile(updatedProfile);
+  };
+
+  const handleAddStory = async (img: string, videoFile?: File) => {
+    if (!session?.user?.id) {
+      alert("برای انتشار استوری ابتدا وارد حساب کاربری شو.");
+      return;
+    }
+    const id = crypto.randomUUID();
+    let mediaPath = "";
+    let uploadStage = "آماده‌سازی فایل";
+    try {
+      const mediaBlob = videoFile || await (await fetch(img)).blob();
+      if (!mediaBlob.size) throw new Error("فایل انتخاب‌شده خالی است.");
+      if (mediaBlob.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error("حجم فایل از سقف مجاز ۲۰۰ مگابایت بیشتر است.");
+      const extension = videoFile ? (videoFile.type.includes("webm") ? "webm" : "mp4") : "jpg";
+      mediaPath = `${session.user.id}/stories/${id}.${extension}`;
+      uploadStage = "آپلود فایل در فضای ذخیره‌سازی";
+      const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaBlob, {
+        contentType: videoFile?.type || "image/jpeg",
+        cacheControl: "3600",
+        upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = supabase.storage.from("social-media").getPublicUrl(mediaPath);
+      uploadStage = "ثبت استوری در پایگاه داده";
+      const { error: insertError } = await supabase.from("stories").insert({
+        user_id: session.user.id,
+        media_url: publicData.publicUrl,
+        media_type: videoFile ? "video" : "image",
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      }).select("id").single();
+      if (insertError) {
+        await supabase.storage.from("social-media").remove([mediaPath]);
+        throw insertError;
+      }
+      await refreshStories();
+    } catch (error) {
+      console.error("Could not publish story", { stage: uploadStage, error });
+      const detail = error instanceof Error ? error.message : String(error);
+      alert("استوری منتشر نشد (" + uploadStage + "): " + detail);
+    }
+  };
+
+  const handleStoryReply = async (username: string, text: string) => {
+    if (!session?.user?.id || !text.trim()) return;
+    const existing = conversations.find(c => c.user.username === username && c.status === "accepted");
+    let conversationId = existing?.id;
+    if (!conversationId) {
+      const { data: target, error: targetError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (targetError || !target?.id) { alert("ارسال پاسخ ممکن نشد؛ حساب کاربر پیدا نشد."); return; }
+      const { data, error } = await supabase.rpc("create_conversation", { other_user: target.id });
+      if (error || !data) { alert(error?.message || "ارسال پاسخ ممکن نشد."); return; }
+      conversationId = data;
+    }
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: session.user.id,
+      body: text.trim(),
+    });
+    if (error) { alert(error.message || "ارسال پاسخ انجام نشد."); return; }
+    await refreshConversations();
+  };
+
+  const handleCreatePost = async (image: string, caption: string, videoUrl?: string, videoFile?: File) => {
+    if (!image || image.trim() === '') return;
+    const id = Date.now();
+    let videoKey: string | undefined;
+    if (videoFile) {
+      try {
+        videoKey = `post-${id}`;
+        await saveMedia(videoKey, videoFile);
+      } catch (e) {
+        console.error(e);
+        alert("Couldn't save this video on your device. Try a shorter one.");
+        return;
+      }
+    }
+    const newPost: Post = {
+      id,
+      user: userProfile.username, // Local user
+      avatar: userProfile.avatar,
+      image: image,
+      likes: 0,
+      caption: caption,
+      liked: false,
+      comments: [],
+      videoUrl: videoFile ? undefined : (videoUrl?.trim() || undefined),
+      videoKey,
+      isReel: !!(videoFile || videoUrl?.trim()),
+    };
+    
+    setPosts(prev => {
+      const updatedPosts = [newPost, ...prev];
+      localStorage.setItem('aura_posts_v2', JSON.stringify(updatedPosts));
+      return updatedPosts;
+    });
+    
+    setIsCreateOpen(false);
+  };
+
+  const handleOpenChat = async (username: string) => {
+    if (!session?.user?.id || !username) return;
+    const existing = conversations.find(c => c.user.username === username && c.status === "accepted");
+    if (existing) setActiveConversationId(existing.id);
+    else {
+      const { data: target, error: targetError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (targetError || !target?.id) { alert("این کاربر پیدا نشد."); return; }
+      const { data: conversationId, error: createError } = await supabase.rpc("create_conversation", { other_user: target.id });
+      if (createError || !conversationId) { alert(createError?.message || "شروع گفتگو ممکن نشد."); return; }
+      const { data: createdConversation, error: statusError } = await supabase.from("conversations").select("status,requested_by").eq("id", conversationId).maybeSingle();
+      if (statusError) { alert("وضعیت گفتگو بررسی نشد: " + statusError.message); return; }
+      await refreshConversations();
+      if (createdConversation?.status === "pending") {
+        setActiveConversationId(null);
+        setViewingUser(null);
+        setActiveTab('inbox');
+        return;
+      }
+      setActiveConversationId(conversationId);
+    }
+    setViewingUser(null);
+    setActiveTab('inbox');
+  };
+
+  const handleRespondMessageRequest = async (conversationId: string, accept: boolean) => {
+    const { error } = await supabase.rpc("respond_message_request", {
+      target_conversation: conversationId,
+      accept_request: accept,
+    });
+    if (error) {
+      console.error("Respond to message request failed", error);
+      alert(error.message || "به‌روزرسانی درخواست پیام انجام نشد.");
+      return;
+    }
+
+    if (!accept) {
+      await refreshConversations();
+      return;
+    }
+
+    const { data: updatedConversation, error: verifyError } = await supabase
+      .from("conversations")
+      .select("id,status")
+      .eq("id", conversationId)
+      .maybeSingle();
+
+    if (verifyError || updatedConversation?.status !== "accepted") {
+      console.error("Accepted conversation could not be verified", verifyError, updatedConversation);
+      alert(verifyError?.message || "درخواست پذیرفته شد، اما وضعیت گفتگو هنوز تأیید نشده است. Inbox را دوباره بارگذاری کن.");
+      await refreshConversations();
+      return;
+    }
+
+    await refreshConversations();
+    setActiveTab("inbox");
+    setActiveConversationId(conversationId);
+  };
+
+  const handleSendChatMedia = async (file: File | Blob, type: "image" | "audio") => {
+    const conversationId = activeConversationId, senderId = session?.user?.id;
+    if (!conversationId || !senderId) return;
+    if (file.size > 12 * 1024 * 1024) { window.alert("حجم فایل باید کمتر از ۱۲ مگابایت باشد."); return; }
+    const ext = type === "image" ? ((file as File).name?.split(".").pop() || "jpg") : "webm";
+    const path = `${conversationId}/${senderId}/${crypto.randomUUID()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, file, { contentType: file.type || (type === "audio" ? "audio/webm" : "image/jpeg") });
+    if (uploadError) { console.error("Chat media upload failed", uploadError); window.alert("آپلود فایل انجام نشد: " + uploadError.message); return; }
+    const body = "MSMEDIA:" + JSON.stringify({ type, path });
+    const { data: saved, error } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: senderId, body }).select("id,created_at").single();
+    if (error || !saved) { console.error("Chat media message failed", error); window.alert(error?.message || "ارسال فایل انجام نشد."); return; }
+    const { data: signed } = await supabase.storage.from("chat-media").createSignedUrl(path, 3600);
+    setConversations(current => current.map(c => c.id === conversationId ? { ...c, messages: [...c.messages, { id: saved.id, text: "", senderId, timestamp: new Date(saved.created_at), mediaType: type, mediaUrl: signed?.signedUrl }] } : c));
+    void refreshConversations();
+  };
+
+  const handleSendMessage = async (text: string) => {
+    const body = text.trim();
+    const conversationId = activeConversationId;
+    const senderId = session?.user?.id;
+    if (!conversationId || !senderId || !body) return;
+
+    const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const optimisticMessage = {
+      id: optimisticId,
+      text: body,
+      senderId,
+      timestamp: new Date(),
+    };
+
+    setConversations((current) => current.map((conversation) =>
+      conversation.id === conversationId
+        ? { ...conversation, messages: [...conversation.messages, optimisticMessage] }
+        : conversation
+    ));
+
+    const { data: savedMessage, error } = await supabase
+      .from("messages")
+      .insert({ conversation_id: conversationId, sender_id: senderId, body })
+      .select("id,conversation_id,sender_id,body,created_at")
+      .single();
+
+    if (error || !savedMessage) {
+      console.error("Message send failed", error);
+      setConversations((current) => current.map((conversation) =>
+        conversation.id === conversationId
+          ? { ...conversation, messages: conversation.messages.filter((message) => message.id !== optimisticId) }
+          : conversation
+      ));
+      alert(error?.message || "ارسال پیام انجام نشد.");
+      return;
+    }
+
+    const confirmedMessage = {
+      id: savedMessage.id,
+      text: savedMessage.body,
+      senderId: savedMessage.sender_id,
+      timestamp: new Date(savedMessage.created_at),
+    };
+
+    setConversations((current) => current.map((conversation) =>
+      conversation.id === conversationId
+        ? { ...conversation, messages: [...conversation.messages.filter((message) => message.id !== optimisticId), confirmedMessage] }
+        : conversation
+    ));
+
+    void refreshConversations();
+  };
+
+  // Render content based on tab
+  const renderContent = () => {
+    switch(activeTab) {
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} />;
+        case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
+        case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
+        case 'inbox': return (
+           <InboxView
+             conversations={conversations}
+             onSelectConversation={setActiveConversationId}
+             onStartConversation={handleOpenChat}
+             onRespondMessageRequest={handleRespondMessageRequest}
+             currentUserId={session?.user?.id || ""}
+           />
+        );
+        case 'profile': return (
+            <ProfileView 
+                profile={userProfile} 
+                onEditProfile={() => setIsEditProfileOpen(true)}
+                onOpenSettings={() => setActiveTab('settings')}
+                posts={posts}
+                onCreatePost={() => setIsCreateOpen(true)}
+                following={following}
+                userId={session?.user?.id || ""}
+                onToggleFollow={handleToggleFollow}
+            />
+        );
+        case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+    }
+  };
+
+  if (authLoading) return <div className="min-h-screen bg-[#070707] flex items-center justify-center text-[#d4b98c] text-sm">Loading My Social...</div>;
+  if (!session) return <AuthScreen />;
+
+  return (
+    <div className="app-shell min-h-screen bg-background text-white font-sans selection:bg-gold/30 selection:text-white overflow-hidden">
+      <style>{`
+        :root { --ms-radius: 22px; --ms-shadow: 0 12px 34px rgba(35,29,20,.055); --ms-surface: #fff; --ms-line: #e9e4da; }
+        html[data-ms-theme="light"] body { background: #fff !important; color: #202020 !important; }
+        html[data-ms-theme="light"] .app-shell { min-height: 100dvh; color: #202020 !important; background: #fff !important; }
+        html[data-ms-theme="light"] .app-shell .text-white { color: #24221e !important; }
+        html[data-ms-theme="light"] .app-shell .text-zinc-200, html[data-ms-theme="light"] .app-shell .text-zinc-300 { color: #514d45 !important; }
+        html[data-ms-theme="light"] .app-shell .text-zinc-400, html[data-ms-theme="light"] .app-shell .text-gray-400 { color: #817b70 !important; }
+        html[data-ms-theme="light"] .app-shell [class*="border-white/"] { border-color: #e8e3d9 !important; }
+        html[data-ms-theme="light"] .app-shell [class*="bg-white/"] { background-color: rgba(255,255,255,.78) !important; }
+        html[data-ms-theme="light"] .app-shell [class*="hover:bg-white/"]:hover { background-color: #f5f5f5 !important; }
+        html[data-ms-theme="light"] .app-shell [class*="bg-[#080808]"], html[data-ms-theme="light"] .app-shell [class*="bg-[#0c0c0c]"], html[data-ms-theme="light"] .app-shell [class*="bg-zinc-950"] { background-color: #fff !important; }
+        html[data-ms-theme="light"] .app-shell input:not([type="checkbox"]), html[data-ms-theme="light"] .app-shell textarea, html[data-ms-theme="light"] .app-shell select { color: #29261f; }
+        html[data-ms-theme="light"] .app-shell input::placeholder, html[data-ms-theme="light"] .app-shell textarea::placeholder { color: #a19a8e; }
+        html[data-ms-theme="light"] .app-shell button { -webkit-tap-highlight-color: transparent; }
+        html[data-ms-theme="light"] .app-shell button:focus-visible, html[data-ms-theme="light"] .app-shell a:focus-visible, html[data-ms-theme="light"] .app-shell input:focus-visible { outline: 2px solid var(--ms-accent, #c8a878); outline-offset: 3px; }
+        .app-shell button, .app-shell a { transition-timing-function: cubic-bezier(.2,.8,.2,1); }
+        .home-welcome, .explore-hero { background: linear-gradient(135deg, rgba(28,25,20,.96), rgba(13,13,13,.96) 58%, rgba(32,27,19,.9)); box-shadow: 0 12px 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.035); }
+        .explore-header { background: linear-gradient(180deg, rgba(8,8,8,.97), rgba(8,8,8,.88) 78%, rgba(8,8,8,0)); backdrop-filter: blur(22px); }
+        .explore-tile { isolation: isolate; transform: translateZ(0); }
+        .explore-tile img { display: block; }
+        .home-screen .home-top { background: transparent; }
+        /* Feed cards stay dark in both themes: keep action contrast consistent. */
+        html[data-ms-theme="light"] .app-shell .post-card .post-username { color: #fff !important; }
+        html[data-ms-theme="light"] .app-shell .post-card .post-like-icon { color: #fff !important; }
+        html[data-ms-theme="light"] .app-shell .post-card .post-like-icon.text-gold { color: #d4b16f !important; fill: #d4b16f !important; }
+        html[data-ms-theme="light"] .app-shell .post-card .post-likes-count { color: #fff !important; }
+        .stories-rail { scrollbar-width: none; }
+        .stories-rail::-webkit-scrollbar { display: none; }
+        html[data-ms-theme="light"] .stories-rail .text-zinc-400 { color:#777 !important; }
+        html[data-ms-theme="light"] .home-welcome, html[data-ms-theme="light"] .explore-hero { background: #fff; border-color: #eeeeee; box-shadow: 0 8px 24px rgba(0,0,0,.035); }
+        html[data-ms-theme="light"] .explore-header { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.94) 78%, rgba(255,255,255,0)); }
+        @media (min-width: 768px) { .home-screen, .explore-header { max-width: 980px; margin-left: auto; margin-right: auto; } .home-screen .home-top { padding-top: 20px; } }
+        .app-nav-dock { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); box-shadow: none !important; }
+        .app-nav-dock nav { --nav-dock-bg: #fff; background: #fff !important; border: 1px solid #ececec !important; box-shadow: 0 12px 36px rgba(20,20,20,.10) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        .app-nav-dock button { color: #17191d !important; } .app-nav-dock button[aria-label="Create post"] { color: #fff !important; }
+        html[data-ms-theme="light"] .app-nav-dock nav { --nav-dock-bg: #fff; background: #fff !important; border-color: #ececec !important; box-shadow: 0 12px 36px rgba(20,20,20,.10) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        html[data-ms-theme="light"] .app-nav-dock button { color: #17191d !important; } html[data-ms-theme="light"] .app-nav-dock button[aria-label="Create post"] { color: #fff !important; }
+        .app-nav-dock button svg { transition: transform .18s ease, opacity .18s ease; }
+        .app-nav-dock button:active svg { transform: scale(.92); }
+        @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } }
+        @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 58px !important; max-width: 560px !important; } }
+
+        .reels-screen { overscroll-behavior-y: contain; scrollbar-width: none; padding-bottom: env(safe-area-inset-bottom); }
+        .reels-screen::-webkit-scrollbar { display: none; }
+        .reels-topbar { background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,0)); }
+        .reel-slide { scroll-snap-align: start; scroll-snap-stop: always; }
+        .inbox-screen, .profile-screen { max-width: 640px; margin-inline: auto; }
+        @media (prefers-reduced-motion: reduce) { .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+      `}</style>
+      <AnimatePresence mode="wait">
+        <motion.div 
+            key={activeTab}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+        >
+            {renderContent()}
+        </motion.div>
+      </AnimatePresence>
+
+      {viewingUser && (
+        <UserProfileModal
+          username={viewingUser}
+          posts={posts}
+          following={following}
+          currentUsername={userProfile.username}
+          onToggleFollow={handleToggleFollow}
+          onMessage={handleOpenChat}
+          onClose={() => setViewingUser(null)}
+        />
+      )}
+      <NavBar 
+        activeTab={activeTab} 
+        setActiveTab={setActiveTab} 
+        onOpenCreate={() => setIsCreateOpen(true)}
+         unreadNotifications={unreadNotifications} 
+      />
+
+      {/* Overlays */}
+      <AnimatePresence>
+        {activeConversationId && conversations.some(c => c.id === activeConversationId && c.status === "accepted") && (
+          <ChatDetail 
+             key="chat-detail"
+             conversation={conversations.find(c => c.id === activeConversationId)!}
+              currentUserId={session?.user?.id || ""}
+             onBack={() => setActiveConversationId(null)}
+             onSend={handleSendMessage}
+             onSendMedia={handleSendChatMedia}
+          />
+        )}
+      </AnimatePresence>
+
+      <CreateModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onShare={handleCreatePost} />
+      
+      <EditProfileModal 
+        isOpen={isEditProfileOpen} 
+        onClose={() => setIsEditProfileOpen(false)} 
+        profile={userProfile}
+        onSave={handleUpdateProfile}
+      />
+    </div>
+  );
+};
+
+// Safety net: one broken screen must never turn the whole app white.
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error("App crashed", error);
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center px-8 text-center">
+        <p className="font-script text-3xl mb-3">My Social</p>
+        <p className="text-sm text-zinc-400 mb-6">Something went wrong. Your data is safe.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="h-10 px-6 rounded-full bg-gold text-black text-[12px] uppercase tracking-[0.16em] font-medium"
+        >
+          Reload
+        </button>
+      </div>
+    );
+  }
+}
+
+// Bump DATA_VERSION only when the shape of saved data changes, and add a migration here.
+const DATA_VERSION = 1;
+try {
+  const savedVersion = Number(localStorage.getItem("mysocial_data_version") || "0");
+  if (savedVersion < DATA_VERSION) {
+    localStorage.setItem("mysocial_data_version", String(DATA_VERSION));
+  }
+} catch (e) {
+  console.error("Storage unavailable", e);
+}
+
+const root = createRoot(document.getElementById("root")!);
+root.render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>
+);
+
+export default App;

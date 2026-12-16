@@ -2545,7 +2545,7 @@ const NotificationsView: React.FC<{
       .order("created_at", { ascending: false })
       .limit(100);
     if (loadError) {
-      setError("اعلان‌ها بارگذاری نشدند. تنظیمات جدول notifications در Supabase را بررسی کن.");
+      setError("Notifications couldn't be loaded. Check the notifications table configuration.");
       setLoading(false);
       return;
     }
@@ -2583,7 +2583,7 @@ const NotificationsView: React.FC<{
     onUnreadChange(Math.max(0, items.filter(row => !row.read_at && row.id !== item.id).length));
     const { error: updateError } = await supabase.from("notifications").update({ read_at: now }).eq("id", item.id).eq("recipient_id", userId);
     if (updateError) {
-      setError("وضعیت خوانده‌شدن اعلان ذخیره نشد.");
+      setError("Couldn't save the notification's read status.");
       void loadNotifications();
     }
   };
@@ -2594,7 +2594,7 @@ const NotificationsView: React.FC<{
     onUnreadChange(0);
     const { error: updateError } = await supabase.from("notifications").update({ read_at: now }).eq("recipient_id", userId).is("read_at", null);
     if (updateError) {
-      setError("اعلان‌ها خوانده‌شده علامت‌گذاری نشدند.");
+      setError("Couldn't mark notifications as read.");
       void loadNotifications();
     }
   };
@@ -2607,7 +2607,7 @@ const NotificationsView: React.FC<{
       accept_request: accept,
     });
     if (actionError) {
-      setError("انجام درخواست ممکن نشد. دوباره تلاش کن.");
+      setError("The request couldn't be completed. Please try again.");
       setBusyRequest(null);
       return;
     }
@@ -2646,15 +2646,15 @@ const NotificationsView: React.FC<{
     const date = new Date(value);
     const sameDay = date.toDateString() === todayKey;
     return sameDay
-      ? date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
-      : date.toLocaleDateString("fa-IR", { month: "short", day: "numeric" });
+      ? date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+      : date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
   const messageFor = (item: ActivityNotification) => {
-    const actor = item.actor_display_name || (item.actor_username ? `@${item.actor_username}` : "یک کاربر");
-    if (item.type === "like") return <><strong>{actor}</strong> پستت را پسندید.</>;
-    if (item.type === "follow") return <><strong>{actor}</strong> تو را دنبال کرد.</>;
-    if (item.type === "follow_request") return <><strong>{actor}</strong> درخواست دنبال‌کردن فرستاد.</>;
-    return <><strong>{actor}</strong> درخواست دنبال‌کردنت را پذیرفت.</>;
+    const actor = item.actor_display_name || (item.actor_username ? `@${item.actor_username}` : "Someone");
+    if (item.type === "like") return <><strong>{actor}</strong> liked your post.</>;
+    if (item.type === "follow") return <><strong>{actor}</strong> started following you.</>;
+    if (item.type === "follow_request") return <><strong>{actor}</strong> sent you a follow request.</>;
+    return <><strong>{actor}</strong> accepted your follow request.</>;
   };
   const badgeFor = (item: ActivityNotification) => {
     if (item.type === "like") return <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#ff5268] text-white"><Heart className="h-3.5 w-3.5 fill-white" /></span>;
@@ -2673,12 +2673,12 @@ const NotificationsView: React.FC<{
       <button type="button" onClick={() => { void markRead(item); if (item.actor_username) onOpenUser(item.actor_username); }} className="min-w-0 flex-1 text-left">
         <p className="text-[14px] leading-[1.45] text-[#191b20]">{messageFor(item)}</p>
         <p className="mt-1 text-[12px] text-[#7c8491]">{timeLabel(item.created_at)}</p>
-        {item.type === "follow_request" && <p className="mt-1 text-[12px] text-[#737b88]">{item.request_decision === "accepted" ? "درخواست تأیید شد" : item.request_decision === "declined" ? "درخواست رد شد" : item.read_at ? "درخواست بررسی شده" : "می‌خواهی این درخواست را بپذیری؟"}</p>}
+        {item.type === "follow_request" && <p className="mt-1 text-[12px] text-[#737b88]">{item.request_decision === "accepted" ? "Request accepted" : item.request_decision === "declined" ? "Request declined" : item.read_at ? "Request reviewed" : "Would you like to accept this request?"}</p>}
       </button>
       {item.type === "follow_request" && !item.read_at ? (
         <div className="flex shrink-0 flex-col gap-1.5">
-          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, true)} className="rounded-full bg-[#111318] px-3.5 py-2 text-[11px] font-semibold text-white disabled:opacity-50">تأیید</button>
-          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, false)} className="rounded-full border border-[#cbd0d8] bg-white px-3.5 py-2 text-[11px] font-medium text-[#22252b] disabled:opacity-50">حذف</button>
+          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, true)} className="rounded-full bg-[#111318] px-3.5 py-2 text-[11px] font-semibold text-white disabled:opacity-50">Accept</button>
+          <button type="button" disabled={busyRequest === item.id} onClick={() => void respondToRequest(item, false)} className="rounded-full border border-[#cbd0d8] bg-white px-3.5 py-2 text-[11px] font-medium text-[#22252b] disabled:opacity-50">Decline</button>
         </div>
       ) : item.post_media_url ? (
         <button type="button" onClick={() => { void markRead(item); }} aria-label="Related post" className="h-[54px] w-[54px] shrink-0 overflow-hidden rounded-xl bg-[#f0f1f3]">
@@ -2692,11 +2692,11 @@ const NotificationsView: React.FC<{
   );
 
   const filterTabs: { key: NotificationFilter; label: string }[] = [
-    { key: "all", label: "همه" },
-    { key: "likes", label: "لایک‌ها" },
-    { key: "follows", label: "فالوها" },
-    { key: "requests", label: "درخواست‌ها" },
-    { key: "mentions", label: "منشن‌ها" },
+    { key: "all", label: "All" },
+    { key: "likes", label: "Likes" },
+    { key: "follows", label: "Follows" },
+    { key: "requests", label: "Requests" },
+    { key: "mentions", label: "Mentions" },
   ];
 
   return (
@@ -2705,8 +2705,8 @@ const NotificationsView: React.FC<{
         <div className="flex items-center justify-between">
           <button type="button" onClick={onBack} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f4f5f7] text-[#191b20]"><ArrowLeft className="h-5 w-5" /></button>
           <div className="text-center">
-            <h1 className="text-[22px] font-bold tracking-tight text-[#111318]">اعلان‌ها</h1>
-            <p className="mt-0.5 text-[12px] text-[#737b88]">همه فعالیت‌ها در یک نگاه</p>
+            <h1 className="text-[22px] font-bold tracking-tight text-[#111318]">Notifications</h1>
+            <p className="mt-0.5 text-[12px] text-[#737b88]">All your activity in one place</p>
           </div>
           <button type="button" onClick={() => setUnreadOnly(value => !value)} aria-label="Filter unread notifications" aria-pressed={unreadOnly} className={`flex h-11 w-11 items-center justify-center rounded-full ${unreadOnly ? "bg-[#111318] text-white" : "bg-[#f4f5f7] text-[#191b20]"}`}>
             <SlidersHorizontal className="h-5 w-5" />
@@ -2726,15 +2726,15 @@ const NotificationsView: React.FC<{
       <main className="mx-auto max-w-[760px] px-4">
         {error && <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-[12px] text-red-600">{error}</p>}
         <div className="flex items-center justify-between pb-2 pt-6">
-          <h2 className="text-[18px] font-bold text-[#17191d]">امروز</h2>
-          {unreadCount > 0 && <button type="button" onClick={() => void markAllRead()} className="flex items-center gap-1.5 text-[12px] font-medium text-[#a66d08]"><CheckCheck className="h-4 w-4" /> خواندن همه</button>}
+          <h2 className="text-[18px] font-bold text-[#17191d]">Today</h2>
+          {unreadCount > 0 && <button type="button" onClick={() => void markAllRead()} className="flex items-center gap-1.5 text-[12px] font-medium text-[#a66d08]"><CheckCheck className="h-4 w-4" /> Mark all as read</button>}
         </div>
-        {loading ? <div className="py-16 text-center text-sm text-[#8a909a]">در حال دریافت اعلان‌ها…</div> :
-          filteredItems.length === 0 ? <div className="rounded-[26px] bg-[#f7f8fa] px-6 py-12 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#a0a6b0] shadow-sm"><Bell className="h-6 w-6" /></div><h3 className="text-[15px] font-semibold text-[#242830]">اعلانی برای نمایش نیست</h3><p className="mt-1.5 text-[12px] leading-5 text-[#858c98]">{filter === "mentions" ? "اعلان منشن هنوز در این نسخه پشتیبانی نمی‌شود." : unreadOnly ? "اعلان خوانده‌نشده‌ای وجود ندارد." : "وقتی کسی با حساب تو تعامل داشته باشد، اینجا نمایش داده می‌شود."}</p></div> :
+        {loading ? <div className="py-16 text-center text-sm text-[#8a909a]">Loading notifications…</div> :
+          filteredItems.length === 0 ? <div className="rounded-[26px] bg-[#f7f8fa] px-6 py-12 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#a0a6b0] shadow-sm"><Bell className="h-6 w-6" /></div><h3 className="text-[15px] font-semibold text-[#242830]">No notifications yet</h3><p className="mt-1.5 text-[12px] leading-5 text-[#858c98]">{filter === "mentions" ? "Mentions aren't supported yet." : unreadOnly ? "There are no unread notifications." : "When someone interacts with your account, you'll see it here."}</p></div> :
           <>
             {todayItems.length > 0 && <div className="space-y-1">{todayItems.map(renderItem)}</div>}
-            {yesterdayItems.length > 0 && <><div className="flex items-center justify-between border-t border-[#edf0f3] pb-2 pt-6"><h2 className="text-[18px] font-bold text-[#17191d]">دیروز</h2><span className="text-[12px] text-[#a66d08]">{yesterdayItems.length} اعلان</span></div><div className="space-y-1">{yesterdayItems.map(renderItem)}</div></>}
-            {olderItems.length > 0 && <><div className="flex items-center justify-between border-t border-[#edf0f3] pb-2 pt-6"><h2 className="text-[18px] font-bold text-[#17191d]">قدیمی‌تر</h2><span className="text-[12px] text-[#a66d08]">{olderItems.length} اعلان</span></div><div className="space-y-1">{olderItems.map(renderItem)}</div></>}
+            {yesterdayItems.length > 0 && <><div className="flex items-center justify-between border-t border-[#edf0f3] pb-2 pt-6"><h2 className="text-[18px] font-bold text-[#17191d]">Yesterday</h2><span className="text-[12px] text-[#a66d08]">{yesterdayItems.length} notifications</span></div><div className="space-y-1">{yesterdayItems.map(renderItem)}</div></>}
+            {olderItems.length > 0 && <><div className="flex items-center justify-between border-t border-[#edf0f3] pb-2 pt-6"><h2 className="text-[18px] font-bold text-[#17191d]">Earlier</h2><span className="text-[12px] text-[#a66d08]">{olderItems.length} notifications</span></div><div className="space-y-1">{olderItems.map(renderItem)}</div></>}
           </>
         }
       </main>

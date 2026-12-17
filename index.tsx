@@ -3686,7 +3686,8 @@ const App: React.FC = () => {
       const { data: relations, error: relationError } = await supabase
         .from("follows")
         .select("following_id")
-        .eq("follower_id", userId);
+        .eq("follower_id", userId)
+        .eq("status", "accepted");
       if (relationError) {
         console.error("Could not load following relationships", relationError);
         return;
@@ -3720,9 +3721,11 @@ const App: React.FC = () => {
       if (error) { console.error("Could not unfollow", error); return; }
       setFollowing(prev => prev.filter(u => u !== username));
     } else {
-      const { error } = await supabase.rpc("request_follow", { target_user: target.id });
+      const { data: followStatus, error } = await supabase.rpc("request_follow", { target_user: target.id });
       if (error) { console.error("Could not follow", error); return; }
-      setFollowing(prev => prev.includes(username) ? prev : [...prev, username]);
+      if (followStatus === "accepted") {
+        setFollowing(prev => prev.includes(username) ? prev : [...prev, username]);
+      }
     }
   };
 

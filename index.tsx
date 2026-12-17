@@ -1264,21 +1264,61 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, pr
 // 5. Chat Components
 
 interface SharePostDialogProps {
-  post: Post; conversations: Conversation[]; onClose: () => void; onShare: (conversationId: string) => Promise<void>;
+  post: Post;
+  currentUserId: string;
+  onClose: () => void;
+  onShare: (username: string) => Promise<void>;
 }
-const SharePostDialog: React.FC<SharePostDialogProps> = ({ post, conversations, onClose, onShare }) => {
-  const [query, setQuery] = useState(""); const [busyId, setBusyId] = useState<string | null>(null);
-  const available = conversations.filter(c => c.status === "accepted" && `${c.user.name} ${c.user.username}`.toLowerCase().includes(query.trim().toLowerCase()));
+const SharePostDialog: React.FC<SharePostDialogProps> = ({ post, currentUserId, onClose, onShare }) => {
+  const [query, setQuery] = useState("");
+  const [busyUsername, setBusyUsername] = useState<string | null>(null);
+  const [mutualPeople, setMutualPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
+  const [loadingPeople, setLoadingPeople] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    const loadMutualPeople = async () => {
+      if (!currentUserId) { setMutualPeople([]); setLoadingPeople(false); return; }
+      setLoadingPeople(true);
+      const { data: outgoing, error: outgoingError } = await supabase
+        .from("follows").select("following_id").eq("follower_id", currentUserId).eq("status", "accepted");
+      if (outgoingError) { console.error("Could not load mutual-follow suggestions", outgoingError); if (!cancelled) setLoadingPeople(false); return; }
+      const followedIds = [...new Set((outgoing || []).map(row => row.following_id).filter(Boolean))];
+      if (!followedIds.length) { if (!cancelled) { setMutualPeople([]); setLoadingPeople(false); } return; }
+      const { data: incoming, error: incomingError } = await supabase
+        .from("follows").select("follower_id").eq("following_id", currentUserId).eq("status", "accepted").in("follower_id", followedIds);
+      if (incomingError) { console.error("Could not resolve mutual follows", incomingError); if (!cancelled) setLoadingPeople(false); return; }
+      const mutualIds = [...new Set((incoming || []).map(row => row.follower_id).filter(Boolean))];
+      if (!mutualIds.length) { if (!cancelled) { setMutualPeople([]); setLoadingPeople(false); } return; }
+      const { data: profiles, error: profilesError } = await supabase
+        .from("profiles").select("id,username,display_name,avatar_url").in("id", mutualIds);
+      if (profilesError) console.error("Could not load suggested profiles", profilesError);
+      if (!cancelled) {
+        setMutualPeople((profiles || []).filter(person => person.username).sort((a,b) => (a.display_name || a.username).localeCompare(b.display_name || b.username)));
+        setLoadingPeople(false);
+      }
+    };
+    void loadMutualPeople();
+    return () => { cancelled = true; };
+  }, [currentUserId]);
+  const normalizedQuery = query.trim().toLowerCase();
+  const available = mutualPeople.filter(person => `${person.display_name || ""} ${person.username}`.toLowerCase().includes(normalizedQuery));
   const isReel = Boolean(post.isReel || post.videoUrl || post.videoKey);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-3 backdrop-blur-sm sm:items-center">
       <button type="button" aria-label="Close share dialog" onClick={onClose} className="absolute inset-0 cursor-default" />
       <motion.section initial={{ y: 28, opacity: 0, scale: .98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 20, opacity: 0 }} className="relative z-10 max-h-[82dvh] w-full max-w-md overflow-hidden rounded-[28px] border border-[#e9e1d4] bg-white text-[#28241e] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#eee9e1] px-5 py-4"><div><h2 className="text-base font-semibold">Share {isReel ? "Reel" : "Post"}</h2><p className="mt-0.5 text-[11px] text-[#938979]">Send this content in a private chat</p></div><button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f2ec] text-[#6e6558]">×</button></div>
+        <div className="flex items-center justify-between border-b border-[#eee9e1] px-5 py-4"><div><h2 className="text-base font-semibold">Share {isReel ? "Reel" : "Post"}</h2><p className="mt-0.5 text-[11px] text-[#938979]">Suggested people you follow each other</p></div><button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f2ec] text-[#6e6558]">×</button></div>
         <div className="flex items-center gap-3 border-b border-[#eee9e1] p-4"><div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#171717]">{(post.videoUrl || post.videoKey) ? <video src={post.videoUrl} poster={post.image} muted playsInline className="h-full w-full object-cover" /> : <img src={post.image} alt="" className="h-full w-full object-cover" />}</div><div className="min-w-0"><p className="text-xs font-semibold">@{post.user}</p><p className="mt-1 line-clamp-2 text-xs leading-5 text-[#7d7569]">{post.caption || (isReel ? "A reel from My Social" : "A post from My Social")}</p></div><span className="ml-auto shrink-0 rounded-full bg-[#f6f1e8] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-[#92754d]">{isReel ? "Reel" : "Post"}</span></div>
-        <div className="p-4"><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search conversations…" className="h-11 w-full rounded-2xl border border-[#e9e3d9] bg-[#faf9f6] px-4 text-sm outline-none focus:border-[#c5a474]" /></div>
-        <div className="max-h-[42dvh] overflow-y-auto px-3 pb-3">{available.length ? available.map(c => <button key={c.id} type="button" disabled={busyId !== null} onClick={async () => { setBusyId(c.id); try { await onShare(c.id); } finally { setBusyId(null); } }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-[#f8f5ef] disabled:opacity-55"><img src={c.user.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&fit=crop"} alt="" className="h-11 w-11 rounded-full object-cover" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{c.user.name}</span><span className="mt-0.5 block truncate text-[11px] text-[#968d80]">@{c.user.username}</span></span><span className="rounded-full bg-[#29251f] px-4 py-2 text-[10px] font-semibold text-white">{busyId === c.id ? "Sending…" : "Send"}</span></button>) : <p className="px-4 py-8 text-center text-xs leading-5 text-[#938979]">No accepted conversations found. Start or accept a chat first.</p>}</div>
-        <div className="border-t border-[#eee9e1] px-5 py-3 text-center text-[10px] text-[#a1988b]">Only accepted conversations are available for sharing.</div>
+        <div className="p-4"><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filter suggested people…" className="h-11 w-full rounded-2xl border border-[#e9e3d9] bg-[#faf9f6] px-4 text-sm outline-none focus:border-[#c5a474]" /></div>
+        <div className="max-h-[42dvh] overflow-y-auto px-3 pb-3">
+          {loadingPeople ? <p className="px-4 py-8 text-center text-xs text-[#938979]">Loading your mutual follows…</p> :
+            available.length ? available.map(person => <button key={person.id} type="button" disabled={busyUsername !== null} onClick={async () => { setBusyUsername(person.username); try { await onShare(person.username); } finally { setBusyUsername(null); } }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-[#f8f5ef] disabled:opacity-55">
+              {person.avatar_url ? <img src={person.avatar_url} alt="" className="h-11 w-11 rounded-full object-cover" /> : <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f2ede4] text-sm font-semibold text-[#92754d]">{(person.username || "?").slice(0,1).toUpperCase()}</div>}
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{person.display_name || person.username}</span><span className="mt-0.5 block truncate text-[11px] text-[#968d80]">@{person.username}</span></span>
+              <span className="rounded-full bg-[#29251f] px-4 py-2 text-[10px] font-semibold text-white">{busyUsername === person.username ? "Sending…" : "Send"}</span>
+            </button>) : <p className="px-4 py-8 text-center text-xs leading-5 text-[#938979]">{mutualPeople.length ? "No matching people." : "No mutual follows yet. People who follow you back will appear here automatically."}</p>}
+        </div>
+        <div className="border-t border-[#eee9e1] px-5 py-3 text-center text-[10px] text-[#a1988b]">Your mutual follows appear here automatically — no username search required.</div>
       </motion.section>
     </motion.div>
   );
@@ -4134,10 +4174,24 @@ const App: React.FC = () => {
     setActiveConversationId(conversationId);
   };
 
-  const handleSharePostToConversation = async (conversationId: string) => {
+  const handleSharePostToConversation = async (username: string) => {
     const post = sharePostDraft, senderId = session?.user?.id;
-    const conversation = conversations.find(item => item.id === conversationId && item.status === "accepted");
-    if (!post || !senderId || !conversation || post.isDemo) { alert("This content cannot be shared in this conversation."); return; }
+    if (!post || !senderId || !username || post.isDemo) { alert("This content cannot be shared."); return; }
+    let conversation = conversations.find(item => item.user.username === username && item.status === "accepted");
+    let conversationId = conversation?.id;
+    if (!conversationId) {
+      const { data: target, error: targetError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (targetError || !target?.id) { alert("This account could not be found."); return; }
+      const { data: createdId, error: createError } = await supabase.rpc("create_conversation", { other_user: target.id });
+      if (createError || !createdId) { alert(createError?.message || "Could not start this conversation."); return; }
+      const { data: created, error: statusError } = await supabase.from("conversations").select("id,status").eq("id", createdId).maybeSingle();
+      if (statusError || created?.status !== "accepted") {
+        await refreshConversations();
+        alert(statusError?.message || "This person must accept the message request before receiving shared content.");
+        return;
+      }
+      conversationId = created.id;
+    }
     const body = "MSPOST:" + JSON.stringify({ postId: String(post.id) });
     const { error } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: senderId, body });
     if (error) { console.error("Post share failed", error); alert(error.message || "Could not share this post."); return; }
@@ -4347,7 +4401,7 @@ const App: React.FC = () => {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{sharePostDraft && <SharePostDialog post={sharePostDraft} conversations={conversations} onClose={() => setSharePostDraft(null)} onShare={handleSharePostToConversation} />}</AnimatePresence>
+      <AnimatePresence>{sharePostDraft && <SharePostDialog post={sharePostDraft} currentUserId={session?.user?.id || ""} onClose={() => setSharePostDraft(null)} onShare={handleSharePostToConversation} />}</AnimatePresence>
       <CreateModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onShare={handleCreatePost} />
       
       <EditProfileModal 

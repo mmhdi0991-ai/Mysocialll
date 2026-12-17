@@ -178,6 +178,7 @@ interface Conversation {
   };
   messages: Message[];
   unreadCount: number;
+  historyLoaded?: boolean;
 }
 
 // --- Mock Data ---
@@ -3466,6 +3467,102 @@ const ComingSoon: React.FC<ComingSoonProps> = ({ title, icon: Icon }) => (
     </div>
 );
 
+// ---------- Direct messages: shared mapping helpers ----------
+type DmMessageRow = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string };
+
+const parseMediaBody = (body: string): { type: "image" | "audio"; path: string } | null => {
+  try {
+    const media = JSON.parse(body.slice(8)) as { type: "image" | "audio"; path?: string };
+    return media.path ? { type: media.type, path: media.path } : null;
+  } catch { return null; }
+};
+
+const parsePostBody = (body: string): string | null => {
+  try {
+    const ref = JSON.parse(body.slice(7)) as { postId?: string };
+    return ref.postId ? String(ref.postId) : null;
+  } catch { return null; }
+};
+
+const toUiMessage = (row: DmMessageRow, sharedPostById: Map<string, SharedPostPreview>, signedByPath: Map<string, string>): Message => {
+  const body = typeof row.body === "string" ? row.body : "";
+  const timestamp = new Date(row.created_at);
+  if (body.startsWith("MSPOST:")) {
+    const postId = parsePostBody(body);
+    if (postId) {
+      const sharedPost = sharedPostById.get(postId) || null;
+      return { id: row.id, text: sharedPost?.mediaType === "video" ? "Shared a reel" : "Shared a post", senderId: row.sender_id, timestamp, isSharedPost: true, sharedPost };
+    }
+  }
+  if (body.startsWith("MSMEDIA:")) {
+    const media = parseMediaBody(body);
+    if (media) {
+      const mediaUrl = signedByPath.get(media.path);
+      return { id: row.id, text: "", senderId: row.sender_id, timestamp, mediaType: media.type, ...(mediaUrl ? { mediaUrl } : {}) };
+    }
+  }
+  return { id: row.id, text: body, senderId: row.sender_id, timestamp };
+};
+
+const resolveSharedPosts = async (rows: DmMessageRow[]): Promise<Map<string, SharedPostPreview>> => {
+  const result = new Map<string, SharedPostPreview>();
+  const postIds = [...new Set(rows.flatMap(row => (typeof row.body === "string" && row.body.startsWith("MSPOST:") ? [parsePostBody(row.body)] : [])).filter((id): id is string => !!id))];
+  if (!postIds.length) return result;
+  const { data: posts, error } = await supabase.from("posts").select("id,user_id,media_url,media_type,caption").in("id", postIds);
+  if (error) { console.error("Could not resolve shared post previews", error); return result; }
+  const ownerIds = [...new Set((posts || []).map(post => post.user_id))];
+  const ownersResult = ownerIds.length ? await supabase.from("profiles").select("id,username,display_name").in("id", ownerIds) : null;
+  const ownerById = new Map((ownersResult?.data || []).map(owner => [owner.id, owner]));
+  (posts || []).forEach(post => {
+    const owner = ownerById.get(post.user_id);
+    result.set(String(post.id), {
+      postId: String(post.id),
+      creator: owner?.username || owner?.display_name || "Member",
+      mediaUrl: post.media_url,
+      mediaType: post.media_type === "video" ? "video" : "image",
+      caption: post.caption || "",
+    });
+  });
+  return result;
+};
+
+const signMediaRows = async (rows: DmMessageRow[]): Promise<Map<string, string>> => {
+  const result = new Map<string, string>();
+  const paths = [...new Set(rows.flatMap(row => {
+    if (typeof row.body !== "string" || !row.body.startsWith("MSMEDIA:")) return [];
+    const media = parseMediaBody(row.body);
+    return media ? [media.path] : [];
+  }))];
+  if (!paths.length) return result;
+  const { data, error } = await supabase.storage.from("chat-media").createSignedUrls(paths, 3600);
+  if (error) { console.error("Could not sign chat media URLs", error); return result; }
+  (data || []).forEach(item => { if (item.path && item.signedUrl) result.set(item.path, item.signedUrl); });
+  return result;
+};
+
+const sortByLastMessage = (list: Conversation[]): Conversation[] =>
+  [...list].sort((a, b) =>
+    (b.messages[b.messages.length - 1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length - 1]?.timestamp.getTime() || 0));
+
+const loadLatestMessages = async (conversationIds: string[]): Promise<DmMessageRow[]> => {
+  if (!conversationIds.length) return [];
+  const { data, error } = await supabase.rpc("inbox_last_messages", { conversation_ids: conversationIds });
+  if (!error && data) return data as DmMessageRow[];
+  if (error) console.warn("inbox_last_messages is missing; run supabase/dm_performance.sql. Using fallback.", error.message);
+  const { data: fallback, error: fallbackError } = await supabase.from("messages")
+    .select("id,conversation_id,sender_id,body,created_at")
+    .in("conversation_id", conversationIds)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (fallbackError) { console.error("Could not load inbox previews", fallbackError); return []; }
+  const seen = new Set<string>();
+  const latest: DmMessageRow[] = [];
+  for (const row of (fallback || []) as DmMessageRow[]) {
+    if (!seen.has(row.conversation_id)) { seen.add(row.conversation_id); latest.push(row); }
+  }
+  return latest;
+};
+
 // --- Main App Component ---
 const App: React.FC = () => {
   const [session, setSession] = useState<Session | null>(null);
@@ -3990,6 +4087,9 @@ const App: React.FC = () => {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [sharePostDraft, setSharePostDraft] = useState<Post | null>(null);
 
+  const conversationsRef = useRef<Conversation[]>([]);
+  conversationsRef.current = conversations;
+
   const refreshConversations = async () => {
     const currentUserId = session?.user?.id;
     if (!currentUserId) { setConversations([]); return; }
@@ -3997,111 +4097,79 @@ const App: React.FC = () => {
     if (membershipError) { console.error("Could not load conversations", membershipError); return; }
     const conversationIds = [...new Set((memberships || []).map(row => row.conversation_id))];
     if (!conversationIds.length) { setConversations([]); return; }
-    const [{ data: conversationRows, error: conversationError }, { data: memberRows, error: memberError }, { data: messageRows, error: messageError }] = await Promise.all([
+    const [{ data: conversationRows, error: conversationError }, { data: memberRows, error: memberError }] = await Promise.all([
       supabase.from("conversations").select("id,status,requested_by").in("id", conversationIds),
       supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
-      supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(300),
     ]);
-    if (conversationError || memberError || messageError) { console.error("Could not load direct messages", conversationError || memberError || messageError); return; }
+    if (conversationError || memberError) { console.error("Could not load direct messages", conversationError || memberError); return; }
     const visibleRows = (conversationRows || []).filter(row => row.status === "accepted" || row.status === "pending");
     const visibleIds = new Set(visibleRows.map(row => row.id));
     const otherIds = [...new Set((memberRows || []).filter(row => visibleIds.has(row.conversation_id) && row.user_id !== currentUserId).map(row => row.user_id))];
     if (!otherIds.length) { setConversations([]); return; }
-    const mediaRefs = (messageRows || []).flatMap(message => {
-      if (typeof message.body !== "string" || !message.body.startsWith("MSMEDIA:")) return [];
-      try {
-        const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
-        return media.path ? [{ path: media.path, type: media.type }] : [];
-      } catch { return []; }
-    });
-    const mediaPaths = [...new Set(mediaRefs.map(media => media.path))];
-    const sharedPostRefs = [...new Set((messageRows || []).flatMap(message => {
-      if (typeof message.body !== "string" || !message.body.startsWith("MSPOST:")) return [];
-      try { const ref = JSON.parse(message.body.slice(7)) as { postId?: string }; return ref.postId ? [ref.postId] : []; } catch { return []; }
-    }))];
-    // Run independent inbox lookups together to avoid serial network round trips.
-    const [profilesResult, sharedPostsResult] = await Promise.all([
-      supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds),
-      sharedPostRefs.length
-        ? supabase.from("posts").select("id,user_id,media_url,media_type,caption").in("id", sharedPostRefs)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-    const { data: profiles, error: profileError } = profilesResult;
-    const { data: sharedPostRows, error: sharedPostError } = sharedPostsResult;
+
+    const latestRows = await loadLatestMessages([...visibleIds]);
+    const latestByConversation = new Map(latestRows.map(row => [row.conversation_id, row]));
+    const sharedPostById = await resolveSharedPosts(latestRows);
+    const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
     if (profileError) { console.error("Could not load chat profiles", profileError); return; }
-    if (sharedPostError) console.error("Could not resolve shared post previews", sharedPostError);
     const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
-    const sharedOwnerIds = [...new Set((sharedPostRows || []).map(post => post.user_id))];
-    const { data: sharedOwnerProfiles } = sharedOwnerIds.length
-      ? await supabase.from("profiles").select("id,username,display_name").in("id", sharedOwnerIds)
-      : { data: [] };
-    const sharedOwnerById = new Map((sharedOwnerProfiles || []).map(profile => [profile.id, profile]));
-    const sharedPostById = new Map((sharedPostRows || []).map(post => {
-      const owner = sharedOwnerById.get(post.user_id);
-      return [String(post.id), { postId: String(post.id), creator: owner?.username || owner?.display_name || "Member", mediaUrl: post.media_url, mediaType: post.media_type === "video" ? "video" : "image", caption: post.caption || "" } as SharedPostPreview];
-    }));
-    const messagesByConversation = new Map<string, NonNullable<typeof messageRows>>();
-    (messageRows || []).forEach(message => {
-      const current = messagesByConversation.get(message.conversation_id) || [];
-      current.push(message);
-      messagesByConversation.set(message.conversation_id, current);
-    });
-    for (const conversationId of conversationIds) {
-      const rows = [...(messagesByConversation.get(conversationId) || [])].reverse();
-      const mappedMessages = rows.map(message => {
-        if (typeof message.body === "string" && message.body.startsWith("MSPOST:")) {
-          try {
-            const ref = JSON.parse(message.body.slice(7)) as { postId: string };
-            const sharedPost = sharedPostById.get(String(ref.postId)) || null;
-            return { id: message.id, text: sharedPost?.mediaType === "video" ? "Shared a reel" : "Shared a post", senderId: message.sender_id, timestamp: new Date(message.created_at), isSharedPost: true, sharedPost } as Message;
-          } catch (error) { console.error("Could not parse shared post message", error); }
-        }
-        if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
-          try {
-            const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
-            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type } as Message;
-          } catch (error) { console.error("Could not resolve chat media", error); }
-        }
-        return { id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) } as Message;
-      });
-      messagesByConversation.set(conversationId, mappedMessages);
-    }
-    const mapped: Conversation[] = visibleRows.map(row => {
+
+    const mapped: Conversation[] = [];
+    for (const row of visibleRows) {
       const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
       const profile = otherMember ? profileById.get(otherMember.user_id) : null;
-      if (!profile) return null;
-      return {
+      if (!profile) continue;
+      const latest = latestByConversation.get(row.id);
+      mapped.push({
         id: row.id,
         status: row.status,
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
-        messages: messagesByConversation.get(row.id) || [],
+        messages: latest ? [toUiMessage(latest, sharedPostById, new Map())] : [],
         unreadCount: 0,
-      };
-    }).filter((item): item is Conversation => item !== null);
-    mapped.sort((a,b) => (b.messages[b.messages.length-1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length-1]?.timestamp.getTime() || 0));
-    // Render the inbox immediately; signed media URLs are hydrated after the text inbox is visible.
-    setConversations(mapped);
-    if (mediaPaths.length) {
-      void supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600).then(({ data, error }) => {
-        if (error) { console.error("Could not sign chat media URLs", error); return; }
-        const signedByPath = new Map((data || []).map(item => [item.path, item.signedUrl]));
-        setConversations(current => current.map(conversation => ({
-          ...conversation,
-          messages: conversation.messages.map(message => {
-            if (!message.mediaType) return message;
-            const source = (messageRows || []).find(row => row.id === message.id);
-            if (!source || typeof source.body !== "string" || !source.body.startsWith("MSMEDIA:")) return message;
-            try {
-              const media = JSON.parse(source.body.slice(8)) as { path?: string };
-              const signedUrl = media.path ? signedByPath.get(media.path) : undefined;
-              return signedUrl ? { ...message, mediaUrl: signedUrl } : message;
-            } catch { return message; }
-          }),
-        })));
+        historyLoaded: false,
       });
     }
+
+    setConversations(current => {
+      const previous = new Map(current.map(item => [item.id, item]));
+      return sortByLastMessage(mapped.map(next => {
+        const old = previous.get(next.id);
+        if (!old?.historyLoaded) return next;
+        const known = new Set(old.messages.map(message => message.id));
+        return {
+          ...old,
+          status: next.status,
+          requestedBy: next.requestedBy,
+          user: next.user,
+          messages: [...old.messages, ...next.messages.filter(message => !known.has(message.id))],
+        };
+      }));
+    });
   };
+
+  const loadConversationHistory = async (conversationId: string) => {
+    const { data, error } = await supabase.from("messages")
+      .select("id,conversation_id,sender_id,body,created_at")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (error) { console.error("Could not load this conversation", error); return; }
+    const rows = [...((data || []) as DmMessageRow[])].reverse();
+    const [sharedPostById, signedByPath] = await Promise.all([resolveSharedPosts(rows), signMediaRows(rows)]);
+    const fetched = rows.map(row => toUiMessage(row, sharedPostById, signedByPath));
+    const fetchedIds = new Set(fetched.map(message => message.id));
+    setConversations(current => sortByLastMessage(current.map(item => {
+      if (item.id !== conversationId) return item;
+      const extra = item.messages.filter(message => !fetchedIds.has(message.id));
+      return { ...item, historyLoaded: true, messages: [...fetched, ...extra] };
+    })));
+  };
+
+  const activeNeedsHistory = conversations.find(item => item.id === activeConversationId && !item.historyLoaded)?.id ?? null;
+  useEffect(() => {
+    if (activeNeedsHistory) void loadConversationHistory(activeNeedsHistory);
+  }, [activeNeedsHistory]);
 
   useEffect(() => {
     void refreshConversations();
@@ -4109,10 +4177,24 @@ const App: React.FC = () => {
     let refreshTimer: number | undefined;
     const scheduleRefresh = () => {
       if (refreshTimer) window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => { void refreshConversations(); }, 250);
+      refreshTimer = window.setTimeout(() => { void refreshConversations(); }, 400);
     };
-    const channel = supabase.channel(`direct-messages-${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh)
+    const channel = supabase.channel("direct-messages-" + session.user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
+        const row = payload.new as DmMessageRow;
+        const target = conversationsRef.current.find(item => item.id === row.conversation_id);
+        if (!target) { scheduleRefresh(); return; }
+        const body = typeof row.body === "string" ? row.body : "";
+        if (body.startsWith("MSMEDIA:") || body.startsWith("MSPOST:")) { scheduleRefresh(); return; }
+        if (target.messages.some(message => message.id === row.id)) return;
+        const message = toUiMessage(row, new Map(), new Map());
+        setConversations(current => sortByLastMessage(current.map(item =>
+          item.id === row.conversation_id ? { ...item, messages: [...item.messages, message] } : item
+        )));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
+        if (payload.eventType !== "INSERT") scheduleRefresh();
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, scheduleRefresh)
       .subscribe();
     return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };

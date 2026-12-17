@@ -836,8 +836,9 @@ interface PostCardProps {
   onOpenUser: (username: string) => void;
   onLike: (username: string, postId: number | string, liked: boolean) => void;
   onSharePost: (post: Post) => void;
+  onSubmitComment: (postId: number | string, text: string, isDemo: boolean) => Promise<Comment | null>;
 }
-const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike, onSharePost }) => {
+const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike, onSharePost, onSubmitComment }) => {
   const [isLiked, setIsLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [showHeart, setShowHeart] = useState(false);
@@ -866,14 +867,12 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
     if (!isOwn && !post.isDemo) onLike(post.user, post.id, !isLiked);
   };
 
-  const submitComment = (e?: React.FormEvent) => {
+  const submitComment = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!newComment.trim()) return;
-    const comment: Comment = {
-      id: Date.now(),
-      user: "alex_designs", // Mocked current user
-      text: newComment.trim(),
-    };
+    const text = newComment.trim();
+    if (!text) return;
+    const comment = await onSubmitComment(post.id, text, Boolean(post.isDemo));
+    if (!comment) return;
     setComments(prev => [...prev, comment]);
     setNewComment("");
   };
@@ -2915,13 +2914,14 @@ interface HomeViewProps {
   onViewStory: (story: Story) => void;
   onLike: (username: string, postId: number | string, liked: boolean) => void;
   onSharePost: (post: Post) => void;
+  onSubmitComment: (postId: number | string, text: string, isDemo: boolean) => Promise<Comment | null>;
   onOpenNotifications: () => void;
   onOpenInbox: () => void;
   unreadNotifications: number;
   unreadMessages: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onSharePost, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onSharePost, onSubmitComment, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const displayStories = following.length >= 10 ? stories : [...stories, ...DEFAULT_DEMO_STORIES];
     // Keep starter/demo posts visible until ten real, accepted follows are established.
@@ -2977,6 +2977,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                         onOpenUser={onOpenUser}
                         onLike={onLike}
                         onSharePost={onSharePost}
+                        onSubmitComment={onSubmitComment}
                     />
                 ))}
             </div>
@@ -3880,6 +3881,24 @@ const App: React.FC = () => {
     }
   };
 
+  const handleSubmitPostComment = async (postId: number | string, body: string, isDemo: boolean): Promise<Comment | null> => {
+    if (!session?.user?.id || !body.trim()) return null;
+    if (isDemo) {
+      return { id: `demo-comment-${Date.now()}`, user: userProfile.username || "You", text: body.trim(), avatar: userProfile.avatar || "" };
+    }
+    const { data, error } = await supabase
+      .from("comments")
+      .insert({ post_id: String(postId), user_id: session.user.id, body: body.trim() })
+      .select("id")
+      .single();
+    if (error || !data) {
+      console.error("Could not save post comment", error);
+      alert("Comment could not be posted. Please try again.");
+      return null;
+    }
+    return { id: data.id, user: userProfile.username || "You", text: body.trim(), avatar: userProfile.avatar || "" };
+  };
+
   const handleLikeNotification = async (username: string, postId: number | string, liked: boolean) => {
     if (!session?.user?.id || !username || username === userProfile.username) return;
     const likeResult = liked
@@ -4363,7 +4382,7 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onSubmitComment={handleSubmitPostComment} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
         case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} onSharePost={setSharePostDraft} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
@@ -4389,7 +4408,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onSubmitComment={handleSubmitPostComment} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
     }
   };
 

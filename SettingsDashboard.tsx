@@ -131,11 +131,11 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       .bg-gold, .bg-primary { background-color: var(--ms-accent) !important; }
       .text-gold, .text-primary { color: var(--ms-accent) !important; }
       .border-gold, .border-primary { border-color: var(--ms-accent) !important; }
-      html[data-ms-theme="light"] body { background: #f4f2ee !important; color: #181818 !important; }
-      html[data-ms-theme="light"] .bg-background, html[data-ms-theme="light"] .bg-black { background-color: #f4f2ee !important; }
+      html[data-ms-theme="light"] body { background: #ffffff !important; color: #181818 !important; }
+      html[data-ms-theme="light"] .bg-background, html[data-ms-theme="light"] .bg-black { background-color: #ffffff !important; }
       html[data-ms-theme="light"] .text-white { color: #191919 !important; }
       html[data-ms-theme="light"] .text-gray-400, html[data-ms-theme="light"] .text-zinc-400 { color: #686868 !important; }
-      html[data-ms-theme="light"] .explore-header { background: rgba(250,249,246,.94) !important; border-bottom-color: #e8e4dc !important; box-shadow: 0 8px 24px rgba(30,25,15,.045); }
+      html[data-ms-theme="light"] .explore-header { background: rgba(255,255,255,.96) !important; border-bottom-color: #e8e4dc !important; box-shadow: 0 8px 24px rgba(30,25,15,.045); }
       html[data-ms-theme="light"] .explore-header h2 { color: #171717 !important; }
       html[data-ms-theme="light"] .explore-header .text-zinc-500 { color: #858078 !important; }
       html[data-ms-theme="light"] .explore-header input[type="search"] { background: #fff !important; color: #242424 !important; border-color: #e4e0d8 !important; box-shadow: 0 2px 8px rgba(25,20,10,.035); }
@@ -165,7 +165,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       .chat-message-input::placeholder { color:#77736d; }
       .chat-send-btn { background:linear-gradient(145deg,#ead8b8,#bd9965); color:#17130d; box-shadow:0 4px 14px rgba(189,153,101,.2); }
       html[data-ms-theme="light"] .chat-shell { background:#f7f6f2; color:#24221e; }
-      html[data-ms-theme="light"] .chat-header { background:rgba(250,249,246,.96); border-bottom-color:#e8e3da; box-shadow:0 8px 28px rgba(40,32,20,.045); }
+      html[data-ms-theme="light"] .chat-header { background:rgba(255,255,255,.98); border-bottom-color:#e8e3da; box-shadow:0 8px 28px rgba(40,32,20,.045); }
       html[data-ms-theme="light"] .chat-icon-btn { color:#66563e; border-color:#e6e0d6; background:#fff; }
       html[data-ms-theme="light"] .chat-avatar-status { border-color:#faf9f6; }
       html[data-ms-theme="light"] .chat-muted { color:#858078; }
@@ -177,7 +177,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       html[data-ms-theme="light"] .chat-bubble-incoming { color:#35312b; background:#fff; }
       html[data-ms-theme="light"] .chat-bubble-outgoing { color:#211a10; background:linear-gradient(145deg,#ead8b8,#d6b98d); }
       html[data-ms-theme="light"] .chat-outgoing-meta { color:rgba(35,27,17,.62); }
-      html[data-ms-theme="light"] .chat-composer-wrap { background:rgba(250,249,246,.97); border-top-color:#e8e2d8; }
+      html[data-ms-theme="light"] .chat-composer-wrap { background:rgba(255,255,255,.98); border-top-color:#e8e2d8; }
       html[data-ms-theme="light"] .chat-composer { background:#fff; border-color:#e6ddce; box-shadow:0 8px 28px rgba(40,32,20,.07); }
       html[data-ms-theme="light"] .chat-tool-btn { color:#92764e; border-color:#eadfce; background:#f8f4ec; }
       html[data-ms-theme="light"] .chat-message-input { color:#29251f; }

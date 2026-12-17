@@ -4393,7 +4393,51 @@ const App: React.FC = () => {
     }
   };
 
-  if (authLoading) return <div className="min-h-screen bg-[#070707] flex items-center justify-center text-[#d4b98c] text-sm">Loading My Social...</div>;
+  if (authLoading) return (
+    <main className="min-h-screen bg-white px-4 py-5 text-[#191816] dark:bg-[#0b0b0a]" role="status" aria-label="Loading My Social">
+      <div className="mx-auto w-full max-w-[520px]">
+        <header className="flex items-center justify-between border-b border-black/[0.06] pb-5 dark:border-white/[0.08]">
+          <div className="flex items-center gap-3">
+            <div className="ms-skeleton h-9 w-9 rounded-2xl" />
+            <div className="space-y-2">
+              <div className="ms-skeleton h-3 w-24 rounded-full" />
+              <div className="ms-skeleton h-2 w-16 rounded-full opacity-60" />
+            </div>
+          </div>
+          <div className="ms-skeleton h-9 w-9 rounded-full" />
+        </header>
+        <section className="space-y-5 pt-6" aria-hidden="true">
+          <div className="flex gap-4 overflow-hidden">
+            {Array.from({ length: 5 }, (_, i) => <div key={i} className="shrink-0 space-y-2">
+              <div className="ms-skeleton h-14 w-14 rounded-full" />
+              <div className="ms-skeleton mx-auto h-2 w-10 rounded-full" />
+            </div>)}
+          </div>
+          <article className="overflow-hidden rounded-[24px] border border-black/[0.06] p-3 dark:border-white/[0.08]">
+            <div className="mb-3 flex items-center gap-3 px-1">
+              <div className="ms-skeleton h-10 w-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <div className="ms-skeleton h-3 w-28 rounded-full" />
+                <div className="ms-skeleton h-2 w-16 rounded-full" />
+              </div>
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+            </div>
+            <div className="ms-skeleton aspect-[4/5] w-full rounded-[18px]" />
+            <div className="flex gap-3 px-1 pt-4">
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+            </div>
+            <div className="mt-4 space-y-2 px-1">
+              <div className="ms-skeleton h-3 w-24 rounded-full" />
+              <div className="ms-skeleton h-2 w-4/5 rounded-full" />
+            </div>
+          </article>
+        </section>
+        <p className="pt-5 text-center text-xs tracking-wide text-[#8b857a]">Preparing your space</p>
+      </div>
+    </main>
+  );
   if (!session) return <AuthScreen />;
 
   return (

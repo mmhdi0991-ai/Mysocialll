@@ -846,6 +846,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<Comment[]>(post.comments || []);
   const [newComment, setNewComment] = useState("");
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const lastTouchTapRef = useRef(0);
 
   const handleDoubleTap = () => {
@@ -871,11 +872,16 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
   const submitComment = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const text = newComment.trim();
-    if (!text) return;
-    const comment = await onSubmitComment(post.id, text, Boolean(post.isDemo));
-    if (!comment) return;
-    setComments(prev => [...prev, comment]);
-    setNewComment("");
+    if (!text || isSubmittingComment) return;
+    setIsSubmittingComment(true);
+    try {
+      const comment = await onSubmitComment(post.id, text, Boolean(post.isDemo));
+      if (!comment) return;
+      setComments(prev => [...prev, comment]);
+      setNewComment("");
+    } finally {
+      setIsSubmittingComment(false);
+    }
   };
 
   return (
@@ -1025,7 +1031,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
                 />
                 <button 
                   type="submit" 
-                  disabled={!newComment.trim()}
+                  disabled={!newComment.trim() || isSubmittingComment}
                   className="text-gold font-medium text-sm disabled:opacity-50 cursor-pointer disabled:cursor-default"
                 >
                   Post

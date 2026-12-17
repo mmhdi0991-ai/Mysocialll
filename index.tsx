@@ -2762,7 +2762,7 @@ interface HomeViewProps {
   onAddStory: (img: string, videoFile?: File) => void;
   posts: Post[];
   savedPostIds: Array<number | string>;
-  onToggleSave: (id: number) => void;
+  onToggleSave: (id: number | string) => void;
   following: string[];
   onToggleFollow: (username: string) => void;
   currentUsername: string;
@@ -3728,8 +3728,6 @@ const App: React.FC = () => {
 
   const handleLikeNotification = async (username: string, postId: number | string, liked: boolean) => {
     if (!session?.user?.id || !username || username === userProfile.username) return;
-    const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
-    if (lookupError || !target?.id) return;
     const likeResult = liked
       ? await supabase.from("likes").upsert(
           { post_id: String(postId), user_id: session.user.id },
@@ -3738,6 +3736,8 @@ const App: React.FC = () => {
       : await supabase.from("likes").delete().eq("post_id", String(postId)).eq("user_id", session.user.id);
     if (likeResult.error) { console.error("Could not persist post like", likeResult.error); return; }
     if (!liked) return;
+    const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (lookupError || !target?.id) return;
     const { error } = await supabase.from("notifications").insert({
       recipient_id: target.id,
       actor_id: session.user.id,
@@ -3963,23 +3963,29 @@ const App: React.FC = () => {
     const postId = crypto.randomUUID();
     let mediaPath = "";
     try {
-      const mediaBlob = videoFile || await (await fetch(image)).blob();
-      if (!mediaBlob.size) throw new Error("Selected media is empty.");
-      if (mediaBlob.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error("Media exceeds the 200 MB limit.");
-      const extension = videoFile ? (videoFile.type.includes("webm") ? "webm" : "mp4") : "jpg";
-      mediaPath = `${session.user.id}/posts/${postId}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaBlob, {
-        contentType: videoFile?.type || "image/jpeg",
-        cacheControl: "3600",
-        upsert: false,
-      });
-      if (uploadError) throw uploadError;
-      const { data: publicData } = supabase.storage.from("social-media").getPublicUrl(mediaPath);
+      const externalVideoUrl = !videoFile && videoUrl?.trim() ? videoUrl.trim() : "";
+      if (externalVideoUrl && !/^https?:\/\//i.test(externalVideoUrl)) throw new Error("Video URL must start with http:// or https://.");
+      const mediaBlob = videoFile || (externalVideoUrl ? null : await (await fetch(image)).blob());
+      if (mediaBlob && !mediaBlob.size) throw new Error("Selected media is empty.");
+      if (mediaBlob && mediaBlob.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error("Media exceeds the 200 MB limit.");
+      let mediaUrl = externalVideoUrl;
+      if (mediaBlob) {
+        const extension = videoFile ? (videoFile.type.includes("webm") ? "webm" : "mp4") : "jpg";
+        mediaPath = `${session.user.id}/posts/${postId}.${extension}`;
+        const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaBlob, {
+          contentType: videoFile?.type || "image/jpeg",
+          cacheControl: "3600",
+          upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        const { data: publicData } = supabase.storage.from("social-media").getPublicUrl(mediaPath);
+        mediaUrl = publicData.publicUrl;
+      }
       const { error: insertError } = await supabase.from("posts").insert({
         id: postId,
         user_id: session.user.id,
-        media_url: publicData.publicUrl,
-        media_type: videoFile ? "video" : "image",
+        media_url: mediaUrl,
+        media_type: (videoFile || externalVideoUrl) ? "video" : "image",
         caption: caption.trim(),
       });
       if (insertError) throw insertError;

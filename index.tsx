@@ -2680,7 +2680,6 @@ const NotificationsView: React.FC<{
 
   useEffect(() => {
     let alive = true;
-    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     void loadNotifications();
 
@@ -2690,18 +2689,23 @@ const NotificationsView: React.FC<{
         schema: "public",
         table: "notifications",
         filter: `recipient_id=eq.${userId}`,
-      }, () => {
+      }, (payload) => {
         if (!alive) return;
-        if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => {
-          if (alive) void loadNotifications();
-        }, 350);
+        if (payload.eventType === "INSERT") {
+          const incoming = payload.new as ActivityNotification;
+          setItems(current => [incoming, ...current.filter(item => item.id !== incoming.id)].slice(0, 100));
+        } else if (payload.eventType === "UPDATE") {
+          const updated = payload.new as ActivityNotification;
+          setItems(current => current.map(item => item.id === updated.id ? { ...item, ...updated } : item));
+        } else if (payload.eventType === "DELETE") {
+          const removedId = (payload.old as { id?: string }).id;
+          if (removedId) setItems(current => current.filter(item => item.id !== removedId));
+        }
       })
       .subscribe();
 
     return () => {
       alive = false;
-      if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
   }, [userId]);

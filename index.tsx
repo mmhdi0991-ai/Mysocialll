@@ -813,27 +813,6 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
   const [likes, setLikes] = useState(post.likes);
   const [showHeart, setShowHeart] = useState(false);
   const [showComments, setShowComments] = useState(false);
-  const [shareNote, setShareNote] = useState("");
-
-  const handleShare = async () => {
-    const url = window.location.origin;
-    const text = post.caption ? `${post.user}: ${post.caption}` : `Post by ${post.user}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "My Social", text, url });
-        return;
-      }
-    } catch (e) {
-      if ((e as DOMException)?.name === "AbortError") return;
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setShareNote("Link copied");
-    } catch (e) {
-      setShareNote("Couldn't share");
-    }
-    setTimeout(() => setShareNote(""), 2000);
-  };
   const [comments, setComments] = useState<Comment[]>(post.comments || []);
   const [newComment, setNewComment] = useState("");
 
@@ -958,7 +937,6 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
             <button type="button" aria-label="Share in direct message" onClick={() => onSharePost(post)} className="group flex h-9 w-9 items-center justify-center text-white/90 transition active:scale-90">
               <Send className="h-[20px] w-[20px]" strokeWidth={1.65} />
             </button>
-            {shareNote && <span className="text-[10px] uppercase tracking-[0.16em] text-gold self-center">{shareNote}</span>}
         </div>
         <button onClick={onToggleSave} className="group">
             <span className={`text-[24px] leading-none transition-transform duration-200 group-hover:scale-110 ${isSaved ? "scale-110" : "grayscale brightness-0 invert"}`} aria-hidden="true">🔖</span>

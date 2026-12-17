@@ -801,7 +801,6 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       setLikes(l => l - 1);
     } else {
       setLikes(l => l + 1);
-      if (!isOwn) onLike(post.user, post.id);
     }
     setIsLiked(!isLiked);
     if (!isOwn) onLike(post.user, post.id, !isLiked);
@@ -2774,7 +2773,7 @@ interface HomeViewProps {
   likedStoryIds: string[];
   onToggleStoryLike: (storyId: string) => void;
   onViewStory: (story: Story) => void;
-  onLike: (username: string, postId: number | string) => void;
+  onLike: (username: string, postId: number | string, liked: boolean) => void;
   onOpenNotifications: () => void;
   onOpenInbox: () => void;
   unreadNotifications: number;

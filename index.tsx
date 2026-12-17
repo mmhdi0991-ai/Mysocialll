@@ -2562,6 +2562,34 @@ const NotificationsView: React.FC<{
     }
   };
 
+  useEffect(() => {
+    let alive = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+    void loadNotifications();
+
+    const channel = supabase.channel(`notifications-${userId}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "notifications",
+        filter: `recipient_id=eq.${userId}`,
+      }, () => {
+        if (!alive) return;
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          if (alive) void loadNotifications();
+        }, 350);
+      })
+      .subscribe();
+
+    return () => {
+      alive = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
   const markRead = async (item: ActivityNotification) => {
     if (item.read_at) return;
     const now = new Date().toISOString();

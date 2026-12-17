@@ -3576,15 +3576,28 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!session?.user?.id) { setUnreadNotifications(0); return; }
     let alive = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const refreshCount = async () => {
       const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", session.user.id).is("read_at", null);
       if (alive && !error) setUnreadNotifications(count || 0);
     };
     void refreshCount();
     const channel = supabase.channel(`notification-count-${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${session.user.id}` }, () => { void refreshCount(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${session.user.id}` }, (payload) => {
+        if (!alive) return;
+        if (payload.eventType === "INSERT" && (payload.new as { read_at?: string | null }).read_at == null) {
+          setUnreadNotifications(count => count + 1);
+          return;
+        }
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => { if (alive) void refreshCount(); }, 300);
+      })
       .subscribe();
-    return () => { alive = false; void supabase.removeChannel(channel); };
+    return () => {
+      alive = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
   }, [session?.user?.id]);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile>({

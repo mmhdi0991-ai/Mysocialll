@@ -44,14 +44,14 @@ const DEFAULT_DEMO_STORIES: Story[] = [
 ];
 
 interface Comment {
-  id: number;
+  id: number | string;
   user: string;
   text: string;
   avatar?: string;
 }
 
 interface Post {
-  id: number;
+  id: number | string;
   user: string;
   avatar: string;
   image: string;
@@ -752,9 +752,9 @@ interface PostCardProps {
   isOwn: boolean;
   isFollowing: boolean;
   onToggleFollow: () => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: number | string) => void;
   onOpenUser: (username: string) => void;
-  onLike: (username: string, postId: number) => void;
+  onLike: (username: string, postId: number | string, liked: boolean) => void;
 }
 
 const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike }) => {
@@ -790,7 +790,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
     if (!isLiked) {
       setIsLiked(true);
       setLikes(l => l + 1);
-      if (!isOwn) onLike(post.user, post.id);
+      if (!isOwn) onLike(post.user, post.id, true);
     }
     setShowHeart(true);
     setTimeout(() => setShowHeart(false), 800);
@@ -801,9 +801,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       setLikes(l => l - 1);
     } else {
       setLikes(l => l + 1);
-      if (!isOwn) onLike(post.user, post.id);
     }
     setIsLiked(!isLiked);
+    if (!isOwn) onLike(post.user, post.id, !isLiked);
   };
 
   const submitComment = (e?: React.FormEvent) => {
@@ -1733,9 +1733,9 @@ const topicOf = (post: Post): string => {
 
 interface ExploreState {
   interests: Record<string, number>;
-  seen: number[];
-  hidden: number[];
-  likes: Record<number, boolean>;
+  seen: Array<number | string>;
+  hidden: Array<number | string>;
+  likes: Record<string, boolean>;
 }
 
 const EXPLORE_KEY = "aura_explore_v1";
@@ -1777,8 +1777,8 @@ const bumpInterest = (interests: Record<string, number>, topic: string, delta: n
 const rankPosts = (
   posts: Post[],
   state: ExploreState,
-  previouslySeen: number[],
-  jitter: Record<number, number>
+  previouslySeen: Array<number | string>,
+  jitter: Record<string, number>
 ): Post[] =>
   posts
     .filter((p) => !state.hidden.includes(p.id))
@@ -1844,19 +1844,19 @@ const ExploreReelPreview: React.FC<{ post: Post }> = ({ post }) => {
 };
 
 const ExploreView: React.FC<{
-  savedPostIds: number[];
-  onToggleSave: (postId: number) => void;
+  savedPostIds: Array<number | string>;
+  onToggleSave: (postId: number | string) => void;
   following: string[];
   onToggleFollow: (username: string) => void;
   currentUsername: string;
-  onDeletePost: (id: number) => void;
+  onDeletePost: (id: number | string) => void;
   onOpenUser: (username: string) => void;
 }> = ({ savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onOpenUser }) => {
   const [state, setState] = useState<ExploreState>(() => loadExploreState());
   // Snapshot of what was seen in earlier visits, used for rotation this session.
-  const previouslySeen = useRef<number[]>(state.seen);
+  const previouslySeen = useRef<Array<number | string>>(state.seen);
   const [allPosts, setAllPosts] = useState<Post[]>([]);
-  const [jitter, setJitter] = useState<Record<number, number>>({});
+  const [jitter, setJitter] = useState<Record<string, number>>({});
   const [activeCategory, setActiveCategory] = useState("For you");
   const [query, setQuery] = useState("");
   const [matchingPeople, setMatchingPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
@@ -1864,7 +1864,7 @@ const ExploreView: React.FC<{
   const [isLoading, setIsLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sessionComments, setSessionComments] = useState<Record<number, Comment[]>>({});
+  const [sessionComments, setSessionComments] = useState<Record<string, Comment[]>>({});
   const [draftComment, setDraftComment] = useState("");
 
   const update = (fn: (prev: ExploreState) => ExploreState) =>
@@ -2338,13 +2338,13 @@ interface ReelsViewProps {
   following: string[];
   onToggleFollow: (username: string) => void;
   onOpenUser: (username: string) => void;
-  onLike: (username: string, postId: number) => void;
+  onLike: (username: string, postId: number | string, liked: boolean) => void;
   onExplore: () => void;
 }
 
 const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore }) => {
   const reelPosts = posts.filter((post) => Boolean(post.isReel || post.videoUrl || post.videoKey));
-  const [liked, setLiked] = useState<Record<number, boolean>>({});
+  const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [muted, setMuted] = useState(true);
   const reelContainerRef = useRef<HTMLDivElement>(null);
 
@@ -2382,7 +2382,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
     const wasLiked = liked[post.id] ?? post.liked;
     const nextLiked = !wasLiked;
     setLiked((previous) => ({ ...previous, [post.id]: nextLiked }));
-    if (nextLiked && !wasLiked && post.user !== currentUsername) onLike(post.user, post.id);
+    if (post.user !== currentUsername) onLike(post.user, post.id, nextLiked);
   };
 
   const shareReel = async (post: Post) => {
@@ -2761,19 +2761,19 @@ interface HomeViewProps {
   stories: Story[];
   onAddStory: (img: string, videoFile?: File) => void;
   posts: Post[];
-  savedPostIds: number[];
-  onToggleSave: (id: number) => void;
+  savedPostIds: Array<number | string>;
+  onToggleSave: (id: number | string) => void;
   following: string[];
   onToggleFollow: (username: string) => void;
   currentUsername: string;
-  onDeletePost: (id: number) => void;
+  onDeletePost: (id: number | string) => void;
   onDeleteStory: (id: number | string) => void;
   onOpenUser: (username: string) => void;
   onStoryReply: (username: string, text: string) => void;
   likedStoryIds: string[];
   onToggleStoryLike: (storyId: string) => void;
   onViewStory: (story: Story) => void;
-  onLike: (username: string, postId: number) => void;
+  onLike: (username: string, postId: number | string, liked: boolean) => void;
   onOpenNotifications: () => void;
   onOpenInbox: () => void;
   unreadNotifications: number;
@@ -3482,9 +3482,20 @@ const App: React.FC = () => {
   const refreshStories = useCallback(async () => {
     const currentUserId = session?.user?.id;
     if (!currentUserId) { setStories([]); setLikedStoryIds([]); return; }
+    const [{ data: followingRows, error: followingError }, { data: followerRows, error: followerError }] = await Promise.all([
+      supabase.from("follows").select("following_id").eq("follower_id", currentUserId).eq("status", "accepted"),
+      supabase.from("follows").select("follower_id").eq("following_id", currentUserId).eq("status", "accepted"),
+    ]);
+    if (followingError || followerError) {
+      console.error("Could not resolve mutual story audience", followingError || followerError);
+      return;
+    }
+    const followers = new Set((followerRows || []).map(row => row.follower_id));
+    const mutualUserIds = [...new Set([currentUserId, ...(followingRows || []).map(row => row.following_id).filter(id => followers.has(id))])];
     const { data: rows, error } = await supabase
       .from("stories")
       .select("id,user_id,media_url,media_type,created_at,expires_at")
+      .in("user_id", mutualUserIds)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false });
     if (error) { console.error("Could not load stories", error); return; }
@@ -3559,28 +3570,84 @@ const App: React.FC = () => {
       void supabase.removeChannel(channel);
     };
   }, [session?.user?.id, refreshStories]);
-  const [posts, setPosts] = useState<Post[]>(() => {
-    const saved = localStorage.getItem('aura_posts_v2');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Filter out black/invalid posts
-          const validPosts = parsed
-            .filter(p => p && p.image && typeof p.image === 'string' && p.image.trim() !== '')
-            .map(p => p.id === 1009 ? { ...p, image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=85" } : p);
-          if (validPosts.length > 0) {
-            return validPosts;
-          }
-        }
-      } catch (e) {
-        console.error("Failed to load posts", e);
-      }
-    }
-    return INITIAL_POSTS;
-  });
+  const [posts, setPosts] = useState<Post[]>([]);
 
-  const [savedPostIds, setSavedPostIds] = useState<number[]>(() => {
+  // Home is built from shared Supabase records, limited to the signed-in user
+  // and accounts with an accepted follow in both directions.
+  const refreshFeed = useCallback(async () => {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId) { setPosts([]); return; }
+    const [{ data: followingRows, error: followingError }, { data: followerRows, error: followerError }] = await Promise.all([
+      supabase.from("follows").select("following_id").eq("follower_id", currentUserId).eq("status", "accepted"),
+      supabase.from("follows").select("follower_id").eq("following_id", currentUserId).eq("status", "accepted"),
+    ]);
+    if (followingError || followerError) {
+      console.error("Could not resolve mutual feed audience", followingError || followerError);
+      return;
+    }
+    const followerIds = new Set((followerRows || []).map(row => row.follower_id));
+    const audienceIds = [...new Set([currentUserId, ...(followingRows || []).map(row => row.following_id).filter(id => followerIds.has(id))])];
+    const { data: postRows, error: postError } = await supabase
+      .from("posts")
+      .select("id,user_id,media_url,media_type,caption,location,created_at")
+      .in("user_id", audienceIds)
+      .order("created_at", { ascending: false });
+    if (postError) { console.error("Could not load home feed", postError); return; }
+    if (!postRows?.length) { setPosts([]); return; }
+    const postIds = postRows.map(row => row.id);
+    const actorIds = [...new Set(postRows.map(row => row.user_id))];
+    const [{ data: likeRows, error: likeError }, { data: commentRows, error: commentError }, { data: profiles, error: profileError }] = await Promise.all([
+      supabase.from("likes").select("post_id,user_id").in("post_id", postIds),
+      supabase.from("comments").select("id,post_id,user_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }),
+      supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", actorIds),
+    ]);
+    if (likeError) console.error("Could not load feed likes", likeError);
+    if (commentError) console.error("Could not load feed comments", commentError);
+    if (profileError) { console.error("Could not load feed profiles", profileError); return; }
+    const commentActorIds = [...new Set((commentRows || []).map(row => row.user_id))];
+    const { data: commentProfiles, error: commentProfileError } = commentActorIds.length
+      ? await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", commentActorIds)
+      : { data: [], error: null };
+    if (commentProfileError) console.error("Could not resolve comment authors", commentProfileError);
+    const profileById = new Map([...(profiles || []), ...(commentProfiles || [])].map(profile => [profile.id, profile]));
+    const mapped = postRows.map(row => {
+      const profile = profileById.get(row.user_id);
+      const isVideo = row.media_type === "video";
+      const postLikes = (likeRows || []).filter(like => like.post_id === row.id);
+      const postComments = (commentRows || []).filter(comment => comment.post_id === row.id).map(comment => {
+        const author = profileById.get(comment.user_id);
+        return { id: comment.id, user: author?.username || author?.display_name || "Member", text: comment.body, avatar: author?.avatar_url || "" };
+      });
+      return {
+        id: row.id,
+        user: profile?.username || profile?.display_name || "Member",
+        avatar: profile?.avatar_url || "",
+        image: isVideo ? (profile?.avatar_url || "") : row.media_url,
+        videoUrl: isVideo ? row.media_url : undefined,
+        isReel: isVideo,
+        likes: postLikes.length,
+        liked: postLikes.some(like => like.user_id === currentUserId),
+        caption: row.caption || "",
+        location: row.location || undefined,
+        comments: postComments,
+      } as Post;
+    });
+    setPosts(mapped);
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!session?.user?.id) { setPosts([]); return; }
+    void refreshFeed();
+    const channel = supabase.channel(`home-feed-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => { void refreshFeed(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, () => { void refreshFeed(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, () => { void refreshFeed(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => { void refreshFeed(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [session?.user?.id, refreshFeed]);
+
+  const [savedPostIds, setSavedPostIds] = useState<Array<number | string>>(() => {
     const saved = localStorage.getItem('savedPostIds');
     if (saved) {
       try {
@@ -3593,14 +3660,10 @@ const App: React.FC = () => {
   });
 
   useEffect(() => {
-    localStorage.setItem('aura_posts_v2', JSON.stringify(posts));
-  }, [posts]);
-
-  useEffect(() => {
     localStorage.setItem('savedPostIds', JSON.stringify(savedPostIds));
   }, [savedPostIds]);
 
-  const handleToggleSave = (postId: number) => {
+  const handleToggleSave = (postId: number | string) => {
     setSavedPostIds(prev => 
       prev.includes(postId) 
         ? prev.filter(id => id !== postId) 
@@ -3623,7 +3686,8 @@ const App: React.FC = () => {
       const { data: relations, error: relationError } = await supabase
         .from("follows")
         .select("following_id")
-        .eq("follower_id", userId);
+        .eq("follower_id", userId)
+        .eq("status", "accepted");
       if (relationError) {
         console.error("Could not load following relationships", relationError);
         return;
@@ -3657,14 +3721,24 @@ const App: React.FC = () => {
       if (error) { console.error("Could not unfollow", error); return; }
       setFollowing(prev => prev.filter(u => u !== username));
     } else {
-      const { error } = await supabase.rpc("request_follow", { target_user: target.id });
+      const { data: followStatus, error } = await supabase.rpc("request_follow", { target_user: target.id });
       if (error) { console.error("Could not follow", error); return; }
-      setFollowing(prev => prev.includes(username) ? prev : [...prev, username]);
+      if (followStatus === "accepted") {
+        setFollowing(prev => prev.includes(username) ? prev : [...prev, username]);
+      }
     }
   };
 
-  const handleLikeNotification = async (username: string, postId: number) => {
+  const handleLikeNotification = async (username: string, postId: number | string, liked: boolean) => {
     if (!session?.user?.id || !username || username === userProfile.username) return;
+    const likeResult = liked
+      ? await supabase.from("likes").upsert(
+          { post_id: String(postId), user_id: session.user.id },
+          { onConflict: "post_id,user_id" }
+        )
+      : await supabase.from("likes").delete().eq("post_id", String(postId)).eq("user_id", session.user.id);
+    if (likeResult.error) { console.error("Could not persist post like", likeResult.error); return; }
+    if (!liked) return;
     const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
     if (lookupError || !target?.id) return;
     const { error } = await supabase.from("notifications").insert({
@@ -3679,11 +3753,20 @@ const App: React.FC = () => {
     if (error) console.error("Could not create like notification", error);
   };
 
-  const handleDeletePost = (postId: number) => {
-    const doomed = posts.find(p => p.id === postId);
-    if (doomed?.videoKey) deleteMedia(doomed.videoKey).catch(() => {});
-    setPosts(prev => prev.filter(p => p.id !== postId));
-    setSavedPostIds(prev => prev.filter(id => id !== postId));
+  const handleDeletePost = async (postId: number | string) => {
+    const doomed = posts.find(p => String(p.id) === String(postId));
+    if (!session?.user?.id || !doomed) return;
+    const { error } = await supabase.from("posts").delete().eq("id", String(postId)).eq("user_id", session.user.id);
+    if (error) { console.error("Could not delete post", error); alert("Post could not be deleted. Please try again."); return; }
+    const mediaUrl = doomed.videoUrl || doomed.image;
+    const marker = "/object/public/social-media/";
+    if (mediaUrl.includes(marker)) {
+      const storagePath = decodeURIComponent(mediaUrl.split(marker)[1].split("?")[0]);
+      const { error: storageError } = await supabase.storage.from("social-media").remove([storagePath]);
+      if (storageError) console.error("Could not remove post media", storageError);
+    }
+    setPosts(prev => prev.filter(p => String(p.id) !== String(postId)));
+    setSavedPostIds(prev => prev.filter(id => String(id) !== String(postId)));
   };
 
   const handleDeleteStory = async (storyId: number | string) => {
@@ -3879,40 +3962,43 @@ const App: React.FC = () => {
   };
 
   const handleCreatePost = async (image: string, caption: string, videoUrl?: string, videoFile?: File) => {
-    if (!image || image.trim() === '') return;
-    const id = Date.now();
-    let videoKey: string | undefined;
-    if (videoFile) {
-      try {
-        videoKey = `post-${id}`;
-        await saveMedia(videoKey, videoFile);
-      } catch (e) {
-        console.error(e);
-        alert("Couldn't save this video on your device. Try a shorter one.");
-        return;
+    if (!session?.user?.id || !image || !image.trim()) return;
+    const postId = crypto.randomUUID();
+    let mediaPath = "";
+    try {
+      const externalVideoUrl = !videoFile && videoUrl?.trim() ? videoUrl.trim() : "";
+      if (externalVideoUrl && !/^https?:\/\//i.test(externalVideoUrl)) throw new Error("Video URL must start with http:// or https://.");
+      const mediaBlob = videoFile || (externalVideoUrl ? null : await (await fetch(image)).blob());
+      if (mediaBlob && !mediaBlob.size) throw new Error("Selected media is empty.");
+      if (mediaBlob && mediaBlob.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error("Media exceeds the 200 MB limit.");
+      let mediaUrl = externalVideoUrl;
+      if (mediaBlob) {
+        const extension = videoFile ? (videoFile.type.includes("webm") ? "webm" : "mp4") : "jpg";
+        mediaPath = `${session.user.id}/posts/${postId}.${extension}`;
+        const { error: uploadError } = await supabase.storage.from("social-media").upload(mediaPath, mediaBlob, {
+          contentType: videoFile?.type || "image/jpeg",
+          cacheControl: "3600",
+          upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        const { data: publicData } = supabase.storage.from("social-media").getPublicUrl(mediaPath);
+        mediaUrl = publicData.publicUrl;
       }
+      const { error: insertError } = await supabase.from("posts").insert({
+        id: postId,
+        user_id: session.user.id,
+        media_url: mediaUrl,
+        media_type: (videoFile || externalVideoUrl) ? "video" : "image",
+        caption: caption.trim(),
+      });
+      if (insertError) throw insertError;
+      await refreshFeed();
+      setIsCreateOpen(false);
+    } catch (error) {
+      console.error("Could not publish post", error);
+      if (mediaPath) await supabase.storage.from("social-media").remove([mediaPath]);
+      alert(error instanceof Error ? error.message : "Post could not be published. Please try again.");
     }
-    const newPost: Post = {
-      id,
-      user: userProfile.username, // Local user
-      avatar: userProfile.avatar,
-      image: image,
-      likes: 0,
-      caption: caption,
-      liked: false,
-      comments: [],
-      videoUrl: videoFile ? undefined : (videoUrl?.trim() || undefined),
-      videoKey,
-      isReel: !!(videoFile || videoUrl?.trim()),
-    };
-    
-    setPosts(prev => {
-      const updatedPosts = [newPost, ...prev];
-      localStorage.setItem('aura_posts_v2', JSON.stringify(updatedPosts));
-      return updatedPosts;
-    });
-    
-    setIsCreateOpen(false);
   };
 
   const handleOpenChat = async (username: string) => {

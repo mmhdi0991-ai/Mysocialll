@@ -1909,7 +1909,8 @@ const ExploreView: React.FC<{
   currentUsername: string;
   onDeletePost: (id: number | string) => void;
   onOpenUser: (username: string) => void;
-}> = ({ savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onOpenUser }) => {
+  onSharePost: (post: Post) => void;
+}> = ({ savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onOpenUser, onSharePost }) => {
   const [state, setState] = useState<ExploreState>(() => loadExploreState());
   // Snapshot of what was seen in earlier visits, used for rotation this session.
   const previouslySeen = useRef<Array<number | string>>(state.seen);
@@ -2344,6 +2345,9 @@ const ExploreView: React.FC<{
                       className="transition-transform active:scale-90"
                     >
                       <Heart className={`w-6 h-6 transition-colors ${isLiked(selectedPost) ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
+                    </button>
+                    <button type="button" onClick={() => onSharePost(selectedPost)} aria-label="Share post in direct message" className="transition-transform active:scale-90">
+                      <Send className="h-6 w-6 text-white" strokeWidth={1.6} />
                     </button>
                     <button
                       type="button"
@@ -4216,7 +4220,7 @@ const App: React.FC = () => {
     switch(activeTab) {
         case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
         case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} />;
-        case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
+        case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} onSharePost={setSharePostDraft} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
         case 'inbox': return (
            <InboxView

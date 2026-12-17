@@ -2640,6 +2640,26 @@ type ActivityNotification = {
 
 type NotificationFilter = "all" | "likes" | "follows" | "requests" | "mentions";
 
+// Share the same in-flight notification request between login preloading and the Notifications screen.
+const notificationFetchCache = new Map<string, { expiresAt: number; promise: Promise<ActivityNotification[]> }>();
+const invalidateNotificationFetch = (userId: string) => notificationFetchCache.delete(userId);
+const fetchNotificationRows = (userId: string, force = false): Promise<ActivityNotification[]> => {
+  const cached = notificationFetchCache.get(userId);
+  if (!force && cached && cached.expiresAt > Date.now()) return cached.promise;
+  const promise = (async () => {
+    const { data, error } = await supabase.from("notifications")
+      .select("id,recipient_id,actor_id,actor_username,actor_display_name,actor_avatar_url,type,post_ref,created_at,read_at")
+      .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    return (data || []) as ActivityNotification[];
+  })();
+  notificationFetchCache.set(userId, { expiresAt: Date.now() + 30000, promise });
+  void promise.catch(() => {
+    if (notificationFetchCache.get(userId)?.promise === promise) notificationFetchCache.delete(userId);
+  });
+  return promise;
+};
+
 const NotificationsView: React.FC<{
   userId: string;
   onBack: () => void;
@@ -2654,27 +2674,26 @@ const NotificationsView: React.FC<{
   const [busyRequest, setBusyRequest] = useState<string | null>(null);
 
   const loadNotifications = async () => {
-    const { data, error: loadError } = await supabase.from("notifications")
-      .select("id,recipient_id,actor_id,actor_username,actor_display_name,actor_avatar_url,type,post_ref,created_at,read_at")
-      .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(100);
-    if (loadError) {
+    try {
+      const rows = await fetchNotificationRows(userId);
+      setItems(rows.map(row => ({ ...row, post_media_url: undefined })));
+      onUnreadChange(rows.filter(item => !item.read_at).length);
+      setError("");
+      setLoading(false);
+
+      // Optional thumbnails load after the notification list is already visible.
+      const postRefs = [...new Set(rows.filter(row => row.type === "like" && row.post_ref).slice(0, 12).map(row => row.post_ref as string))];
+      if (postRefs.length) {
+        const { data: posts, error: mediaError } = await supabase.from("posts").select("id,media_url").in("id", postRefs);
+        if (!mediaError && posts?.length) {
+          const mediaByPost = Object.fromEntries(posts.map(post => [String(post.id), post.media_url]));
+          setItems(current => current.map(item => ({ ...item, post_media_url: item.post_ref ? mediaByPost[item.post_ref] : undefined })));
+        }
+      }
+    } catch (loadError) {
+      console.error("Could not preload notifications", loadError);
       setError("Notifications couldn't be loaded. Check your connection and try again.");
       setLoading(false);
-      return;
-    }
-    const rows = (data || []) as ActivityNotification[];
-    setItems(rows.map(row => ({ ...row, post_media_url: undefined })));
-    onUnreadChange(rows.filter(item => !item.read_at).length);
-    setLoading(false);
-
-    // Optional thumbnails load after the notification list is already visible.
-    const postRefs = [...new Set(rows.filter(row => row.type === "like" && row.post_ref).slice(0, 12).map(row => row.post_ref as string))];
-    if (postRefs.length) {
-      const { data: posts, error: mediaError } = await supabase.from("posts").select("id,media_url").in("id", postRefs);
-      if (!mediaError && posts?.length) {
-        const mediaByPost = Object.fromEntries(posts.map(post => [String(post.id), post.media_url]));
-        setItems(current => current.map(item => ({ ...item, post_media_url: item.post_ref ? mediaByPost[item.post_ref] : undefined })));
-      }
     }
   };
 
@@ -2691,6 +2710,7 @@ const NotificationsView: React.FC<{
         filter: `recipient_id=eq.${userId}`,
       }, (payload) => {
         if (!alive) return;
+        invalidateNotificationFetch(userId);
         if (payload.eventType === "INSERT") {
           const incoming = payload.new as ActivityNotification;
           setItems(current => [incoming, ...current.filter(item => item.id !== incoming.id)].slice(0, 100));
@@ -3577,20 +3597,26 @@ const App: React.FC = () => {
     if (!session?.user?.id) { setUnreadNotifications(0); return; }
     let alive = true;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    const refreshCount = async () => {
-      const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", session.user.id).is("read_at", null);
-      if (alive && !error) setUnreadNotifications(count || 0);
+    const refreshCount = async (force = false) => {
+      try {
+        // This is the full notification preload, not just an unread-count query.
+        const rows = await fetchNotificationRows(session.user.id, force);
+        if (alive) setUnreadNotifications(rows.filter(item => !item.read_at).length);
+      } catch (error) {
+        console.error("Could not preload notifications after login", error);
+      }
     };
     void refreshCount();
     const channel = supabase.channel(`notification-count-${session.user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${session.user.id}` }, (payload) => {
         if (!alive) return;
+        invalidateNotificationFetch(session.user.id);
         if (payload.eventType === "INSERT" && (payload.new as { read_at?: string | null }).read_at == null) {
           setUnreadNotifications(count => count + 1);
           return;
         }
         if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => { if (alive) void refreshCount(); }, 300);
+        refreshTimer = setTimeout(() => { if (alive) void refreshCount(true); }, 300);
       })
       .subscribe();
     return () => {
@@ -4049,7 +4075,7 @@ const App: React.FC = () => {
         status: row.status,
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
-        messages: mappedMessagesByConversation.get(row.id) || [],
+        messages: messagesByConversation.get(row.id) || [],
         unreadCount: 0,
       };
     }).filter((item): item is Conversation => item !== null);

@@ -2640,6 +2640,26 @@ type ActivityNotification = {
 
 type NotificationFilter = "all" | "likes" | "follows" | "requests" | "mentions";
 
+// Share the same in-flight notification request between login preloading and the Notifications screen.
+const notificationFetchCache = new Map<string, { expiresAt: number; promise: Promise<ActivityNotification[]> }>();
+const invalidateNotificationFetch = (userId: string) => notificationFetchCache.delete(userId);
+const fetchNotificationRows = (userId: string, force = false): Promise<ActivityNotification[]> => {
+  const cached = notificationFetchCache.get(userId);
+  if (!force && cached && cached.expiresAt > Date.now()) return cached.promise;
+  const promise = (async () => {
+    const { data, error } = await supabase.from("notifications")
+      .select("id,recipient_id,actor_id,actor_username,actor_display_name,actor_avatar_url,type,post_ref,created_at,read_at")
+      .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    return (data || []) as ActivityNotification[];
+  })();
+  notificationFetchCache.set(userId, { expiresAt: Date.now() + 30000, promise });
+  void promise.catch(() => {
+    if (notificationFetchCache.get(userId)?.promise === promise) notificationFetchCache.delete(userId);
+  });
+  return promise;
+};
+
 const NotificationsView: React.FC<{
   userId: string;
   onBack: () => void;
@@ -2654,33 +2674,31 @@ const NotificationsView: React.FC<{
   const [busyRequest, setBusyRequest] = useState<string | null>(null);
 
   const loadNotifications = async () => {
-    const { data, error: loadError } = await supabase.from("notifications")
-      .select("id,recipient_id,actor_id,actor_username,actor_display_name,actor_avatar_url,type,post_ref,created_at,read_at")
-      .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(100);
-    if (loadError) {
+    try {
+      const rows = await fetchNotificationRows(userId);
+      setItems(rows.map(row => ({ ...row, post_media_url: undefined })));
+      onUnreadChange(rows.filter(item => !item.read_at).length);
+      setError("");
+      setLoading(false);
+
+      // Optional thumbnails load after the notification list is already visible.
+      const postRefs = [...new Set(rows.filter(row => row.type === "like" && row.post_ref).slice(0, 12).map(row => row.post_ref as string))];
+      if (postRefs.length) {
+        const { data: posts, error: mediaError } = await supabase.from("posts").select("id,media_url").in("id", postRefs);
+        if (!mediaError && posts?.length) {
+          const mediaByPost = Object.fromEntries(posts.map(post => [String(post.id), post.media_url]));
+          setItems(current => current.map(item => ({ ...item, post_media_url: item.post_ref ? mediaByPost[item.post_ref] : undefined })));
+        }
+      }
+    } catch (loadError) {
+      console.error("Could not preload notifications", loadError);
       setError("Notifications couldn't be loaded. Check your connection and try again.");
       setLoading(false);
-      return;
-    }
-    const rows = (data || []) as ActivityNotification[];
-    setItems(rows.map(row => ({ ...row, post_media_url: undefined })));
-    onUnreadChange(rows.filter(item => !item.read_at).length);
-    setLoading(false);
-
-    // Optional thumbnails load after the notification list is already visible.
-    const postRefs = [...new Set(rows.filter(row => row.type === "like" && row.post_ref).slice(0, 12).map(row => row.post_ref as string))];
-    if (postRefs.length) {
-      const { data: posts, error: mediaError } = await supabase.from("posts").select("id,media_url").in("id", postRefs);
-      if (!mediaError && posts?.length) {
-        const mediaByPost = Object.fromEntries(posts.map(post => [String(post.id), post.media_url]));
-        setItems(current => current.map(item => ({ ...item, post_media_url: item.post_ref ? mediaByPost[item.post_ref] : undefined })));
-      }
     }
   };
 
   useEffect(() => {
     let alive = true;
-    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     void loadNotifications();
 
@@ -2690,18 +2708,24 @@ const NotificationsView: React.FC<{
         schema: "public",
         table: "notifications",
         filter: `recipient_id=eq.${userId}`,
-      }, () => {
+      }, (payload) => {
         if (!alive) return;
-        if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => {
-          if (alive) void loadNotifications();
-        }, 350);
+        invalidateNotificationFetch(userId);
+        if (payload.eventType === "INSERT") {
+          const incoming = payload.new as ActivityNotification;
+          setItems(current => [incoming, ...current.filter(item => item.id !== incoming.id)].slice(0, 100));
+        } else if (payload.eventType === "UPDATE") {
+          const updated = payload.new as ActivityNotification;
+          setItems(current => current.map(item => item.id === updated.id ? { ...item, ...updated } : item));
+        } else if (payload.eventType === "DELETE") {
+          const removedId = (payload.old as { id?: string }).id;
+          if (removedId) setItems(current => current.filter(item => item.id !== removedId));
+        }
       })
       .subscribe();
 
     return () => {
       alive = false;
-      if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
   }, [userId]);
@@ -3572,15 +3596,34 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!session?.user?.id) { setUnreadNotifications(0); return; }
     let alive = true;
-    const refreshCount = async () => {
-      const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", session.user.id).is("read_at", null);
-      if (alive && !error) setUnreadNotifications(count || 0);
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const refreshCount = async (force = false) => {
+      try {
+        // This is the full notification preload, not just an unread-count query.
+        const rows = await fetchNotificationRows(session.user.id, force);
+        if (alive) setUnreadNotifications(rows.filter(item => !item.read_at).length);
+      } catch (error) {
+        console.error("Could not preload notifications after login", error);
+      }
     };
     void refreshCount();
     const channel = supabase.channel(`notification-count-${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${session.user.id}` }, () => { void refreshCount(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${session.user.id}` }, (payload) => {
+        if (!alive) return;
+        invalidateNotificationFetch(session.user.id);
+        if (payload.eventType === "INSERT" && (payload.new as { read_at?: string | null }).read_at == null) {
+          setUnreadNotifications(count => count + 1);
+          return;
+        }
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => { if (alive) void refreshCount(true); }, 300);
+      })
       .subscribe();
-    return () => { alive = false; void supabase.removeChannel(channel); };
+    return () => {
+      alive = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
   }, [session?.user?.id]);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile>({
@@ -3957,7 +4000,7 @@ const App: React.FC = () => {
     const [{ data: conversationRows, error: conversationError }, { data: memberRows, error: memberError }, { data: messageRows, error: messageError }] = await Promise.all([
       supabase.from("conversations").select("id,status,requested_by").in("id", conversationIds),
       supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
-      supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: true }),
+      supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(300),
     ]);
     if (conversationError || memberError || messageError) { console.error("Could not load direct messages", conversationError || memberError || messageError); return; }
     const visibleRows = (conversationRows || []).filter(row => row.status === "accepted" || row.status === "pending");
@@ -3977,23 +4020,17 @@ const App: React.FC = () => {
       try { const ref = JSON.parse(message.body.slice(7)) as { postId?: string }; return ref.postId ? [ref.postId] : []; } catch { return []; }
     }))];
     // Run independent inbox lookups together to avoid serial network round trips.
-    const [profilesResult, signedMediaResult, sharedPostsResult] = await Promise.all([
+    const [profilesResult, sharedPostsResult] = await Promise.all([
       supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds),
-      mediaPaths.length
-        ? supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600)
-        : Promise.resolve({ data: [], error: null }),
       sharedPostRefs.length
         ? supabase.from("posts").select("id,user_id,media_url,media_type,caption").in("id", sharedPostRefs)
         : Promise.resolve({ data: [], error: null }),
     ]);
     const { data: profiles, error: profileError } = profilesResult;
-    const { data: signedMediaRows, error: signedMediaError } = signedMediaResult;
     const { data: sharedPostRows, error: sharedPostError } = sharedPostsResult;
     if (profileError) { console.error("Could not load chat profiles", profileError); return; }
-    if (signedMediaError) console.error("Could not sign chat media URLs", signedMediaError);
     if (sharedPostError) console.error("Could not resolve shared post previews", sharedPostError);
     const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
-    const signedMediaByPath = new Map((signedMediaRows || []).map(item => [item.path, item.signedUrl]));
     const sharedOwnerIds = [...new Set((sharedPostRows || []).map(post => post.user_id))];
     const { data: sharedOwnerProfiles } = sharedOwnerIds.length
       ? await supabase.from("profiles").select("id,username,display_name").in("id", sharedOwnerIds)
@@ -4010,7 +4047,7 @@ const App: React.FC = () => {
       messagesByConversation.set(message.conversation_id, current);
     });
     for (const conversationId of conversationIds) {
-      const rows = messagesByConversation.get(conversationId) || [];
+      const rows = [...(messagesByConversation.get(conversationId) || [])].reverse();
       const mappedMessages = rows.map(message => {
         if (typeof message.body === "string" && message.body.startsWith("MSPOST:")) {
           try {
@@ -4022,12 +4059,12 @@ const App: React.FC = () => {
         if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
           try {
             const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
-            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type, mediaUrl: signedMediaByPath.get(media.path) } as Message;
+            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type } as Message;
           } catch (error) { console.error("Could not resolve chat media", error); }
         }
         return { id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) } as Message;
       });
-      mappedMessagesByConversation.set(conversationId, mappedMessages);
+      messagesByConversation.set(conversationId, mappedMessages);
     }
     const mapped: Conversation[] = visibleRows.map(row => {
       const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);
@@ -4038,12 +4075,32 @@ const App: React.FC = () => {
         status: row.status,
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
-        messages: mappedMessagesByConversation.get(row.id) || [],
+        messages: messagesByConversation.get(row.id) || [],
         unreadCount: 0,
       };
     }).filter((item): item is Conversation => item !== null);
     mapped.sort((a,b) => (b.messages[b.messages.length-1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length-1]?.timestamp.getTime() || 0));
+    // Render the inbox immediately; signed media URLs are hydrated after the text inbox is visible.
     setConversations(mapped);
+    if (mediaPaths.length) {
+      void supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600).then(({ data, error }) => {
+        if (error) { console.error("Could not sign chat media URLs", error); return; }
+        const signedByPath = new Map((data || []).map(item => [item.path, item.signedUrl]));
+        setConversations(current => current.map(conversation => ({
+          ...conversation,
+          messages: conversation.messages.map(message => {
+            if (!message.mediaType) return message;
+            const source = (messageRows || []).find(row => row.id === message.id);
+            if (!source || typeof source.body !== "string" || !source.body.startsWith("MSMEDIA:")) return message;
+            try {
+              const media = JSON.parse(source.body.slice(8)) as { path?: string };
+              const signedUrl = media.path ? signedByPath.get(media.path) : undefined;
+              return signedUrl ? { ...message, mediaUrl: signedUrl } : message;
+            } catch { return message; }
+          }),
+        })));
+      });
+    }
   };
 
   useEffect(() => {

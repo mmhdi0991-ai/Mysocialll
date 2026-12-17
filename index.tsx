@@ -65,6 +65,54 @@ interface Post {
   videoKey?: string;
 }
 
+// Starter posts remain visible until the member follows ten real accounts.
+const DEFAULT_DEMO_POSTS: Post[] = [
+  {
+    id: "demo-post-neon",
+    user: "neon_dreamer",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
+    image: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&h=1000&fit=crop",
+    likes: 1240,
+    caption: "Lost in the datastream. 🌌 #cyberpunk #future",
+    location: "Neo Tokyo",
+    liked: false,
+    isDemo: true,
+  },
+  {
+    id: "demo-post-architecture",
+    user: "minimal_arch",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
+    image: "https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&h=1000&fit=crop",
+    likes: 856,
+    caption: "Geometry is the language of the universe.",
+    location: "Berlin, Germany",
+    liked: false,
+    isDemo: true,
+  },
+  {
+    id: "demo-post-coffee",
+    user: "coffee_vibes",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
+    image: "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=800&h=1000&fit=crop",
+    likes: 2190,
+    caption: "Morning starts with the perfect brew. ☕✨",
+    location: "Seattle, WA",
+    liked: false,
+    isDemo: true,
+  },
+  {
+    id: "demo-post-nature",
+    user: "nature_lens",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=100&h=100&fit=crop",
+    image: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&h=1000&fit=crop",
+    likes: 4320,
+    caption: "Breathe in the wild air. 🌲⛰️",
+    location: "Swiss Alps",
+    liked: false,
+    isDemo: true,
+  },
+];
+
 interface UserProfile {
   name: string;
   username: string;
@@ -790,7 +838,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
     if (!isLiked) {
       setIsLiked(true);
       setLikes(l => l + 1);
-      if (!isOwn) onLike(post.user, post.id, true);
+      if (!isOwn && !post.isDemo) onLike(post.user, post.id, true);
     }
     setShowHeart(true);
     setTimeout(() => setShowHeart(false), 800);
@@ -803,7 +851,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       setLikes(l => l + 1);
     }
     setIsLiked(!isLiked);
-    if (!isOwn) onLike(post.user, post.id, !isLiked);
+    if (!isOwn && !post.isDemo) onLike(post.user, post.id, !isLiked);
   };
 
   const submitComment = (e?: React.FormEvent) => {
@@ -838,7 +886,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
             </div>
         </div>
         <div className="flex items-center gap-3">
-          {!isOwn && (
+          {!isOwn && !post.isDemo && (
             <button
               type="button"
               onClick={onToggleFollow}
@@ -2783,8 +2831,8 @@ interface HomeViewProps {
 const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const displayStories = following.length >= 10 ? stories : [...stories, ...DEFAULT_DEMO_STORIES];
-    // Keep the home feed focused on stories; feed filtering controls are intentionally hidden.
-    const feedPosts = posts;
+    // Keep starter/demo posts visible until ten real, accepted follows are established.
+    const feedPosts = following.length >= 10 ? posts : [...posts, ...DEFAULT_DEMO_POSTS];
 
     return (
         <div className="home-screen pb-32 pt-2">

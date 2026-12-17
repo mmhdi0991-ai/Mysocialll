@@ -754,7 +754,7 @@ interface PostCardProps {
   onToggleFollow: () => void;
   onDelete: (id: number | string) => void;
   onOpenUser: (username: string) => void;
-  onLike: (username: string, postId: number | string) => void;
+  onLike: (username: string, postId: number | string, liked: boolean) => void;
 }
 
 const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike }) => {
@@ -790,7 +790,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
     if (!isLiked) {
       setIsLiked(true);
       setLikes(l => l + 1);
-      if (!isOwn) onLike(post.user, post.id);
+      if (!isOwn) onLike(post.user, post.id, true);
     }
     setShowHeart(true);
     setTimeout(() => setShowHeart(false), 800);
@@ -804,6 +804,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       if (!isOwn) onLike(post.user, post.id);
     }
     setIsLiked(!isLiked);
+    if (!isOwn) onLike(post.user, post.id, !isLiked);
   };
 
   const submitComment = (e?: React.FormEvent) => {
@@ -2338,7 +2339,7 @@ interface ReelsViewProps {
   following: string[];
   onToggleFollow: (username: string) => void;
   onOpenUser: (username: string) => void;
-  onLike: (username: string, postId: number | string) => void;
+  onLike: (username: string, postId: number | string, liked: boolean) => void;
   onExplore: () => void;
 }
 
@@ -2382,7 +2383,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
     const wasLiked = liked[post.id] ?? post.liked;
     const nextLiked = !wasLiked;
     setLiked((previous) => ({ ...previous, [post.id]: nextLiked }));
-    if (nextLiked && !wasLiked && post.user !== currentUsername) onLike(post.user, post.id);
+    if (post.user !== currentUsername) onLike(post.user, post.id, nextLiked);
   };
 
   const shareReel = async (post: Post) => {
@@ -3726,15 +3727,18 @@ const App: React.FC = () => {
     }
   };
 
-  const handleLikeNotification = async (username: string, postId: number | string) => {
+  const handleLikeNotification = async (username: string, postId: number | string, liked: boolean) => {
     if (!session?.user?.id || !username || username === userProfile.username) return;
     const { data: target, error: lookupError } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
     if (lookupError || !target?.id) return;
-    const { error: likeError } = await supabase.from("likes").upsert(
-      { post_id: String(postId), user_id: session.user.id },
-      { onConflict: "post_id,user_id" }
-    );
-    if (likeError) console.error("Could not persist post like", likeError);
+    const likeResult = liked
+      ? await supabase.from("likes").upsert(
+          { post_id: String(postId), user_id: session.user.id },
+          { onConflict: "post_id,user_id" }
+        )
+      : await supabase.from("likes").delete().eq("post_id", String(postId)).eq("user_id", session.user.id);
+    if (likeResult.error) { console.error("Could not persist post like", likeResult.error); return; }
+    if (!liked) return;
     const { error } = await supabase.from("notifications").insert({
       recipient_id: target.id,
       actor_id: session.user.id,

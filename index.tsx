@@ -843,6 +843,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<Comment[]>(post.comments || []);
   const [newComment, setNewComment] = useState("");
+  const lastTouchTapRef = useRef(0);
 
   const handleDoubleTap = () => {
     if (!isLiked) {
@@ -926,6 +927,17 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       <div 
         className="relative mx-2 mb-2 w-[calc(100%-16px)] aspect-[4/5] rounded-[19px] bg-black overflow-hidden cursor-pointer shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]"
         onDoubleClick={handleDoubleTap}
+        onPointerUp={(event) => {
+          if (event.pointerType !== "touch") return;
+          const now = Date.now();
+          if (now - lastTouchTapRef.current < 320) {
+            lastTouchTapRef.current = 0;
+            handleDoubleTap();
+          } else {
+            lastTouchTapRef.current = now;
+          }
+        }}
+        style={{ touchAction: "manipulation" }}
       >
         {(post.videoUrl || post.videoKey) ? (
           <FeedAutoPlayVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} className="w-full h-full object-cover" />
@@ -1356,7 +1368,7 @@ interface ChatDetailProps {
   conversation: Conversation;
   currentUserId: string;
   onBack: () => void;
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<boolean>;
   onSendMedia: (file: File | Blob, type: "image" | "audio") => Promise<void>;
 }
 
@@ -1364,6 +1376,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
   const [inputText, setInputText] = useState("");
   const [recording, setRecording] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -1378,7 +1391,17 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
     scrollToBottom();
   }, [conversation.messages]);
 
-  const handleSend = () => { if (inputText.trim()) { onSend(inputText); setInputText(""); } };
+  const handleSend = async () => {
+    const body = inputText.trim();
+    if (!body || sending || mediaBusy) return;
+    setSending(true);
+    try {
+      const sent = await onSend(body);
+      if (sent) setInputText("");
+    } finally {
+      setSending(false);
+    }
+  };
   const handleGalleryImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; event.target.value = "";
     if (!file || !file.type.startsWith("image/")) return;
@@ -1569,7 +1592,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
           <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><ImagePlus className="h-[18px] w-[18px]" strokeWidth={1.7} /></button>
           <textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Write a message…" rows={1} className="chat-message-input max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 focus:outline-none" />
           {inputText.trim() ? (
-            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" strokeWidth={2} /></button>
+            <button type="button" onClick={() => { void handleSend(); }} disabled={mediaBusy || sending} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" strokeWidth={2} /></button>
           ) : (
             <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-[18px] w-[18px]" strokeWidth={1.7} />}</button>
           )}
@@ -4282,11 +4305,11 @@ const App: React.FC = () => {
     void refreshConversations();
   };
 
-  const handleSendMessage = async (text: string) => {
+  const handleSendMessage = async (text: string): Promise<boolean> => {
     const body = text.trim();
     const conversationId = activeConversationId;
     const senderId = session?.user?.id;
-    if (!conversationId || !senderId || !body) return;
+    if (!conversationId || !senderId || !body) return false;
 
     const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const optimisticMessage = {
@@ -4316,7 +4339,7 @@ const App: React.FC = () => {
           : conversation
       ));
       alert(error?.message || "ارسال پیام انجام نشد.");
-      return;
+      return false;
     }
 
     const confirmedMessage = {
@@ -4333,6 +4356,7 @@ const App: React.FC = () => {
     ));
 
     void refreshConversations();
+    return true;
   };
 
   // Render content based on tab

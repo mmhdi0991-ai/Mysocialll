@@ -3696,8 +3696,8 @@ const App: React.FC = () => {
   }, [session?.user?.id, refreshStories]);
   const [posts, setPosts] = useState<Post[]>([]);
 
-  // Home is built from shared Supabase records, limited to the signed-in user
-  // and accounts with an accepted follow in both directions.
+  // Keep the first paint light on mobile networks: fetch a bounded page,
+  // then load engagement and all required profiles in parallel.
   const refreshFeed = useCallback(async () => {
     const currentUserId = session?.user?.id;
     if (!currentUserId) { setPosts([]); return; }
@@ -3712,30 +3712,45 @@ const App: React.FC = () => {
       .from("posts")
       .select("id,user_id,media_url,media_type,caption,location,created_at")
       .in("user_id", audienceIds)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(30);
     if (postError) { console.error("Could not load home feed", postError); return; }
     if (!postRows?.length) { setPosts([]); return; }
     const postIds = postRows.map(row => row.id);
     const actorIds = [...new Set(postRows.map(row => row.user_id))];
-    const [{ data: likeRows, error: likeError }, { data: commentRows, error: commentError }, { data: profiles, error: profileError }] = await Promise.all([
+    const [{ data: likeRows, error: likeError }, { data: commentRows, error: commentError }] = await Promise.all([
       supabase.from("likes").select("post_id,user_id").in("post_id", postIds),
-      supabase.from("comments").select("id,post_id,user_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }),
-      supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", actorIds),
+      supabase.from("comments").select("id,post_id,user_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }).limit(120),
     ]);
     if (likeError) console.error("Could not load feed likes", likeError);
     if (commentError) console.error("Could not load feed comments", commentError);
-    if (profileError) { console.error("Could not load feed profiles", profileError); return; }
     const commentActorIds = [...new Set((commentRows || []).map(row => row.user_id))];
-    const { data: commentProfiles, error: commentProfileError } = commentActorIds.length
-      ? await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", commentActorIds)
-      : { data: [], error: null };
-    if (commentProfileError) console.error("Could not resolve comment authors", commentProfileError);
-    const profileById = new Map([...(profiles || []), ...(commentProfiles || [])].map(profile => [profile.id, profile]));
+    const profileIds = [...new Set([...actorIds, ...commentActorIds])];
+    const { data: profiles, error: profileError } = await supabase
+      .from("profiles")
+      .select("id,username,display_name,avatar_url")
+      .in("id", profileIds);
+    if (profileError) { console.error("Could not load feed profiles", profileError); return; }
+    const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    const likesByPost = new Map<string, typeof likeRows>();
+    (likeRows || []).forEach(like => {
+      const key = String(like.post_id);
+      const group = likesByPost.get(key) || [];
+      group.push(like);
+      likesByPost.set(key, group);
+    });
+    const commentsByPost = new Map<string, NonNullable<typeof commentRows>>();
+    (commentRows || []).forEach(comment => {
+      const key = String(comment.post_id);
+      const group = commentsByPost.get(key) || [];
+      group.push(comment);
+      commentsByPost.set(key, group);
+    });
     const mapped = postRows.map(row => {
       const profile = profileById.get(row.user_id);
       const isVideo = row.media_type === "video";
-      const postLikes = (likeRows || []).filter(like => like.post_id === row.id);
-      const postComments = (commentRows || []).filter(comment => comment.post_id === row.id).map(comment => {
+      const postLikes = likesByPost.get(String(row.id)) || [];
+      const postComments = (commentsByPost.get(String(row.id)) || []).map(comment => {
         const author = profileById.get(comment.user_id);
         return { id: comment.id, user: author?.username || author?.display_name || "Member", text: comment.body, avatar: author?.avatar_url || "" };
       });

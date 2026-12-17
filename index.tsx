@@ -3957,7 +3957,7 @@ const App: React.FC = () => {
     const [{ data: conversationRows, error: conversationError }, { data: memberRows, error: memberError }, { data: messageRows, error: messageError }] = await Promise.all([
       supabase.from("conversations").select("id,status,requested_by").in("id", conversationIds),
       supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
-      supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: true }),
+      supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(300),
     ]);
     if (conversationError || memberError || messageError) { console.error("Could not load direct messages", conversationError || memberError || messageError); return; }
     const visibleRows = (conversationRows || []).filter(row => row.status === "accepted" || row.status === "pending");
@@ -4010,7 +4010,7 @@ const App: React.FC = () => {
       messagesByConversation.set(message.conversation_id, current);
     });
     for (const conversationId of conversationIds) {
-      const rows = messagesByConversation.get(conversationId) || [];
+      const rows = [...(messagesByConversation.get(conversationId) || [])].reverse();
       const mappedMessages = rows.map(message => {
         if (typeof message.body === "string" && message.body.startsWith("MSPOST:")) {
           try {

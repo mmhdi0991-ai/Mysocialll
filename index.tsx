@@ -4038,7 +4038,7 @@ const App: React.FC = () => {
         }
         return { id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) } as Message;
       });
-      mappedMessagesByConversation.set(conversationId, mappedMessages);
+      messagesByConversation.set(conversationId, mappedMessages);
     }
     const mapped: Conversation[] = visibleRows.map(row => {
       const otherMember = (memberRows || []).find(member => member.conversation_id === row.id && member.user_id !== currentUserId);

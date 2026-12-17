@@ -1316,7 +1316,6 @@ const SharePostDialog: React.FC<SharePostDialogProps> = ({ post, currentUserId, 
         return;
       }
       if (!mutualIds.length) { if (!cancelled) { setMutualPeople([]); setLoadingPeople(false); } return; }
-      if (!mutualIds.length) { if (!cancelled) { setMutualPeople([]); setLoadingPeople(false); } return; }
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles").select("id,username,display_name,avatar_url").in("id", mutualIds);
       if (profilesError) console.error("Could not load suggested profiles", profilesError);
@@ -3617,23 +3616,24 @@ const App: React.FC = () => {
     if (error) { console.error("Could not load stories", error); return; }
     const storyRows = rows || [];
     if (!storyRows.length) { setStories([]); setLikedStoryIds([]); return; }
-    const { data: likedRows, error: likedRowsError } = await supabase.from("story_likes")
-      .select("story_id").eq("user_id", currentUserId).in("story_id", storyRows.map((row) => row.id));
+    const userIds = [...new Set(storyRows.map((row) => row.user_id))];
+    const ownStoryIds = storyRows.filter((row) => row.user_id === currentUserId).map((row) => row.id);
+    const [likedResult, profilesResult, viewsResult] = await Promise.all([
+      supabase.from("story_likes").select("story_id").eq("user_id", currentUserId).in("story_id", storyRows.map((row) => row.id)),
+      supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", userIds),
+      ownStoryIds.length
+        ? supabase.from("story_views").select("story_id,viewer_id").in("story_id", ownStoryIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    const { data: likedRows, error: likedRowsError } = likedResult;
+    const { data: profiles, error: profileError } = profilesResult;
+    const { data: viewerRowsResult, error: viewsError } = viewsResult;
     if (likedRowsError) console.error("Could not load story likes", likedRowsError);
     else setLikedStoryIds((likedRows || []).map((row) => row.story_id));
-    const userIds = [...new Set(storyRows.map((row) => row.user_id))];
-    const { data: profiles, error: profileError } = await supabase
-      .from("profiles").select("id,username,display_name,avatar_url").in("id", userIds);
     if (profileError) { console.error("Could not load story profiles", profileError); return; }
+    if (viewsError) console.error("Could not load story views", viewsError);
     const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
-    const ownStoryIds = storyRows.filter((row) => row.user_id === currentUserId).map((row) => row.id);
-    let viewerRows: Array<{ story_id: string; viewer_id: string }> = [];
-    if (ownStoryIds.length) {
-      const { data, error: viewsError } = await supabase.from("story_views")
-        .select("story_id,viewer_id").in("story_id", ownStoryIds);
-      if (viewsError) console.error("Could not load story views", viewsError);
-      else viewerRows = data || [];
-    }
+    const viewerRows: Array<{ story_id: string; viewer_id: string }> = viewerRowsResult || [];
     const viewerIds = [...new Set(viewerRows.map((view) => view.viewer_id))];
     let viewerProfiles: Array<{ id: string; username: string | null; display_name: string | null }> = [];
     if (viewerIds.length) {
@@ -3964,9 +3964,6 @@ const App: React.FC = () => {
     const visibleIds = new Set(visibleRows.map(row => row.id));
     const otherIds = [...new Set((memberRows || []).filter(row => visibleIds.has(row.conversation_id) && row.user_id !== currentUserId).map(row => row.user_id))];
     if (!otherIds.length) { setConversations([]); return; }
-    const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
-    if (profileError) { console.error("Could not load chat profiles", profileError); return; }
-    const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
     const mediaRefs = (messageRows || []).flatMap(message => {
       if (typeof message.body !== "string" || !message.body.startsWith("MSMEDIA:")) return [];
       try {
@@ -3975,20 +3972,28 @@ const App: React.FC = () => {
       } catch { return []; }
     });
     const mediaPaths = [...new Set(mediaRefs.map(media => media.path))];
-    const { data: signedMediaRows, error: signedMediaError } = mediaPaths.length
-      ? await supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600)
-      : { data: [], error: null };
-    if (signedMediaError) console.error("Could not sign chat media URLs", signedMediaError);
-    const signedMediaByPath = new Map((signedMediaRows || []).map(item => [item.path, item.signedUrl]));
-
     const sharedPostRefs = [...new Set((messageRows || []).flatMap(message => {
       if (typeof message.body !== "string" || !message.body.startsWith("MSPOST:")) return [];
       try { const ref = JSON.parse(message.body.slice(7)) as { postId?: string }; return ref.postId ? [ref.postId] : []; } catch { return []; }
     }))];
-    const { data: sharedPostRows, error: sharedPostError } = sharedPostRefs.length
-      ? await supabase.from("posts").select("id,user_id,media_url,media_type,caption").in("id", sharedPostRefs)
-      : { data: [], error: null };
+    // Run independent inbox lookups together to avoid serial network round trips.
+    const [profilesResult, signedMediaResult, sharedPostsResult] = await Promise.all([
+      supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds),
+      mediaPaths.length
+        ? supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600)
+        : Promise.resolve({ data: [], error: null }),
+      sharedPostRefs.length
+        ? supabase.from("posts").select("id,user_id,media_url,media_type,caption").in("id", sharedPostRefs)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    const { data: profiles, error: profileError } = profilesResult;
+    const { data: signedMediaRows, error: signedMediaError } = signedMediaResult;
+    const { data: sharedPostRows, error: sharedPostError } = sharedPostsResult;
+    if (profileError) { console.error("Could not load chat profiles", profileError); return; }
+    if (signedMediaError) console.error("Could not sign chat media URLs", signedMediaError);
     if (sharedPostError) console.error("Could not resolve shared post previews", sharedPostError);
+    const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    const signedMediaByPath = new Map((signedMediaRows || []).map(item => [item.path, item.signedUrl]));
     const sharedOwnerIds = [...new Set((sharedPostRows || []).map(post => post.user_id))];
     const { data: sharedOwnerProfiles } = sharedOwnerIds.length
       ? await supabase.from("profiles").select("id,username,display_name").in("id", sharedOwnerIds)

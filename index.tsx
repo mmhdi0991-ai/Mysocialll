@@ -1733,9 +1733,9 @@ const topicOf = (post: Post): string => {
 
 interface ExploreState {
   interests: Record<string, number>;
-  seen: number[];
-  hidden: number[];
-  likes: Record<number, boolean>;
+  seen: Array<number | string>;
+  hidden: Array<number | string>;
+  likes: Record<string, boolean>;
 }
 
 const EXPLORE_KEY = "aura_explore_v1";
@@ -1777,8 +1777,8 @@ const bumpInterest = (interests: Record<string, number>, topic: string, delta: n
 const rankPosts = (
   posts: Post[],
   state: ExploreState,
-  previouslySeen: number[],
-  jitter: Record<number, number>
+  previouslySeen: Array<number | string>,
+  jitter: Record<string, number>
 ): Post[] =>
   posts
     .filter((p) => !state.hidden.includes(p.id))
@@ -1854,9 +1854,9 @@ const ExploreView: React.FC<{
 }> = ({ savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onOpenUser }) => {
   const [state, setState] = useState<ExploreState>(() => loadExploreState());
   // Snapshot of what was seen in earlier visits, used for rotation this session.
-  const previouslySeen = useRef<number[]>(state.seen);
+  const previouslySeen = useRef<Array<number | string>>(state.seen);
   const [allPosts, setAllPosts] = useState<Post[]>([]);
-  const [jitter, setJitter] = useState<Record<number, number>>({});
+  const [jitter, setJitter] = useState<Record<string, number>>({});
   const [activeCategory, setActiveCategory] = useState("For you");
   const [query, setQuery] = useState("");
   const [matchingPeople, setMatchingPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
@@ -1864,7 +1864,7 @@ const ExploreView: React.FC<{
   const [isLoading, setIsLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sessionComments, setSessionComments] = useState<Record<number, Comment[]>>({});
+  const [sessionComments, setSessionComments] = useState<Record<string, Comment[]>>({});
   const [draftComment, setDraftComment] = useState("");
 
   const update = (fn: (prev: ExploreState) => ExploreState) =>
@@ -3647,7 +3647,7 @@ const App: React.FC = () => {
     return () => { void supabase.removeChannel(channel); };
   }, [session?.user?.id, refreshFeed]);
 
-  const [savedPostIds, setSavedPostIds] = useState<number[]>(() => {
+  const [savedPostIds, setSavedPostIds] = useState<Array<number | string>>(() => {
     const saved = localStorage.getItem('savedPostIds');
     if (saved) {
       try {

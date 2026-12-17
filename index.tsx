@@ -3994,23 +3994,17 @@ const App: React.FC = () => {
       try { const ref = JSON.parse(message.body.slice(7)) as { postId?: string }; return ref.postId ? [ref.postId] : []; } catch { return []; }
     }))];
     // Run independent inbox lookups together to avoid serial network round trips.
-    const [profilesResult, signedMediaResult, sharedPostsResult] = await Promise.all([
+    const [profilesResult, sharedPostsResult] = await Promise.all([
       supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds),
-      mediaPaths.length
-        ? supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600)
-        : Promise.resolve({ data: [], error: null }),
       sharedPostRefs.length
         ? supabase.from("posts").select("id,user_id,media_url,media_type,caption").in("id", sharedPostRefs)
         : Promise.resolve({ data: [], error: null }),
     ]);
     const { data: profiles, error: profileError } = profilesResult;
-    const { data: signedMediaRows, error: signedMediaError } = signedMediaResult;
     const { data: sharedPostRows, error: sharedPostError } = sharedPostsResult;
     if (profileError) { console.error("Could not load chat profiles", profileError); return; }
-    if (signedMediaError) console.error("Could not sign chat media URLs", signedMediaError);
     if (sharedPostError) console.error("Could not resolve shared post previews", sharedPostError);
     const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
-    const signedMediaByPath = new Map((signedMediaRows || []).map(item => [item.path, item.signedUrl]));
     const sharedOwnerIds = [...new Set((sharedPostRows || []).map(post => post.user_id))];
     const { data: sharedOwnerProfiles } = sharedOwnerIds.length
       ? await supabase.from("profiles").select("id,username,display_name").in("id", sharedOwnerIds)
@@ -4039,7 +4033,7 @@ const App: React.FC = () => {
         if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
           try {
             const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
-            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type, mediaUrl: signedMediaByPath.get(media.path) } as Message;
+            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type } as Message;
           } catch (error) { console.error("Could not resolve chat media", error); }
         }
         return { id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) } as Message;
@@ -4060,7 +4054,27 @@ const App: React.FC = () => {
       };
     }).filter((item): item is Conversation => item !== null);
     mapped.sort((a,b) => (b.messages[b.messages.length-1]?.timestamp.getTime() || 0) - (a.messages[a.messages.length-1]?.timestamp.getTime() || 0));
+    // Render the inbox immediately; signed media URLs are hydrated after the text inbox is visible.
     setConversations(mapped);
+    if (mediaPaths.length) {
+      void supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600).then(({ data, error }) => {
+        if (error) { console.error("Could not sign chat media URLs", error); return; }
+        const signedByPath = new Map((data || []).map(item => [item.path, item.signedUrl]));
+        setConversations(current => current.map(conversation => ({
+          ...conversation,
+          messages: conversation.messages.map(message => {
+            if (!message.mediaType) return message;
+            const source = (messageRows || []).find(row => row.id === message.id);
+            if (!source || typeof source.body !== "string" || !source.body.startsWith("MSMEDIA:")) return message;
+            try {
+              const media = JSON.parse(source.body.slice(8)) as { path?: string };
+              const signedUrl = media.path ? signedByPath.get(media.path) : undefined;
+              return signedUrl ? { ...message, mediaUrl: signedUrl } : message;
+            } catch { return message; }
+          }),
+        })));
+      });
+    }
   };
 
   useEffect(() => {

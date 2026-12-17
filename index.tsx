@@ -3998,7 +3998,7 @@ const App: React.FC = () => {
       const owner = sharedOwnerById.get(post.user_id);
       return [String(post.id), { postId: String(post.id), creator: owner?.username || owner?.display_name || "Member", mediaUrl: post.media_url, mediaType: post.media_type === "video" ? "video" : "image", caption: post.caption || "" } as SharedPostPreview];
     }));
-    const messagesByConversation = new Map<string, typeof messageRows>();
+    const messagesByConversation = new Map<string, NonNullable<typeof messageRows>>();
     (messageRows || []).forEach(message => {
       const current = messagesByConversation.get(message.conversation_id) || [];
       current.push(message);

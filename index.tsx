@@ -126,6 +126,7 @@ interface UserProfile {
   };
 }
 
+interface SharedPostPreview { postId: string; creator: string; mediaUrl: string; mediaType: "image" | "video"; caption: string; }
 interface Message {
   id: string;
   text: string;
@@ -133,6 +134,8 @@ interface Message {
   timestamp: Date;
   mediaType?: "image" | "audio";
   mediaUrl?: string;
+  isSharedPost?: boolean;
+  sharedPost?: SharedPostPreview | null;
 }
 
 interface Conversation {
@@ -803,34 +806,13 @@ interface PostCardProps {
   onDelete: (id: number | string) => void;
   onOpenUser: (username: string) => void;
   onLike: (username: string, postId: number | string, liked: boolean) => void;
+  onSharePost: (post: Post) => void;
 }
-
-const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike }) => {
+const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike, onSharePost }) => {
   const [isLiked, setIsLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [showHeart, setShowHeart] = useState(false);
   const [showComments, setShowComments] = useState(false);
-  const [shareNote, setShareNote] = useState("");
-
-  const handleShare = async () => {
-    const url = window.location.origin;
-    const text = post.caption ? `${post.user}: ${post.caption}` : `Post by ${post.user}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "My Social", text, url });
-        return;
-      }
-    } catch (e) {
-      if ((e as DOMException)?.name === "AbortError") return;
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setShareNote("Link copied");
-    } catch (e) {
-      setShareNote("Couldn't share");
-    }
-    setTimeout(() => setShareNote(""), 2000);
-  };
   const [comments, setComments] = useState<Comment[]>(post.comments || []);
   const [newComment, setNewComment] = useState("");
 
@@ -952,10 +934,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
             <button type="button" aria-label="Comments" onClick={() => setShowComments(!showComments)} className="group flex h-9 w-9 items-center justify-center text-white/90 transition active:scale-90">
               <MessageCircle className="h-[22px] w-[22px]" strokeWidth={1.65} />
             </button>
-            <button type="button" aria-label="Share" onClick={handleShare} className="group flex h-9 w-9 items-center justify-center text-white/90 transition active:scale-90">
+            <button type="button" aria-label="Share in direct message" onClick={() => onSharePost(post)} className="group flex h-9 w-9 items-center justify-center text-white/90 transition active:scale-90">
               <Send className="h-[20px] w-[20px]" strokeWidth={1.65} />
             </button>
-            {shareNote && <span className="text-[10px] uppercase tracking-[0.16em] text-gold self-center">{shareNote}</span>}
         </div>
         <button onClick={onToggleSave} className="group">
             <span className={`text-[24px] leading-none transition-transform duration-200 group-hover:scale-110 ${isSaved ? "scale-110" : "grayscale brightness-0 invert"}`} aria-hidden="true">🔖</span>
@@ -1282,6 +1263,27 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, pr
 
 // 5. Chat Components
 
+interface SharePostDialogProps {
+  post: Post; conversations: Conversation[]; onClose: () => void; onShare: (conversationId: string) => Promise<void>;
+}
+const SharePostDialog: React.FC<SharePostDialogProps> = ({ post, conversations, onClose, onShare }) => {
+  const [query, setQuery] = useState(""); const [busyId, setBusyId] = useState<string | null>(null);
+  const available = conversations.filter(c => c.status === "accepted" && `${c.user.name} ${c.user.username}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const isReel = Boolean(post.isReel || post.videoUrl || post.videoKey);
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-3 backdrop-blur-sm sm:items-center">
+      <button type="button" aria-label="Close share dialog" onClick={onClose} className="absolute inset-0 cursor-default" />
+      <motion.section initial={{ y: 28, opacity: 0, scale: .98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 20, opacity: 0 }} className="relative z-10 max-h-[82dvh] w-full max-w-md overflow-hidden rounded-[28px] border border-[#e9e1d4] bg-white text-[#28241e] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#eee9e1] px-5 py-4"><div><h2 className="text-base font-semibold">Share {isReel ? "Reel" : "Post"}</h2><p className="mt-0.5 text-[11px] text-[#938979]">Send this content in a private chat</p></div><button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f2ec] text-[#6e6558]">×</button></div>
+        <div className="flex items-center gap-3 border-b border-[#eee9e1] p-4"><div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#171717]">{(post.videoUrl || post.videoKey) ? <video src={post.videoUrl} poster={post.image} muted playsInline className="h-full w-full object-cover" /> : <img src={post.image} alt="" className="h-full w-full object-cover" />}</div><div className="min-w-0"><p className="text-xs font-semibold">@{post.user}</p><p className="mt-1 line-clamp-2 text-xs leading-5 text-[#7d7569]">{post.caption || (isReel ? "A reel from My Social" : "A post from My Social")}</p></div><span className="ml-auto shrink-0 rounded-full bg-[#f6f1e8] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-[#92754d]">{isReel ? "Reel" : "Post"}</span></div>
+        <div className="p-4"><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search conversations…" className="h-11 w-full rounded-2xl border border-[#e9e3d9] bg-[#faf9f6] px-4 text-sm outline-none focus:border-[#c5a474]" /></div>
+        <div className="max-h-[42dvh] overflow-y-auto px-3 pb-3">{available.length ? available.map(c => <button key={c.id} type="button" disabled={busyId !== null} onClick={async () => { setBusyId(c.id); try { await onShare(c.id); } finally { setBusyId(null); } }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-[#f8f5ef] disabled:opacity-55"><img src={c.user.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&fit=crop"} alt="" className="h-11 w-11 rounded-full object-cover" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{c.user.name}</span><span className="mt-0.5 block truncate text-[11px] text-[#968d80]">@{c.user.username}</span></span><span className="rounded-full bg-[#29251f] px-4 py-2 text-[10px] font-semibold text-white">{busyId === c.id ? "Sending…" : "Send"}</span></button>) : <p className="px-4 py-8 text-center text-xs leading-5 text-[#938979]">No accepted conversations found. Start or accept a chat first.</p>}</div>
+        <div className="border-t border-[#eee9e1] px-5 py-3 text-center text-[10px] text-[#a1988b]">Only accepted conversations are available for sharing.</div>
+      </motion.section>
+    </motion.div>
+  );
+};
+
 // Chat Detail View
 interface ChatDetailProps {
   conversation: Conversation;
@@ -1462,7 +1464,15 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
             return (
               <motion.div key={msg.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex w-full ${isMe ? "justify-end" : "justify-start"}`}>
                 <div className={`chat-bubble relative max-w-[84%] px-3.5 py-2.5 text-sm leading-6 shadow-sm sm:max-w-[72%] ${isMe ? "chat-bubble-outgoing" : "chat-bubble-incoming"}`}>
-                  {msg.mediaType === "image" && msg.mediaUrl ? (
+                  {msg.isSharedPost ? (
+                    msg.sharedPost ? (
+                      <div className="w-[min(280px,68vw)] overflow-hidden rounded-[16px] border border-white/15 bg-black/10">
+                        <div className="flex items-center gap-2 px-3 py-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#d4b98c]/20 text-[#b58e58]"><Send className="h-3.5 w-3.5" /></span><div className="min-w-0"><p className="text-[10px] font-semibold">Shared {msg.sharedPost.mediaType === "video" ? "Reel" : "Post"}</p><p className="truncate text-[10px] opacity-70">@{msg.sharedPost.creator}</p></div></div>
+                        {msg.sharedPost.mediaType === "video" ? <video src={msg.sharedPost.mediaUrl} controls playsInline preload="metadata" className="max-h-72 w-full bg-black object-contain" /> : <img src={msg.sharedPost.mediaUrl} alt="Shared post" className="max-h-72 w-full bg-black object-cover" loading="lazy" />}
+                        {msg.sharedPost.caption && <p className="px-3 py-2 text-xs leading-5">{msg.sharedPost.caption}</p>}
+                      </div>
+                    ) : <div className="rounded-xl border border-current/10 px-3 py-3 text-xs opacity-70">This post is no longer available or you don't have permission to view it.</div>
+                  ) : msg.mediaType === "image" && msg.mediaUrl ? (
                     <button type="button" onClick={() => setPreviewImage(msg.mediaUrl!)} aria-label="نمایش بزرگ تصویر" className="group block overflow-hidden rounded-[14px] focus:outline-none focus:ring-2 focus:ring-[#d4b98c]">
                       <img src={msg.mediaUrl} alt="Shared image" className="max-h-80 w-full rounded-[14px] object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
                     </button>
@@ -1899,7 +1909,8 @@ const ExploreView: React.FC<{
   currentUsername: string;
   onDeletePost: (id: number | string) => void;
   onOpenUser: (username: string) => void;
-}> = ({ savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onOpenUser }) => {
+  onSharePost: (post: Post) => void;
+}> = ({ savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onOpenUser, onSharePost }) => {
   const [state, setState] = useState<ExploreState>(() => loadExploreState());
   // Snapshot of what was seen in earlier visits, used for rotation this session.
   const previouslySeen = useRef<Array<number | string>>(state.seen);
@@ -2335,6 +2346,9 @@ const ExploreView: React.FC<{
                     >
                       <Heart className={`w-6 h-6 transition-colors ${isLiked(selectedPost) ? "text-gold fill-gold" : "text-white"}`} strokeWidth={1.25} />
                     </button>
+                    <button type="button" onClick={() => onSharePost(selectedPost)} aria-label="Share post in direct message" className="transition-transform active:scale-90">
+                      <Send className="h-6 w-6 text-white" strokeWidth={1.6} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => toggleSave(selectedPost)}
@@ -2388,9 +2402,9 @@ interface ReelsViewProps {
   onOpenUser: (username: string) => void;
   onLike: (username: string, postId: number | string, liked: boolean) => void;
   onExplore: () => void;
+  onSharePost: (post: Post) => void;
 }
-
-const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore }) => {
+const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore, onSharePost }) => {
   const reelPosts = posts.filter((post) => Boolean(post.isReel || post.videoUrl || post.videoKey));
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [muted, setMuted] = useState(true);
@@ -2431,19 +2445,6 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
     const nextLiked = !wasLiked;
     setLiked((previous) => ({ ...previous, [post.id]: nextLiked }));
     if (post.user !== currentUsername) onLike(post.user, post.id, nextLiked);
-  };
-
-  const shareReel = async (post: Post) => {
-    const shareData = { title: "My Social Reel", text: post.caption || `Reel by @${post.user}`, url: window.location.href };
-    try {
-      if (navigator.share) await navigator.share(shareData);
-      else {
-        await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
-        window.alert("Link copied");
-      }
-    } catch (error) {
-      if ((error as DOMException)?.name !== "AbortError") console.error("Reel share failed", error);
-    }
   };
 
   return (
@@ -2500,7 +2501,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
                 <MessageCircle className="h-[23px] w-[23px]" strokeWidth={1.6} />
                 <span className="text-[10px]">Profile</span>
               </button>
-              <button type="button" onClick={() => void shareReel(post)} aria-label="Share reel" className="flex flex-col items-center gap-1">
+              <button type="button" onClick={() => onSharePost(post)} aria-label="Share reel in direct message" className="flex flex-col items-center gap-1">
                 <Send className="h-[22px] w-[22px]" strokeWidth={1.6} />
                 <span className="text-[10px]">Share</span>
               </button>
@@ -2822,13 +2823,14 @@ interface HomeViewProps {
   onToggleStoryLike: (storyId: string) => void;
   onViewStory: (story: Story) => void;
   onLike: (username: string, postId: number | string, liked: boolean) => void;
+  onSharePost: (post: Post) => void;
   onOpenNotifications: () => void;
   onOpenInbox: () => void;
   unreadNotifications: number;
   unreadMessages: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onSharePost, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const displayStories = following.length >= 10 ? stories : [...stories, ...DEFAULT_DEMO_STORIES];
     // Keep starter/demo posts visible until ten real, accepted follows are established.
@@ -2883,6 +2885,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                         onDelete={onDeletePost}
                         onOpenUser={onOpenUser}
                         onLike={onLike}
+                        onSharePost={onSharePost}
                     />
                 ))}
             </div>
@@ -3866,6 +3869,7 @@ const App: React.FC = () => {
   // Messaging State
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [sharePostDraft, setSharePostDraft] = useState<Post | null>(null);
 
   const refreshConversations = async () => {
     const currentUserId = session?.user?.id;
@@ -3887,10 +3891,33 @@ const App: React.FC = () => {
     const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
     if (profileError) { console.error("Could not load chat profiles", profileError); return; }
     const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
-    const mappedMessagesByConversation = new Map<string, Message[]>();
+    const sharedPostRefs = [...new Set((messageRows || []).flatMap(message => {
+      if (typeof message.body !== "string" || !message.body.startsWith("MSPOST:")) return [];
+      try { const ref = JSON.parse(message.body.slice(7)) as { postId?: string }; return ref.postId ? [ref.postId] : []; } catch { return []; }
+    }))];
+    const { data: sharedPostRows, error: sharedPostError } = sharedPostRefs.length
+      ? await supabase.from("posts").select("id,user_id,media_url,media_type,caption").in("id", sharedPostRefs)
+      : { data: [], error: null };
+    if (sharedPostError) console.error("Could not resolve shared post previews", sharedPostError);
+    const sharedOwnerIds = [...new Set((sharedPostRows || []).map(post => post.user_id))];
+    const { data: sharedOwnerProfiles } = sharedOwnerIds.length
+      ? await supabase.from("profiles").select("id,username,display_name").in("id", sharedOwnerIds)
+      : { data: [] };
+    const sharedOwnerById = new Map((sharedOwnerProfiles || []).map(profile => [profile.id, profile]));
+    const sharedPostById = new Map((sharedPostRows || []).map(post => {
+      const owner = sharedOwnerById.get(post.user_id);
+      return [String(post.id), { postId: String(post.id), creator: owner?.username || owner?.display_name || "Member", mediaUrl: post.media_url, mediaType: post.media_type === "video" ? "video" : "image", caption: post.caption || "" } as SharedPostPreview];
+    }));
     for (const conversationId of conversationIds) {
       const rows = (messageRows || []).filter(message => message.conversation_id === conversationId);
       const mappedMessages = await Promise.all(rows.map(async message => {
+        if (typeof message.body === "string" && message.body.startsWith("MSPOST:")) {
+          try {
+            const ref = JSON.parse(message.body.slice(7)) as { postId: string };
+            const sharedPost = sharedPostById.get(String(ref.postId)) || null;
+            return { id: message.id, text: sharedPost?.mediaType === "video" ? "Shared a reel" : "Shared a post", senderId: message.sender_id, timestamp: new Date(message.created_at), isSharedPost: true, sharedPost } as Message;
+          } catch (error) { console.error("Could not parse shared post message", error); }
+        }
         if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
           try {
             const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
@@ -4107,6 +4134,19 @@ const App: React.FC = () => {
     setActiveConversationId(conversationId);
   };
 
+  const handleSharePostToConversation = async (conversationId: string) => {
+    const post = sharePostDraft, senderId = session?.user?.id;
+    const conversation = conversations.find(item => item.id === conversationId && item.status === "accepted");
+    if (!post || !senderId || !conversation || post.isDemo) { alert("This content cannot be shared in this conversation."); return; }
+    const body = "MSPOST:" + JSON.stringify({ postId: String(post.id) });
+    const { error } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: senderId, body });
+    if (error) { console.error("Post share failed", error); alert(error.message || "Could not share this post."); return; }
+    setSharePostDraft(null);
+    await refreshConversations();
+    setActiveTab("inbox");
+    setActiveConversationId(conversationId);
+  };
+
   const handleSendChatMedia = async (file: File | Blob, type: "image" | "audio") => {
     const conversationId = activeConversationId, senderId = session?.user?.id;
     if (!conversationId || !senderId) return;
@@ -4179,9 +4219,9 @@ const App: React.FC = () => {
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
-        case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} />;
-        case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} />;
+        case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} onSharePost={setSharePostDraft} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
         case 'inbox': return (
            <InboxView
@@ -4205,7 +4245,7 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
     }
   };
 
@@ -4307,6 +4347,7 @@ const App: React.FC = () => {
         )}
       </AnimatePresence>
 
+      <AnimatePresence>{sharePostDraft && <SharePostDialog post={sharePostDraft} conversations={conversations} onClose={() => setSharePostDraft(null)} onShare={handleSharePostToConversation} />}</AnimatePresence>
       <CreateModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onShare={handleCreatePost} />
       
       <EditProfileModal 

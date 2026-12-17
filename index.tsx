@@ -3914,7 +3914,8 @@ const App: React.FC = () => {
         if (typeof message.body === "string" && message.body.startsWith("MSPOST:")) {
           try {
             const ref = JSON.parse(message.body.slice(7)) as { postId: string };
-            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), isSharedPost: true, sharedPost: sharedPostById.get(String(ref.postId)) || null } as Message;
+            const sharedPost = sharedPostById.get(String(ref.postId)) || null;
+            return { id: message.id, text: sharedPost?.mediaType === "video" ? "Shared a reel" : "Shared a post", senderId: message.sender_id, timestamp: new Date(message.created_at), isSharedPost: true, sharedPost } as Message;
           } catch (error) { console.error("Could not parse shared post message", error); }
         }
         if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
@@ -4136,10 +4137,10 @@ const App: React.FC = () => {
   const handleSharePostToConversation = async (conversationId: string) => {
     const post = sharePostDraft, senderId = session?.user?.id;
     const conversation = conversations.find(item => item.id === conversationId && item.status === "accepted");
-    if (!post || !senderId || !conversation || post.isDemo) throw new Error("This content cannot be shared in this conversation.");
+    if (!post || !senderId || !conversation || post.isDemo) { alert("This content cannot be shared in this conversation."); return; }
     const body = "MSPOST:" + JSON.stringify({ postId: String(post.id) });
     const { error } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: senderId, body });
-    if (error) { console.error("Post share failed", error); alert(error.message || "Could not share this post."); throw error; }
+    if (error) { console.error("Post share failed", error); alert(error.message || "Could not share this post."); return; }
     setSharePostDraft(null);
     await refreshConversations();
     setActiveTab("inbox");

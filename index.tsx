@@ -92,6 +92,7 @@ interface Post {
   isReel?: boolean;
   videoUrl?: string;
   videoKey?: string;
+  isDemo?: boolean;
 }
 
 // Starter posts remain visible until the member follows ten real accounts.

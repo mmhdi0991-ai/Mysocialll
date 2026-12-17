@@ -14,6 +14,34 @@ import { AuthScreen } from "./AuthScreen";
 import { supabase } from "./supabaseClient";
 import type { Session } from "@supabase/supabase-js";
 
+// Share one in-flight mutual-follow lookup across Home, Stories and the share picker.
+// The short TTL avoids repeating the same two-direction relationship lookup on every screen.
+const mutualFollowCache = new Map<string, { expiresAt: number; promise: Promise<string[]> }>();
+const invalidateMutualFollowCache = (userId?: string) => {
+  if (userId) mutualFollowCache.delete(userId);
+  else mutualFollowCache.clear();
+};
+const getMutualFollowIds = (userId: string): Promise<string[]> => {
+  const cached = mutualFollowCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) return cached.promise;
+  const promise = (async () => {
+    const { data, error } = await supabase
+      .from("follows")
+      .select("follower_id,following_id")
+      .eq("status", "accepted")
+      .or(`follower_id.eq.${userId},following_id.eq.${userId}`);
+    if (error) throw error;
+    const outgoing = new Set((data || []).filter(row => row.follower_id === userId).map(row => row.following_id));
+    const incoming = new Set((data || []).filter(row => row.following_id === userId).map(row => row.follower_id));
+    return [...new Set([userId, ...[...outgoing].filter(id => incoming.has(id))])];
+  })();
+  mutualFollowCache.set(userId, { expiresAt: Date.now() + 15000, promise });
+  void promise.catch(() => {
+    if (mutualFollowCache.get(userId)?.promise === promise) mutualFollowCache.delete(userId);
+  });
+  return promise;
+};
+
 // --- Configuration & Constants ---
 const APP_NAME = "My Social";
 const API_KEY = process.env.API_KEY;
@@ -1279,15 +1307,15 @@ const SharePostDialog: React.FC<SharePostDialogProps> = ({ post, currentUserId, 
     const loadMutualPeople = async () => {
       if (!currentUserId) { setMutualPeople([]); setLoadingPeople(false); return; }
       setLoadingPeople(true);
-      const { data: outgoing, error: outgoingError } = await supabase
-        .from("follows").select("following_id").eq("follower_id", currentUserId).eq("status", "accepted");
-      if (outgoingError) { console.error("Could not load mutual-follow suggestions", outgoingError); if (!cancelled) setLoadingPeople(false); return; }
-      const followedIds = [...new Set((outgoing || []).map(row => row.following_id).filter(Boolean))];
-      if (!followedIds.length) { if (!cancelled) { setMutualPeople([]); setLoadingPeople(false); } return; }
-      const { data: incoming, error: incomingError } = await supabase
-        .from("follows").select("follower_id").eq("following_id", currentUserId).eq("status", "accepted").in("follower_id", followedIds);
-      if (incomingError) { console.error("Could not resolve mutual follows", incomingError); if (!cancelled) setLoadingPeople(false); return; }
-      const mutualIds = [...new Set((incoming || []).map(row => row.follower_id).filter(Boolean))];
+      let mutualIds: string[];
+      try {
+        mutualIds = (await getMutualFollowIds(currentUserId)).filter(id => id !== currentUserId);
+      } catch (error) {
+        console.error("Could not load mutual-follow suggestions", error);
+        if (!cancelled) setLoadingPeople(false);
+        return;
+      }
+      if (!mutualIds.length) { if (!cancelled) { setMutualPeople([]); setLoadingPeople(false); } return; }
       if (!mutualIds.length) { if (!cancelled) { setMutualPeople([]); setLoadingPeople(false); } return; }
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles").select("id,username,display_name,avatar_url").in("id", mutualIds);
@@ -3573,16 +3601,13 @@ const App: React.FC = () => {
   const refreshStories = useCallback(async () => {
     const currentUserId = session?.user?.id;
     if (!currentUserId) { setStories([]); setLikedStoryIds([]); return; }
-    const [{ data: followingRows, error: followingError }, { data: followerRows, error: followerError }] = await Promise.all([
-      supabase.from("follows").select("following_id").eq("follower_id", currentUserId).eq("status", "accepted"),
-      supabase.from("follows").select("follower_id").eq("following_id", currentUserId).eq("status", "accepted"),
-    ]);
-    if (followingError || followerError) {
-      console.error("Could not resolve mutual story audience", followingError || followerError);
+    let mutualUserIds: string[];
+    try {
+      mutualUserIds = await getMutualFollowIds(currentUserId);
+    } catch (error) {
+      console.error("Could not resolve mutual story audience", error);
       return;
     }
-    const followers = new Set((followerRows || []).map(row => row.follower_id));
-    const mutualUserIds = [...new Set([currentUserId, ...(followingRows || []).map(row => row.following_id).filter(id => followers.has(id))])];
     const { data: rows, error } = await supabase
       .from("stories")
       .select("id,user_id,media_url,media_type,created_at,expires_at")
@@ -3650,13 +3675,21 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!session?.user?.id) { setStories([]); return; }
     void refreshStories();
+    let refreshTimer: number | undefined;
+    const scheduleRefresh = (relationshipsChanged = false) => {
+      if (relationshipsChanged) invalidateMutualFollowCache(session.user.id);
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => { void refreshStories(); }, 250);
+    };
     const channel = supabase.channel(`stories-${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => { void refreshStories(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "story_views" }, () => { void refreshStories(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "story_likes", filter: "user_id=eq." + session.user.id }, () => { void refreshStories(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_views" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_likes", filter: "user_id=eq." + session.user.id }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => scheduleRefresh(true))
       .subscribe();
     const expiryTimer = window.setInterval(() => { void refreshStories(); }, 60000);
     return () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
       window.clearInterval(expiryTimer);
       void supabase.removeChannel(channel);
     };
@@ -3668,16 +3701,13 @@ const App: React.FC = () => {
   const refreshFeed = useCallback(async () => {
     const currentUserId = session?.user?.id;
     if (!currentUserId) { setPosts([]); return; }
-    const [{ data: followingRows, error: followingError }, { data: followerRows, error: followerError }] = await Promise.all([
-      supabase.from("follows").select("following_id").eq("follower_id", currentUserId).eq("status", "accepted"),
-      supabase.from("follows").select("follower_id").eq("following_id", currentUserId).eq("status", "accepted"),
-    ]);
-    if (followingError || followerError) {
-      console.error("Could not resolve mutual feed audience", followingError || followerError);
+    let audienceIds: string[];
+    try {
+      audienceIds = await getMutualFollowIds(currentUserId);
+    } catch (error) {
+      console.error("Could not resolve mutual feed audience", error);
       return;
     }
-    const followerIds = new Set((followerRows || []).map(row => row.follower_id));
-    const audienceIds = [...new Set([currentUserId, ...(followingRows || []).map(row => row.following_id).filter(id => followerIds.has(id))])];
     const { data: postRows, error: postError } = await supabase
       .from("posts")
       .select("id,user_id,media_url,media_type,caption,location,created_at")
@@ -3729,13 +3759,19 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!session?.user?.id) { setPosts([]); return; }
     void refreshFeed();
+    let refreshTimer: number | undefined;
+    const scheduleRefresh = (relationshipsChanged = false) => {
+      if (relationshipsChanged) invalidateMutualFollowCache(session.user.id);
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => { void refreshFeed(); }, 250);
+    };
     const channel = supabase.channel(`home-feed-${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => { void refreshFeed(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, () => { void refreshFeed(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, () => { void refreshFeed(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => { void refreshFeed(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => scheduleRefresh(true))
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
   }, [session?.user?.id, refreshFeed]);
 
   const [savedPostIds, setSavedPostIds] = useState<Array<number | string>>(() => {
@@ -3931,6 +3967,20 @@ const App: React.FC = () => {
     const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
     if (profileError) { console.error("Could not load chat profiles", profileError); return; }
     const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    const mediaRefs = (messageRows || []).flatMap(message => {
+      if (typeof message.body !== "string" || !message.body.startsWith("MSMEDIA:")) return [];
+      try {
+        const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
+        return media.path ? [{ path: media.path, type: media.type }] : [];
+      } catch { return []; }
+    });
+    const mediaPaths = [...new Set(mediaRefs.map(media => media.path))];
+    const { data: signedMediaRows, error: signedMediaError } = mediaPaths.length
+      ? await supabase.storage.from("chat-media").createSignedUrls(mediaPaths, 3600)
+      : { data: [], error: null };
+    if (signedMediaError) console.error("Could not sign chat media URLs", signedMediaError);
+    const signedMediaByPath = new Map((signedMediaRows || []).map(item => [item.path, item.signedUrl]));
+
     const sharedPostRefs = [...new Set((messageRows || []).flatMap(message => {
       if (typeof message.body !== "string" || !message.body.startsWith("MSPOST:")) return [];
       try { const ref = JSON.parse(message.body.slice(7)) as { postId?: string }; return ref.postId ? [ref.postId] : []; } catch { return []; }
@@ -3948,9 +3998,15 @@ const App: React.FC = () => {
       const owner = sharedOwnerById.get(post.user_id);
       return [String(post.id), { postId: String(post.id), creator: owner?.username || owner?.display_name || "Member", mediaUrl: post.media_url, mediaType: post.media_type === "video" ? "video" : "image", caption: post.caption || "" } as SharedPostPreview];
     }));
+    const messagesByConversation = new Map<string, typeof messageRows>();
+    (messageRows || []).forEach(message => {
+      const current = messagesByConversation.get(message.conversation_id) || [];
+      current.push(message);
+      messagesByConversation.set(message.conversation_id, current);
+    });
     for (const conversationId of conversationIds) {
-      const rows = (messageRows || []).filter(message => message.conversation_id === conversationId);
-      const mappedMessages = await Promise.all(rows.map(async message => {
+      const rows = messagesByConversation.get(conversationId) || [];
+      const mappedMessages = rows.map(message => {
         if (typeof message.body === "string" && message.body.startsWith("MSPOST:")) {
           try {
             const ref = JSON.parse(message.body.slice(7)) as { postId: string };
@@ -3961,12 +4017,11 @@ const App: React.FC = () => {
         if (typeof message.body === "string" && message.body.startsWith("MSMEDIA:")) {
           try {
             const media = JSON.parse(message.body.slice(8)) as { type: "image" | "audio"; path: string };
-            const { data: signed } = await supabase.storage.from("chat-media").createSignedUrl(media.path, 3600);
-            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type, mediaUrl: signed?.signedUrl } as Message;
+            return { id: message.id, text: "", senderId: message.sender_id, timestamp: new Date(message.created_at), mediaType: media.type, mediaUrl: signedMediaByPath.get(media.path) } as Message;
           } catch (error) { console.error("Could not resolve chat media", error); }
         }
         return { id: message.id, text: message.body, senderId: message.sender_id, timestamp: new Date(message.created_at) } as Message;
-      }));
+      });
       mappedMessagesByConversation.set(conversationId, mappedMessages);
     }
     const mapped: Conversation[] = visibleRows.map(row => {
@@ -3989,11 +4044,16 @@ const App: React.FC = () => {
   useEffect(() => {
     void refreshConversations();
     if (!session?.user?.id) return;
+    let refreshTimer: number | undefined;
+    const scheduleRefresh = () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => { void refreshConversations(); }, 250);
+    };
     const channel = supabase.channel(`direct-messages-${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => { void refreshConversations(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => { void refreshConversations(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, scheduleRefresh)
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
   }, [session?.user?.id]);
 
   const handleUpdateProfile = async (updatedProfile: UserProfile) => {

@@ -92,6 +92,7 @@ interface Post {
   isReel?: boolean;
   videoUrl?: string;
   videoKey?: string;
+  isDemo?: boolean;
 }
 
 // Starter posts remain visible until the member follows ten real accounts.
@@ -2048,6 +2049,67 @@ const ExploreView: React.FC<{
 
     const timer = setTimeout(() => setIsLoading(false), 450);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Explore is not limited to local device posts: fetch public/recommended posts
+  // from Supabase. Row-level security remains the source of truth for visibility.
+  useEffect(() => {
+    let cancelled = false;
+    const loadRecommendedPosts = async () => {
+      try {
+        const { data: rows, error } = await supabase
+          .from("posts")
+          .select("id,user_id,media_url,media_type,caption,location,created_at")
+          .order("created_at", { ascending: false })
+          .limit(60);
+        if (error) throw error;
+        if (!rows?.length) {
+          if (!cancelled) setAllPosts((current) => current.length ? current : DEFAULT_DEMO_POSTS.map(post => ({ ...post, likes: 0, liked: false, isDemo: true })));
+          return;
+        }
+        const ownerIds = [...new Set(rows.map(row => row.user_id))];
+        const postIds = rows.map(row => row.id);
+        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: authData }] = await Promise.all([
+          supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ownerIds),
+          supabase.from("likes").select("post_id,user_id").in("post_id", postIds),
+          supabase.auth.getUser(),
+        ]);
+        if (profileError) console.error("Explore recommendations: profiles unavailable", profileError);
+        if (likesError) console.error("Explore recommendations: likes unavailable", likesError);
+        const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+        const viewerId = authData?.user?.id;
+        const recommended: Post[] = rows.map(row => {
+          const profile = profileById.get(row.user_id);
+          const postLikes = (likes || []).filter(like => like.post_id === row.id);
+          const isVideo = row.media_type === "video";
+          return {
+            id: row.id,
+            user: profile?.username || profile?.display_name || "Member",
+            avatar: profile?.avatar_url || "",
+            image: isVideo ? (profile?.avatar_url || "") : row.media_url,
+            videoUrl: isVideo ? row.media_url : undefined,
+            isReel: isVideo,
+            likes: postLikes.length,
+            liked: Boolean(viewerId && postLikes.some(like => like.user_id === viewerId)),
+            caption: row.caption || "",
+            location: row.location || undefined,
+            comments: [],
+          };
+        });
+        if (!cancelled) {
+          setAllPosts(current => {
+            const combined = [...recommended, ...current.filter(post => !recommended.some(item => String(item.id) === String(post.id)))];
+            return combined.length ? combined : DEFAULT_DEMO_POSTS.map(post => ({ ...post, likes: 0, liked: false, isDemo: true }));
+          });
+          setJitter(current => ({ ...current, ...Object.fromEntries(recommended.map(post => [post.id, Math.random() * 3])) }));
+        }
+      } catch (error) {
+        console.error("Could not load Explore recommendations", error);
+        if (!cancelled) setAllPosts(current => current.length ? current : DEFAULT_DEMO_POSTS.map(post => ({ ...post, likes: 0, liked: false, isDemo: true })));
+      }
+    };
+    void loadRecommendedPosts();
+    return () => { cancelled = true; };
   }, []);
 
   const ranked = rankPosts(allPosts, state, previouslySeen.current, jitter);

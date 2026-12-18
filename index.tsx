@@ -1323,9 +1323,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, pr
 
             <div className="p-6 flex flex-col items-center overflow-y-auto pb-32">
                 <div className="relative mb-8 group cursor-pointer">
-                    <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-white/20 bg-white/10">
-                        {displayedAvatar ? <img src={displayedAvatar} alt="Profile preview" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-3xl text-white/70">{(formData.name || formData.username || "?").slice(0, 1).toUpperCase()}</div>}
-                    </div>
+                    <ProfileAvatar src={displayedAvatar} name={formData.name || formData.username || "My Social member"} className="h-28 w-28 border-2 border-white/20 text-3xl" />
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full pointer-events-none">
                          <span className="text-3xl leading-none" aria-hidden="true">📸</span>
                     </div>

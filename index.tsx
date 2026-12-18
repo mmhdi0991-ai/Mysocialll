@@ -370,6 +370,44 @@ const readImageAsJpeg = (file: Blob, maxSide = 1080): Promise<string> =>
     img.src = url;
   });
 
+const readImageAsJpegBlob = (file: Blob, maxSide = 720, quality = 0.8): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("مرورگر امکان پردازش عکس را فراهم نکرد.");
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("ساخت نسخه فشرده عکس ناموفق بود.")), "image/jpeg", quality);
+      } catch (error) {
+        reject(error);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("مرورگر نتوانست فایل تصویر را باز کند."));
+    };
+    img.src = url;
+  });
+
+const ProfileAvatar: React.FC<{ src?: string; name?: string; className?: string }> = ({ src, name = "Member", className = "" }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  const initial = (name.trim().charAt(0) || "M").toLocaleUpperCase();
+  return (
+    <div className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#cbb58e]/45 bg-[radial-gradient(circle_at_30%_25%,#51432d,#211d17_58%,#101010)] text-[#ead8b8] shadow-[inset_0_1px_0_rgba(255,255,255,.14)] ${className}`}>
+      {src && !failed ? <img src={src} alt={name} loading="eager" decoding="async" fetchPriority="high" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" /> : <span aria-hidden="true" className="font-semibold tracking-wide">{initial}</span>}
+    </div>
+  );
+};
+
 const readVideoPoster = (file: Blob): Promise<{ poster: string; duration: number }> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -3259,10 +3297,10 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
           </button>
         </div>
         <div className="flex items-center gap-6 md:gap-10">
-          <img
+          <ProfileAvatar
             src={profile.avatar}
-            alt={profile.name}
-            className="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover ring-1 ring-gold/40 p-0.5"
+            name={profile.name || profile.username || "My Social member"}
+            className="h-20 w-20 md:h-24 md:w-24 text-2xl md:text-3xl ring-1 ring-gold/40"
           />
           <div className="flex-1 grid grid-cols-3 gap-2 text-center">
             <div>
@@ -3285,8 +3323,15 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
         </div>
 
         <div className="mt-6">
-          <h2 className="font-display text-2xl tracking-wide">{profile.name}</h2>
-          <p className="text-zinc-400 text-sm whitespace-pre-wrap mt-1 leading-relaxed">{profile.bio}</p>
+          <h2 className="font-display text-2xl tracking-wide">{profile.name || "Welcome to My Social"}</h2>
+          <p className="mt-1 text-xs text-zinc-500">@{profile.username || "new_member"}</p>
+          {profile.bio ? (
+            <p className="text-zinc-400 text-sm whitespace-pre-wrap mt-2 leading-relaxed">{profile.bio}</p>
+          ) : (
+            <button type="button" onClick={onEditProfile} className="mt-3 inline-flex items-center gap-2 rounded-full border border-gold/25 bg-gold/[0.07] px-3 py-2 text-[11px] text-gold transition hover:bg-gold/10">
+              <span aria-hidden="true">✦</span> Add a short bio to introduce yourself
+            </button>
+          )}
           {profile.website && (
             <a
               href={`https://${profile.website}`}
@@ -3704,26 +3749,23 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (!session?.user) {
-      setUserProfile({
-        ...INITIAL_PROFILE,
-        name: "",
-        username: "",
-        bio: "",
-        website: "",
-        avatar: "",
-        stats: { posts: "0", followers: "0", following: "0" },
-      });
+      setUserProfile({ ...INITIAL_PROFILE, stats: { posts: "0", followers: "0", following: "0" } });
       return;
     }
+    const metadata = session.user.user_metadata || {};
+    const fallbackUsername = String(metadata.username || `member_${session.user.id.slice(0, 8)}`).trim().toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || `member_${session.user.id.slice(0, 8)}`;
+    const fallbackName = String(metadata.display_name || fallbackUsername.replace(/[._]/g, " ")).trim();
+    // Render a complete starter profile immediately; network hydration happens in the background.
     setUserProfile({
       ...INITIAL_PROFILE,
-      name: "",
-      username: "",
+      name: fallbackName,
+      username: fallbackUsername,
       bio: "",
       website: "",
       avatar: "",
       stats: { posts: "0", followers: "0", following: "0" },
     });
+
     let cancelled = false;
     const loadProfile = async () => {
       const { data, error } = await supabase
@@ -3739,34 +3781,28 @@ const App: React.FC = () => {
       if (data) {
         setUserProfile(prev => ({
           ...prev,
-          name: data.display_name || data.username || "",
-          username: data.username || "",
+          name: data.display_name || data.username || fallbackName,
+          username: data.username || fallbackUsername,
           bio: data.bio || "",
           website: data.website || "",
           avatar: data.avatar_url || "",
         }));
-      } else {
-        const metadata = session.user.user_metadata || {};
-        const emailName = (session.user.email || "member").split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "");
-        const username = String(metadata.username || emailName || "member").slice(0, 24);
-        const initial = {
-          id: session.user.id,
-          username,
-          display_name: String(metadata.display_name || username),
-          bio: "",
-          website: "",
-          avatar_url: "",
-        };
-        const { error: insertError } = await supabase.from("profiles").upsert(initial);
-        if (insertError) console.error("Could not create profile", insertError);
-        if (!cancelled) setUserProfile(prev => ({
-          ...prev,
-          name: initial.display_name,
-          username: initial.username,
-          bio: initial.bio,
-          website: initial.website,
-        }));
+        return;
       }
+
+      const initial = {
+        id: session.user.id,
+        username: fallbackUsername,
+        display_name: fallbackName,
+        bio: "",
+        website: "",
+        avatar_url: "",
+      };
+      // Do not block first render on profile creation. Ignore a duplicate id if signup already created it.
+      void supabase.from("profiles").upsert(initial, { onConflict: "id", ignoreDuplicates: true })
+        .then(({ error: insertError }) => {
+          if (insertError) console.error("Could not create starter profile", insertError);
+        });
     };
     void loadProfile();
     return () => { cancelled = true; };
@@ -4325,8 +4361,7 @@ const App: React.FC = () => {
       if (imageToUpload) {
         if (imageToUpload.size > 15 * 1024 * 1024) throw new Error("حجم عکس باید کمتر از ۱۵ مگابایت باشد.");
         uploadStage = "فشرده‌سازی عکس";
-        const optimizedDataUrl = await readImageAsJpeg(imageToUpload, 720);
-        const optimizedBlob = await (await fetch(optimizedDataUrl)).blob();
+        const optimizedBlob = await readImageAsJpegBlob(imageToUpload, 720, 0.8);
         if (!optimizedBlob.size) throw new Error("عکس انتخاب‌شده قابل پردازش نیست.");
 
         uploadStage = "آپلود عکس در فضای ذخیره‌سازی";

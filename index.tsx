@@ -1209,39 +1209,63 @@ interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   profile: UserProfile;
-  onSave: (profile: UserProfile) => void;
+  onSave: (profile: UserProfile, avatarFile?: File) => Promise<boolean>;
 }
 
 const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, profile, onSave }) => {
   const [formData, setFormData] = useState<UserProfile>(profile);
-  
-  // Reset form data when opening modal with new profile data
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
   useEffect(() => {
-    if (isOpen) {
-        setFormData(profile);
-    }
+    if (!isOpen) return;
+    setFormData(profile);
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    setSaveError("");
   }, [isOpen, profile]);
+
+  useEffect(() => () => {
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
-  
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-              setFormData(prev => ({ ...prev, avatar: reader.result as string }));
-          };
-          reader.readAsDataURL(file);
-      }
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setSaveError("لطفاً یک فایل تصویری معتبر انتخاب کن.");
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setSaveError("حجم عکس پروفایل باید کمتر از ۱۵ مگابایت باشد.");
+      return;
+    }
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+    setSaveError("");
   };
 
-  const handleSubmit = () => {
-      onSave(formData);
-      onClose();
+  const handleSubmit = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const saved = await onSave(formData, avatarFile || undefined);
+      if (saved) onClose();
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const displayedAvatar = avatarPreview || formData.avatar;
 
   return (
     <AnimatePresence>
@@ -1253,27 +1277,25 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, pr
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className="fixed inset-0 z-50 bg-black flex flex-col"
         >
-            {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-white/10 bg-black/80 backdrop-blur-md">
-                <button onClick={onClose} className="text-white">Cancel</button>
+                <button type="button" onClick={onClose} disabled={saving} className="text-white disabled:opacity-50">Cancel</button>
                 <span className="font-bold text-lg">Edit Profile</span>
-                <button onClick={handleSubmit} className="text-primary font-bold">Done</button>
+                <button type="button" onClick={handleSubmit} disabled={saving} className="text-primary font-bold disabled:opacity-50">{saving ? "Saving…" : "Done"}</button>
             </div>
-            
+
             <div className="p-6 flex flex-col items-center overflow-y-auto pb-32">
-                {/* Avatar */}
                 <div className="relative mb-8 group cursor-pointer">
-                    <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-white/20">
-                        <img src={formData.avatar} className="w-full h-full object-cover" />
+                    <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-white/20 bg-white/10">
+                        {displayedAvatar ? <img src={displayedAvatar} alt="Profile preview" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-3xl text-white/70">{(formData.name || formData.username || "?").slice(0, 1).toUpperCase()}</div>}
                     </div>
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full pointer-events-none">
                          <span className="text-3xl leading-none" aria-hidden="true">📸</span>
                     </div>
-                    <input type="file" accept="image/*" onChange={handleImageUpload} className="absolute inset-0 opacity-0 cursor-pointer w-full h-full" />
-                    <p className="text-primary text-sm font-medium mt-3 text-center absolute top-full left-0 right-0">Change Profile Photo</p>
+                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={saving} aria-label="Choose profile photo" className="absolute inset-0 z-10 opacity-0 cursor-pointer w-full h-full disabled:cursor-wait" />
+                    <p className="text-primary text-sm font-medium mt-3 text-center absolute top-full left-0 right-0 pointer-events-none">Change Profile Photo</p>
                 </div>
+                {saveError && <p role="alert" className="mb-4 w-full rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-200">{saveError}</p>}
 
-                {/* Form Fields */}
                 <div className="w-full space-y-5 mt-4">
                     <div className="space-y-1">
                         <label className="text-xs text-gray-400 ml-1 font-semibold">Name</label>
@@ -4286,23 +4308,73 @@ const App: React.FC = () => {
     return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
   }, [session?.user?.id]);
 
-  const handleUpdateProfile = async (updatedProfile: UserProfile) => {
-    if (!session?.user) return;
-    const { error } = await supabase.from("profiles").upsert({
-      id: session.user.id,
-      username: updatedProfile.username.trim().toLowerCase(),
-      display_name: updatedProfile.name.trim(),
-      bio: updatedProfile.bio,
-      website: updatedProfile.website,
-      avatar_url: updatedProfile.avatar,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) {
-      console.error("Could not save profile to Supabase", error);
-      alert("Your profile could not be saved. Please try again.");
-      return;
+  const handleUpdateProfile = async (updatedProfile: UserProfile, avatarFile?: File): Promise<boolean> => {
+    const userId = session?.user?.id;
+    if (!userId) return false;
+
+    let uploadPath: string | null = null;
+    let uploadStage = "آماده‌سازی عکس پروفایل";
+    let avatarUrl = updatedProfile.avatar || "";
+
+    try {
+      let imageToUpload: Blob | null = avatarFile || null;
+      if (!imageToUpload && avatarUrl.startsWith("data:image/")) {
+        imageToUpload = await (await fetch(avatarUrl)).blob();
+      }
+
+      if (imageToUpload) {
+        if (imageToUpload.size > 15 * 1024 * 1024) throw new Error("حجم عکس باید کمتر از ۱۵ مگابایت باشد.");
+        uploadStage = "فشرده‌سازی عکس";
+        const optimizedDataUrl = await readImageAsJpeg(imageToUpload, 720);
+        const optimizedBlob = await (await fetch(optimizedDataUrl)).blob();
+        if (!optimizedBlob.size) throw new Error("عکس انتخاب‌شده قابل پردازش نیست.");
+
+        uploadStage = "آپلود عکس در فضای ذخیره‌سازی";
+        uploadPath = `${userId}/avatars/${crypto.randomUUID()}.jpg`;
+        const { error: uploadError } = await supabase.storage.from("social-media").upload(uploadPath, optimizedBlob, {
+          contentType: "image/jpeg",
+          cacheControl: "31536000",
+          upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        avatarUrl = supabase.storage.from("social-media").getPublicUrl(uploadPath).data.publicUrl;
+      }
+
+      uploadStage = "ذخیره اطلاعات پروفایل";
+      const { error } = await supabase.from("profiles").upsert({
+        id: userId,
+        username: updatedProfile.username.trim().toLowerCase(),
+        display_name: updatedProfile.name.trim(),
+        bio: updatedProfile.bio,
+        website: updatedProfile.website,
+        avatar_url: avatarUrl,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+
+      setUserProfile({ ...updatedProfile, avatar: avatarUrl });
+
+      const marker = "/storage/v1/object/public/social-media/";
+      const oldAvatarIndex = (updatedProfile.avatar || "").indexOf(marker);
+      if (oldAvatarIndex >= 0) {
+        const oldPath = decodeURIComponent(updatedProfile.avatar.slice(oldAvatarIndex + marker.length));
+        if (oldPath.startsWith(`${userId}/avatars/`) && oldPath !== uploadPath) {
+          void supabase.storage.from("social-media").remove([oldPath]).then(({ error: removeError }) => {
+            if (removeError) console.warn("Previous profile photo cleanup failed", removeError);
+          });
+        }
+      }
+      return true;
+    } catch (error) {
+      if (uploadPath) {
+        const { error: cleanupError } = await supabase.storage.from("social-media").remove([uploadPath]);
+        if (cleanupError) console.warn("Failed to clean up incomplete profile photo upload", cleanupError);
+      }
+      console.error("Could not update profile", { stage: uploadStage, error });
+      const detail = error instanceof Error ? error.message : String(error);
+      alert(`ذخیره پروفایل ناموفق بود (${uploadStage}): ${detail}`);
+      return false;
     }
-    setUserProfile(updatedProfile);
   };
 
   const handleAddStory = async (img: string, videoFile?: File) => {

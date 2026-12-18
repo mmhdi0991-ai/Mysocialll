@@ -76,32 +76,13 @@ export const AuthScreen: React.FC = () => {
   };
 
   const ensureSignupProfile = async (user: { id: string; email?: string; user_metadata?: Record<string, unknown> }) => {
-    const { data: existingProfile, error: lookupError } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (lookupError) throw lookupError;
-    if (existingProfile) return;
-
     const metadata = user.user_metadata || {};
-    const emailName = (user.email || "").split("@")[0];
-    const rawUsername = String(metadata.username || username || emailName || `member_${user.id.slice(0, 8)}`);
+    const rawUsername = String(metadata.username || username || `member_${user.id.slice(0, 8)}`);
     let cleanUsername = rawUsername.trim().toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24);
     if (cleanUsername.length < 3) cleanUsername = `member_${user.id.slice(0, 8)}`;
 
-    const { data: usernameOwner, error: usernameLookupError } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("username", cleanUsername)
-      .maybeSingle();
-    if (usernameLookupError) throw usernameLookupError;
-    if (usernameOwner && usernameOwner.id !== user.id) {
-      cleanUsername = `${cleanUsername.slice(0, 16)}_${user.id.slice(0, 6)}`;
-    }
-
-    const displayName = String(metadata.display_name || username.trim() || emailName || cleanUsername).slice(0, 60);
-    const { error: profileError } = await supabase.from("profiles").upsert({
+    const displayName = String(metadata.display_name || username.trim() || cleanUsername.replace(/[._]/g, " ")).slice(0, 60);
+    const baseProfile = {
       id: user.id,
       username: cleanUsername,
       display_name: displayName,
@@ -109,7 +90,21 @@ export const AuthScreen: React.FC = () => {
       website: "",
       avatar_url: "",
       updated_at: new Date().toISOString(),
-    }, { onConflict: "id" });
+    };
+
+    // One idempotent write replaces the old profile lookup + username lookup + insert sequence.
+    // If the chosen username is already taken, retry once with a stable account-specific suffix.
+    let { error: profileError } = await supabase.from("profiles").upsert(baseProfile, {
+      onConflict: "id",
+      ignoreDuplicates: true,
+    });
+    if (profileError && profileError.code === "23505") {
+      const uniqueUsername = `${cleanUsername.slice(0, 16)}_${user.id.slice(0, 6)}`;
+      ({ error: profileError } = await supabase.from("profiles").upsert({
+        ...baseProfile,
+        username: uniqueUsername,
+      }, { onConflict: "id", ignoreDuplicates: true }));
+    }
     if (profileError) throw profileError;
   };
 

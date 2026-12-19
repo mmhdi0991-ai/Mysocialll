@@ -184,13 +184,7 @@ export const AuthScreen: React.FC = () => {
       <div className="relative z-10 mx-auto w-full max-w-[440px]">
         <header className="mb-7 flex flex-col items-center text-center">
           <div className="relative mb-4 flex h-[104px] w-[104px] items-center justify-center rounded-[30px] border border-[#d9b66f]/45 bg-gradient-to-br from-[#242017] via-[#0d0d0d] to-black shadow-[0_0_0_5px_rgba(211,166,82,.05),0_0_48px_rgba(211,166,82,.22),inset_0_1px_0_rgba(255,255,255,.12)]">
-            <svg viewBox="0 0 512 512" className="h-[82px] w-[82px]" role="img" aria-label="My Social logo">
-              <defs><linearGradient id="ms-auth-mark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f2d9ad" /><stop offset="1" stopColor="#bd9360" /></linearGradient></defs>
-              <path d="M116 214c0-59 48-107 107-107h66c59 0 107 48 107 107v28c0 59-48 107-107 107h-42l-72 54v-67c-36-18-59-55-59-94z" fill="url(#ms-auth-mark)" />
-              <path d="M183 226c0-13 10-23 23-23s23 10 23 23-10 23-23 23-23-10-23-23zm66 0c0-13 10-23 23-23s23 10 23 23-10 23-23 23-23-10-23-23zm66 0c0-13 10-23 23-23s23 10 23 23-10 23-23 23-23-10-23-23z" fill="#17131b" />
-              <path d="M174 295c24 25 52 38 82 38s58-13 82-38" fill="none" stroke="#17131b" strokeWidth="15" strokeLinecap="round" />
-              <circle cx="382" cy="134" r="27" fill="#f3dfbf" /><path d="M382 119v30m-15-15h30" stroke="#5b4631" strokeWidth="7" strokeLinecap="round" />
-            </svg>
+            <img src="./icon.svg" alt="My Social" className="h-[82px] w-[82px] object-contain" />
             <span className="absolute -inset-2 -z-10 rounded-[36px] border border-[#d6a64b]/20" />
           </div>
           <p className="text-[30px] font-semibold tracking-[-.04em] text-white">My <span className="bg-gradient-to-r from-[#f7dfaa] via-[#d7aa55] to-[#a9782c] bg-clip-text text-transparent">Social</span></p>

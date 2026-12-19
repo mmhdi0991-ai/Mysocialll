@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { LockKeyhole } from 'lucide-react';
 import { PrivacySettings } from './PrivacySettings';
 import { supabase } from './supabaseClient';
+import { disableDevicePush, enableDevicePush, getDevicePushState } from './pushNotifications';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, Shield, Palette, Bell, 
@@ -51,6 +52,36 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordStatus, setPasswordStatus] = useState('');
+  const [devicePushState, setDevicePushState] = useState<'checking' | 'unsupported' | 'denied' | 'enabled' | 'not-enabled' | 'not-configured'>('checking');
+  const [devicePushBusy, setDevicePushBusy] = useState(false);
+  const [devicePushError, setDevicePushError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void getDevicePushState().then(state => { if (active) setDevicePushState(state); }).catch(() => { if (active) setDevicePushState('unsupported'); });
+    return () => { active = false; };
+  }, []);
+
+  const handleDevicePushToggle = async () => {
+    if (devicePushBusy) return;
+    setDevicePushBusy(true);
+    setDevicePushError('');
+    try {
+      if (devicePushState === 'enabled') {
+        await disableDevicePush();
+        setDevicePushState('not-enabled');
+      } else {
+        await enableDevicePush();
+        setDevicePushState('enabled');
+      }
+    } catch (error) {
+      setDevicePushError(error instanceof Error ? error.message : 'Could not update notification settings.');
+      const state = await getDevicePushState().catch(() => 'unsupported' as const);
+      setDevicePushState(state);
+    } finally {
+      setDevicePushBusy(false);
+    }
+  };
 
   const settingsKey = `mysocial_settings_${currentEmail || 'guest'}`;
 
@@ -473,14 +504,33 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
             </div>
 
             <div className="space-y-4">
+              <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-5 mb-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <span className="text-white font-medium text-lg">Notifications on this device</span>
+                    <p className="text-gray-400 text-sm mt-1">Receive My Social alerts on your phone screen, including when the app is closed.</p>
+                    <p className="text-xs text-[#cbb58e] mt-3">
+                      {devicePushState === 'checking' ? 'Checking device support…' :
+                       devicePushState === 'enabled' ? 'This device is subscribed.' :
+                       devicePushState === 'denied' ? 'Permission is blocked in browser or phone settings.' :
+                       devicePushState === 'unsupported' ? 'This browser does not support Web Push.' :
+                       devicePushState === 'not-configured' ? 'Push server setup is still required.' : 'Notifications are not enabled on this device.'}
+                    </p>
+                  </div>
+                  <button type="button" onClick={handleDevicePushToggle} disabled={devicePushBusy || devicePushState === 'checking' || devicePushState === 'unsupported' || devicePushState === 'denied' || devicePushState === 'not-configured'} className="shrink-0 rounded-xl bg-[#d4b98c] px-4 py-2.5 text-xs font-semibold text-[#17130d] transition hover:bg-[#e3cfaa] disabled:cursor-not-allowed disabled:opacity-45">
+                    {devicePushBusy ? 'Please wait…' : devicePushState === 'enabled' ? 'Turn off' : 'Enable'}
+                  </button>
+                </div>
+                {devicePushError && <p role="alert" className="mt-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">{devicePushError}</p>}
+              </div>
               <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-5 flex items-center justify-between mb-8 transition-colors duration-300 hover:bg-white/10">
                 <div className="flex flex-col">
-                  <span className="text-white font-medium text-lg">Push Notifications</span>
-                  <span className="text-gray-400 text-sm mt-1">Enable or disable all push notifications globally.</span>
+                  <span className="text-white font-medium text-lg">In-app notification preferences</span>
+                  <span className="text-gray-400 text-sm mt-1">Choose which activity categories you want to see in My Social.</span>
                 </div>
-                <ToggleSwitch 
-                  isActive={settings.pushNotifications} 
-                  onToggle={() => updateSetting('pushNotifications', !settings.pushNotifications)} 
+                <ToggleSwitch
+                  isActive={settings.pushNotifications}
+                  onToggle={() => updateSetting('pushNotifications', !settings.pushNotifications)}
                   accentBg={currentAccent.bg}
                 />
               </div>

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'my-social-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v7';
+const CACHE_NAME = CACHE_PREFIX + 'v8';
 const APP_SCOPE = self.registration.scope;
 
 // Display server-delivered Web Push messages even when the app is closed.
@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
   const title = typeof payload.title === 'string' && payload.title ? payload.title : 'My Social';
   const options = {
     body: typeof payload.body === 'string' ? payload.body : 'You have a new update.',
-    icon: new URL('icon-192.png', APP_SCOPE).href,
+    icon: new URL('icon.svg', APP_SCOPE).href,
     badge: new URL('icon-192.png', APP_SCOPE).href,
     tag: typeof payload.tag === 'string' ? payload.tag : undefined,
     renotify: false,

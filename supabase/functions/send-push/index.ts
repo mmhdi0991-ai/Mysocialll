@@ -42,6 +42,7 @@ Deno.serve(async (request) => {
   const actor = String(record.actor_display_name || record.actor_username || "Someone").slice(0, 60);
   const labels: Record<string, string> = {
     like: "liked your post",
+    comment: "commented on your post",
     follow: "started following you",
     follow_request: "requested to follow you",
     follow_accepted: "accepted your follow request",

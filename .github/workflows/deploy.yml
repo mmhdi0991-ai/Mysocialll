@@ -31,6 +31,8 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build React app
+        env:
+          VITE_WEB_PUSH_PUBLIC_KEY: ${{ vars.VITE_WEB_PUSH_PUBLIC_KEY }}
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

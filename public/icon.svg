@@ -1,18 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">My Social</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#21143d"/>
-      <stop offset="1" stop-color="#080810"/>
-    </linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe4a8"/>
-      <stop offset="1" stop-color="#c59a50"/>
+      <stop offset="0" stop-color="#ffe7b5"/>
+      <stop offset=".48" stop-color="#e0b85f"/>
+      <stop offset="1" stop-color="#a87527"/>
     </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#d8ad5b" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#d8ad5b" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <path d="M112 139c0-25 20-45 45-45h198c25 0 45 20 45 45v150c0 25-20 45-45 45H246l-83 70v-70h-6c-25 0-45-20-45-45z" fill="url(#gold)"/>
-  <circle cx="205" cy="214" r="17" fill="#241934"/>
-  <circle cx="256" cy="214" r="17" fill="#241934"/>
-  <circle cx="307" cy="214" r="17" fill="#241934"/>
-  <path d="M350 345v76m-38-38h76" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+  <rect width="512" height="512" rx="116" fill="#050505"/>
+  <circle cx="256" cy="256" r="220" fill="url(#glow)"/>
+  <rect x="22" y="22" width="468" height="468" rx="102" fill="none" stroke="#d8ad5b" stroke-opacity=".22" stroke-width="2"/>
+  <path d="M116 366V146l140 132 140-132v220" fill="none" stroke="url(#gold)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 278v88" fill="none" stroke="url(#gold)" stroke-width="34" stroke-linecap="round"/>
 </svg>

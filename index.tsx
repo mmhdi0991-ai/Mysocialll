@@ -2932,7 +2932,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
         <div className="home-screen pb-32 pt-2">
             <div className="home-top px-4 pb-2">
               <div className="flex items-center justify-between">
-                <h1 className="font-script text-[24px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1>
+                <div className="flex items-center gap-2"><img src="./icon.svg" alt="" className="h-7 w-7 rounded-lg object-contain" /><h1 className="font-script text-[24px] font-normal leading-none tracking-tight text-white">{APP_NAME}</h1></div>
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={onOpenInbox} aria-label="Direct messages" className="relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-200 transition active:scale-95">
                     <Send className="h-[21px] w-[21px]" strokeWidth={1.7} aria-hidden="true" />
@@ -3680,7 +3680,7 @@ const App: React.FC = () => {
     return () => { cancelled = true; };
   }, [session?.user?.id]);
 
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("open") === "notifications" ? "notifications" : "home");
   useEffect(() => {
     setConversations([]);
     setActiveConversationId(null);

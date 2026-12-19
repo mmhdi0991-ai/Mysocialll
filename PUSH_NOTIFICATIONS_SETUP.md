@@ -10,7 +10,7 @@ Generate a VAPID key pair in a trusted environment (for example, with `npx web-p
 
 - `VAPID_PUBLIC_KEY` — public key (also provide it to the frontend build as `VITE_WEB_PUSH_PUBLIC_KEY`).
 - `VAPID_PRIVATE_KEY` — private key; never put it in the frontend or Git repository.
-- `VAPID_SUBJECT` — a mailto contact, for example `mailto:admin@example.com`.
+- `VAPID_SUBJECT` — a valid mailto contact for the application owner.
 - `PUSH_WEBHOOK_SECRET` — a long random secret shared only with the Database Webhook.
 - `APP_URL` — the canonical My Social app URL.
 

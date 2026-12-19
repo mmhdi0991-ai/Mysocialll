@@ -3680,7 +3680,7 @@ const App: React.FC = () => {
     return () => { cancelled = true; };
   }, [session?.user?.id]);
 
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("open") === "notifications" ? "notifications" : "home");
   useEffect(() => {
     setConversations([]);
     setActiveConversationId(null);

@@ -1,6 +1,43 @@
 const CACHE_PREFIX = 'my-social-pwa-';
 const CACHE_NAME = CACHE_PREFIX + 'v7';
 const APP_SCOPE = self.registration.scope;
+
+// Display server-delivered Web Push messages even when the app is closed.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text?.() || '' }; }
+  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'My Social';
+  const options = {
+    body: typeof payload.body === 'string' ? payload.body : 'You have a new update.',
+    icon: new URL('icon-192.png', APP_SCOPE).href,
+    badge: new URL('icon-192.png', APP_SCOPE).href,
+    tag: typeof payload.tag === 'string' ? payload.tag : undefined,
+    renotify: false,
+    data: { url: typeof payload.url === 'string' ? payload.url : APP_SCOPE },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const requested = event.notification.data?.url;
+  let target = APP_SCOPE;
+  try {
+    const parsed = new URL(requested || APP_SCOPE, APP_SCOPE);
+    if (parsed.origin === self.location.origin && parsed.href.startsWith(APP_SCOPE)) target = parsed.href;
+  } catch { /* Keep the app-scope fallback. */ }
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) {
+        await client.focus();
+        if ('navigate' in client) await client.navigate(target);
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
 const APP_SHELL = [
   APP_SCOPE,
   new URL('manifest.webmanifest', APP_SCOPE).href,

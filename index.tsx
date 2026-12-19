@@ -59,6 +59,7 @@ interface Story {
   createdAt?: number;
   expiresAt?: string;
   viewers?: string[];
+  isSeen?: boolean;
   isDemo?: boolean;
 }
 
@@ -91,6 +92,7 @@ interface Post {
   isReel?: boolean;
   videoUrl?: string;
   videoKey?: string;
+  isDemo?: boolean;
 }
 
 // Starter posts remain visible until the member follows ten real accounts.
@@ -367,6 +369,44 @@ const readImageAsJpeg = (file: Blob, maxSide = 1080): Promise<string> =>
     };
     img.src = url;
   });
+
+const readImageAsJpegBlob = (file: Blob, maxSide = 720, quality = 0.8): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("مرورگر امکان پردازش عکس را فراهم نکرد.");
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("ساخت نسخه فشرده عکس ناموفق بود.")), "image/jpeg", quality);
+      } catch (error) {
+        reject(error);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("مرورگر نتوانست فایل تصویر را باز کند."));
+    };
+    img.src = url;
+  });
+
+const ProfileAvatar: React.FC<{ src?: string; name?: string; className?: string }> = ({ src, name = "Member", className = "" }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  const initial = (name.trim().charAt(0) || "M").toLocaleUpperCase();
+  return (
+    <div className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#cbb58e]/45 bg-[radial-gradient(circle_at_30%_25%,#51432d,#211d17_58%,#101010)] text-[#ead8b8] shadow-[inset_0_1px_0_rgba(255,255,255,.14)] ${className}`}>
+      {src && !failed ? <img src={src} alt={name} loading="eager" decoding="async" fetchPriority="high" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" /> : <span aria-hidden="true" className="font-semibold tracking-wide">{initial}</span>}
+    </div>
+  );
+};
 
 const readVideoPoster = (file: Blob): Promise<{ poster: string; duration: number }> =>
   new Promise((resolve, reject) => {
@@ -748,11 +788,18 @@ interface StoriesRailProps {
 const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryClick }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const storyEntries = stories.reduce<Array<{ story: Story; index: number }>>((entries, story, index) => {
-    const ownerKey = story.userId || story.user;
-    if (!entries.some((entry) => (entry.story.userId || entry.story.user) === ownerKey)) entries.push({ story, index });
-    return entries;
-  }, []);
+  const storyEntries = (() => {
+    const groups = new Map<string, Array<{ story: Story; index: number }>>();
+    stories.forEach((story, index) => {
+      const ownerKey = story.userId || story.user;
+      const entries = groups.get(ownerKey) || [];
+      entries.push({ story, index });
+      groups.set(ownerKey, entries);
+    });
+    return [...groups.values()].map((entries) =>
+      entries.find((entry) => !entry.story.isSeen && !entry.story.isUser) || entries[0]
+    );
+  })();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -815,7 +862,7 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
             whileTap={{ scale: 0.95 }}
             onClick={() => onStoryClick(index)}
         >
-          <div className={`h-[58px] w-[58px] rounded-full p-[2px] ${story.isUser ? "bg-zinc-600/50" : "bg-gold"}`}>
+          <div className={`h-[58px] w-[58px] rounded-full p-[2px] ${story.isUser ? "bg-zinc-600/55" : story.isSeen ? "bg-zinc-500/60" : "bg-gradient-to-tr from-[#9b7138] via-[#f2d18a] to-[#b98a46]"}`}>
             <img src={story.img} alt={story.user} className="h-full w-full rounded-full border-2 border-[#090909] object-cover" loading="lazy" />
           </div>
           <span className="max-w-[66px] truncate text-[10px] font-medium tracking-normal text-zinc-400">{story.user}</span>
@@ -1200,39 +1247,63 @@ interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   profile: UserProfile;
-  onSave: (profile: UserProfile) => void;
+  onSave: (profile: UserProfile, avatarFile?: File) => Promise<boolean>;
 }
 
 const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, profile, onSave }) => {
   const [formData, setFormData] = useState<UserProfile>(profile);
-  
-  // Reset form data when opening modal with new profile data
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
   useEffect(() => {
-    if (isOpen) {
-        setFormData(profile);
-    }
+    if (!isOpen) return;
+    setFormData(profile);
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    setSaveError("");
   }, [isOpen, profile]);
+
+  useEffect(() => () => {
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
-  
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-              setFormData(prev => ({ ...prev, avatar: reader.result as string }));
-          };
-          reader.readAsDataURL(file);
-      }
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setSaveError("لطفاً یک فایل تصویری معتبر انتخاب کن.");
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setSaveError("حجم عکس پروفایل باید کمتر از ۱۵ مگابایت باشد.");
+      return;
+    }
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+    setSaveError("");
   };
 
-  const handleSubmit = () => {
-      onSave(formData);
-      onClose();
+  const handleSubmit = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const saved = await onSave(formData, avatarFile || undefined);
+      if (saved) onClose();
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const displayedAvatar = avatarPreview || formData.avatar;
 
   return (
     <AnimatePresence>
@@ -1244,27 +1315,23 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose, pr
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className="fixed inset-0 z-50 bg-black flex flex-col"
         >
-            {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-white/10 bg-black/80 backdrop-blur-md">
-                <button onClick={onClose} className="text-white">Cancel</button>
+                <button type="button" onClick={onClose} disabled={saving} className="text-white disabled:opacity-50">Cancel</button>
                 <span className="font-bold text-lg">Edit Profile</span>
-                <button onClick={handleSubmit} className="text-primary font-bold">Done</button>
+                <button type="button" onClick={handleSubmit} disabled={saving} className="text-primary font-bold disabled:opacity-50">{saving ? "Saving…" : "Done"}</button>
             </div>
-            
+
             <div className="p-6 flex flex-col items-center overflow-y-auto pb-32">
-                {/* Avatar */}
                 <div className="relative mb-8 group cursor-pointer">
-                    <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-white/20">
-                        <img src={formData.avatar} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
+                    <ProfileAvatar src={displayedAvatar} name={formData.name || formData.username || "My Social member"} className="h-28 w-28 border-2 border-white/20 text-3xl" />
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full pointer-events-none">
                          <span className="text-3xl leading-none" aria-hidden="true">📸</span>
                     </div>
-                    <input type="file" accept="image/*" onChange={handleImageUpload} className="absolute inset-0 opacity-0 cursor-pointer w-full h-full" />
-                    <p className="text-primary text-sm font-medium mt-3 text-center absolute top-full left-0 right-0">Change Profile Photo</p>
+                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={saving} aria-label="Choose profile photo" className="absolute inset-0 z-10 opacity-0 cursor-pointer w-full h-full disabled:cursor-wait" />
+                    <p className="text-primary text-sm font-medium mt-3 text-center absolute top-full left-0 right-0 pointer-events-none">Change Profile Photo</p>
                 </div>
+                {saveError && <p role="alert" className="mb-4 w-full rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-200">{saveError}</p>}
 
-                {/* Form Fields */}
                 <div className="w-full space-y-5 mt-4">
                     <div className="space-y-1">
                         <label className="text-xs text-gray-400 ml-1 font-semibold">Name</label>
@@ -2040,6 +2107,67 @@ const ExploreView: React.FC<{
 
     const timer = setTimeout(() => setIsLoading(false), 450);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Explore is not limited to local device posts: fetch public/recommended posts
+  // from Supabase. Row-level security remains the source of truth for visibility.
+  useEffect(() => {
+    let cancelled = false;
+    const loadRecommendedPosts = async () => {
+      try {
+        const { data: rows, error } = await supabase
+          .from("posts")
+          .select("id,user_id,media_url,media_type,caption,location,created_at")
+          .order("created_at", { ascending: false })
+          .limit(60);
+        if (error) throw error;
+        if (!rows?.length) {
+          if (!cancelled) setAllPosts((current) => current.length ? current : DEFAULT_DEMO_POSTS.map(post => ({ ...post, likes: 0, liked: false, isDemo: true })));
+          return;
+        }
+        const ownerIds = [...new Set(rows.map(row => row.user_id))];
+        const postIds = rows.map(row => row.id);
+        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: authData }] = await Promise.all([
+          supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ownerIds),
+          supabase.from("likes").select("post_id,user_id").in("post_id", postIds),
+          supabase.auth.getUser(),
+        ]);
+        if (profileError) console.error("Explore recommendations: profiles unavailable", profileError);
+        if (likesError) console.error("Explore recommendations: likes unavailable", likesError);
+        const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+        const viewerId = authData?.user?.id;
+        const recommended: Post[] = rows.map(row => {
+          const profile = profileById.get(row.user_id);
+          const postLikes = (likes || []).filter(like => like.post_id === row.id);
+          const isVideo = row.media_type === "video";
+          return {
+            id: row.id,
+            user: profile?.username || profile?.display_name || "Member",
+            avatar: profile?.avatar_url || "",
+            image: isVideo ? (profile?.avatar_url || "") : row.media_url,
+            videoUrl: isVideo ? row.media_url : undefined,
+            isReel: isVideo,
+            likes: postLikes.length,
+            liked: Boolean(viewerId && postLikes.some(like => like.user_id === viewerId)),
+            caption: row.caption || "",
+            location: row.location || undefined,
+            comments: [],
+          };
+        });
+        if (!cancelled) {
+          setAllPosts(current => {
+            const combined = [...recommended, ...current.filter(post => !recommended.some(item => String(item.id) === String(post.id)))];
+            return combined.length ? combined : DEFAULT_DEMO_POSTS.map(post => ({ ...post, likes: 0, liked: false, isDemo: true }));
+          });
+          setJitter(current => ({ ...current, ...Object.fromEntries(recommended.map(post => [post.id, Math.random() * 3])) }));
+        }
+      } catch (error) {
+        console.error("Could not load Explore recommendations", error);
+        if (!cancelled) setAllPosts(current => current.length ? current : DEFAULT_DEMO_POSTS.map(post => ({ ...post, likes: 0, liked: false, isDemo: true })));
+      }
+    };
+    void loadRecommendedPosts();
+    return () => { cancelled = true; };
   }, []);
 
   const ranked = rankPosts(allPosts, state, previouslySeen.current, jitter);
@@ -3167,10 +3295,10 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
           </button>
         </div>
         <div className="flex items-center gap-6 md:gap-10">
-          <img
+          <ProfileAvatar
             src={profile.avatar}
-            alt={profile.name}
-            className="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover ring-1 ring-gold/40 p-0.5"
+            name={profile.name || profile.username || "My Social member"}
+            className="h-20 w-20 md:h-24 md:w-24 text-2xl md:text-3xl ring-1 ring-gold/40"
           />
           <div className="flex-1 grid grid-cols-3 gap-2 text-center">
             <div>
@@ -3193,8 +3321,15 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
         </div>
 
         <div className="mt-6">
-          <h2 className="font-display text-2xl tracking-wide">{profile.name}</h2>
-          <p className="text-zinc-400 text-sm whitespace-pre-wrap mt-1 leading-relaxed">{profile.bio}</p>
+          <h2 className="font-display text-2xl tracking-wide">{profile.name || "Welcome to My Social"}</h2>
+          <p className="mt-1 text-xs text-zinc-500">@{profile.username || "new_member"}</p>
+          {profile.bio ? (
+            <p className="text-zinc-400 text-sm whitespace-pre-wrap mt-2 leading-relaxed">{profile.bio}</p>
+          ) : (
+            <button type="button" onClick={onEditProfile} className="mt-3 inline-flex items-center gap-2 rounded-full border border-gold/25 bg-gold/[0.07] px-3 py-2 text-[11px] text-gold transition hover:bg-gold/10">
+              <span aria-hidden="true">✦</span> Add a short bio to introduce yourself
+            </button>
+          )}
           {profile.website && (
             <a
               href={`https://${profile.website}`}
@@ -3612,26 +3747,23 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (!session?.user) {
-      setUserProfile({
-        ...INITIAL_PROFILE,
-        name: "",
-        username: "",
-        bio: "",
-        website: "",
-        avatar: "",
-        stats: { posts: "0", followers: "0", following: "0" },
-      });
+      setUserProfile({ ...INITIAL_PROFILE, stats: { posts: "0", followers: "0", following: "0" } });
       return;
     }
+    const metadata = session.user.user_metadata || {};
+    const fallbackUsername = String(metadata.username || `member_${session.user.id.slice(0, 8)}`).trim().toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || `member_${session.user.id.slice(0, 8)}`;
+    const fallbackName = String(metadata.display_name || fallbackUsername.replace(/[._]/g, " ")).trim();
+    // Render a complete starter profile immediately; network hydration happens in the background.
     setUserProfile({
       ...INITIAL_PROFILE,
-      name: "",
-      username: "",
+      name: fallbackName,
+      username: fallbackUsername,
       bio: "",
       website: "",
       avatar: "",
       stats: { posts: "0", followers: "0", following: "0" },
     });
+
     let cancelled = false;
     const loadProfile = async () => {
       const { data, error } = await supabase
@@ -3647,34 +3779,28 @@ const App: React.FC = () => {
       if (data) {
         setUserProfile(prev => ({
           ...prev,
-          name: data.display_name || data.username || "",
-          username: data.username || "",
+          name: data.display_name || data.username || fallbackName,
+          username: data.username || fallbackUsername,
           bio: data.bio || "",
           website: data.website || "",
           avatar: data.avatar_url || "",
         }));
-      } else {
-        const metadata = session.user.user_metadata || {};
-        const emailName = (session.user.email || "member").split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "");
-        const username = String(metadata.username || emailName || "member").slice(0, 24);
-        const initial = {
-          id: session.user.id,
-          username,
-          display_name: String(metadata.display_name || username),
-          bio: "",
-          website: "",
-          avatar_url: "",
-        };
-        const { error: insertError } = await supabase.from("profiles").upsert(initial);
-        if (insertError) console.error("Could not create profile", insertError);
-        if (!cancelled) setUserProfile(prev => ({
-          ...prev,
-          name: initial.display_name,
-          username: initial.username,
-          bio: initial.bio,
-          website: initial.website,
-        }));
+        return;
       }
+
+      const initial = {
+        id: session.user.id,
+        username: fallbackUsername,
+        display_name: fallbackName,
+        bio: "",
+        website: "",
+        avatar_url: "",
+      };
+      // Do not block first render on profile creation. Ignore a duplicate id if signup already created it.
+      void supabase.from("profiles").upsert(initial, { onConflict: "id", ignoreDuplicates: true })
+        .then(({ error: insertError }) => {
+          if (insertError) console.error("Could not create starter profile", insertError);
+        });
     };
     void loadProfile();
     return () => { cancelled = true; };
@@ -3758,16 +3884,20 @@ const App: React.FC = () => {
     if (!storyRows.length) { setStories([]); setLikedStoryIds([]); return; }
     const userIds = [...new Set(storyRows.map((row) => row.user_id))];
     const ownStoryIds = storyRows.filter((row) => row.user_id === currentUserId).map((row) => row.id);
-    const [likedResult, profilesResult, viewsResult] = await Promise.all([
+    const [likedResult, profilesResult, viewsResult, seenResult] = await Promise.all([
       supabase.from("story_likes").select("story_id").eq("user_id", currentUserId).in("story_id", storyRows.map((row) => row.id)),
       supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", userIds),
       ownStoryIds.length
         ? supabase.from("story_views").select("story_id,viewer_id").in("story_id", ownStoryIds)
         : Promise.resolve({ data: [], error: null }),
+      supabase.from("story_views").select("story_id").eq("viewer_id", currentUserId).in("story_id", storyRows.map((row) => row.id)),
     ]);
     const { data: likedRows, error: likedRowsError } = likedResult;
     const { data: profiles, error: profileError } = profilesResult;
     const { data: viewerRowsResult, error: viewsError } = viewsResult;
+    const { data: seenRows, error: seenError } = seenResult;
+    if (seenError) console.error("Could not load stories already viewed by this user", seenError);
+    const seenStoryIds = new Set((seenRows || []).map((row) => row.story_id));
     if (likedRowsError) console.error("Could not load story likes", likedRowsError);
     else setLikedStoryIds((likedRows || []).map((row) => row.story_id));
     if (profileError) { console.error("Could not load story profiles", profileError); return; }
@@ -3796,6 +3926,7 @@ const App: React.FC = () => {
         isUser: row.user_id === currentUserId,
         createdAt: new Date(row.created_at).getTime(),
         expiresAt: row.expires_at,
+        isSeen: row.user_id !== currentUserId && seenStoryIds.has(row.id),
         viewers: viewerRows.filter((view) => view.story_id === row.id)
           .map((view) => viewerNameById.get(view.viewer_id) || "Member"),
       };
@@ -4072,12 +4203,23 @@ const App: React.FC = () => {
   };
 
   const handleViewStory = useCallback(async (story: Story) => {
-    if (!session?.user?.id || story.isUser || story.isDemo || typeof story.id !== "string") return;
+    const viewerId = session?.user?.id;
+    if (!viewerId || story.isUser) return;
+    // Update the ring immediately; the persisted view is reconciled on refresh.
+    setStories((current) => current.map((item) =>
+      String(item.id) === String(story.id) ? { ...item, isSeen: true } : item
+    ));
+    if (story.isDemo || typeof story.id !== "string") return;
     const { error } = await supabase.from("story_views").upsert(
-      { story_id: story.id, viewer_id: session.user.id },
+      { story_id: story.id, viewer_id: viewerId },
       { onConflict: "story_id,viewer_id", ignoreDuplicates: true }
     );
-    if (error) console.error("Could not record story view", error);
+    if (error) {
+      console.error("Could not record story view", error);
+      setStories((current) => current.map((item) =>
+        String(item.id) === String(story.id) ? { ...item, isSeen: false } : item
+      ));
+    }
   }, [session?.user?.id]);
 
   const [viewingUser, setViewingUser] = useState<string | null>(null);
@@ -4200,23 +4342,72 @@ const App: React.FC = () => {
     return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
   }, [session?.user?.id]);
 
-  const handleUpdateProfile = async (updatedProfile: UserProfile) => {
-    if (!session?.user) return;
-    const { error } = await supabase.from("profiles").upsert({
-      id: session.user.id,
-      username: updatedProfile.username.trim().toLowerCase(),
-      display_name: updatedProfile.name.trim(),
-      bio: updatedProfile.bio,
-      website: updatedProfile.website,
-      avatar_url: updatedProfile.avatar,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) {
-      console.error("Could not save profile to Supabase", error);
-      alert("Your profile could not be saved. Please try again.");
-      return;
+  const handleUpdateProfile = async (updatedProfile: UserProfile, avatarFile?: File): Promise<boolean> => {
+    const userId = session?.user?.id;
+    if (!userId) return false;
+
+    let uploadPath: string | null = null;
+    let uploadStage = "آماده‌سازی عکس پروفایل";
+    let avatarUrl = updatedProfile.avatar || "";
+
+    try {
+      let imageToUpload: Blob | null = avatarFile || null;
+      if (!imageToUpload && avatarUrl.startsWith("data:image/")) {
+        imageToUpload = await (await fetch(avatarUrl)).blob();
+      }
+
+      if (imageToUpload) {
+        if (imageToUpload.size > 15 * 1024 * 1024) throw new Error("حجم عکس باید کمتر از ۱۵ مگابایت باشد.");
+        uploadStage = "فشرده‌سازی عکس";
+        const optimizedBlob = await readImageAsJpegBlob(imageToUpload, 720, 0.8);
+        if (!optimizedBlob.size) throw new Error("عکس انتخاب‌شده قابل پردازش نیست.");
+
+        uploadStage = "آپلود عکس در فضای ذخیره‌سازی";
+        uploadPath = `${userId}/avatars/${crypto.randomUUID()}.jpg`;
+        const { error: uploadError } = await supabase.storage.from("social-media").upload(uploadPath, optimizedBlob, {
+          contentType: "image/jpeg",
+          cacheControl: "31536000",
+          upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        avatarUrl = supabase.storage.from("social-media").getPublicUrl(uploadPath).data.publicUrl;
+      }
+
+      uploadStage = "ذخیره اطلاعات پروفایل";
+      const { error } = await supabase.from("profiles").upsert({
+        id: userId,
+        username: updatedProfile.username.trim().toLowerCase(),
+        display_name: updatedProfile.name.trim(),
+        bio: updatedProfile.bio,
+        website: updatedProfile.website,
+        avatar_url: avatarUrl,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+
+      setUserProfile({ ...updatedProfile, avatar: avatarUrl });
+
+      const marker = "/storage/v1/object/public/social-media/";
+      const oldAvatarIndex = (updatedProfile.avatar || "").indexOf(marker);
+      if (oldAvatarIndex >= 0) {
+        const oldPath = decodeURIComponent(updatedProfile.avatar.slice(oldAvatarIndex + marker.length));
+        if (oldPath.startsWith(`${userId}/avatars/`) && oldPath !== uploadPath) {
+          void supabase.storage.from("social-media").remove([oldPath]).then(({ error: removeError }) => {
+            if (removeError) console.warn("Previous profile photo cleanup failed", removeError);
+          });
+        }
+      }
+      return true;
+    } catch (error) {
+      if (uploadPath) {
+        const { error: cleanupError } = await supabase.storage.from("social-media").remove([uploadPath]);
+        if (cleanupError) console.warn("Failed to clean up incomplete profile photo upload", cleanupError);
+      }
+      console.error("Could not update profile", { stage: uploadStage, error });
+      const detail = error instanceof Error ? error.message : String(error);
+      alert(`ذخیره پروفایل ناموفق بود (${uploadStage}): ${detail}`);
+      return false;
     }
-    setUserProfile(updatedProfile);
   };
 
   const handleAddStory = async (img: string, videoFile?: File) => {

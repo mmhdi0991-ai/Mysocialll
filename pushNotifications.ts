@@ -12,10 +12,10 @@ const decodeApplicationServerKey = (value: string): Uint8Array => {
 export const getDevicePushState = async (): Promise<"unsupported" | "denied" | "enabled" | "not-enabled" | "not-configured"> => {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "unsupported";
   if (Notification.permission === "denied") return "denied";
-  if (!getPublicKey()) return "not-configured";
   const registration = await navigator.serviceWorker.ready;
   const subscription = await registration.pushManager.getSubscription();
-  return subscription ? "enabled" : "not-enabled";
+  if (subscription) return "enabled";
+  return getPublicKey() ? "not-enabled" : "not-configured";
 };
 
 export const enableDevicePush = async (): Promise<void> => {

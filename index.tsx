@@ -1,4 +1,5 @@
 
+import "./premium-ui.css";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence, useScroll, useTransform, useAnimation, PanInfo } from "framer-motion";
@@ -91,6 +92,7 @@ interface Post {
   isReel?: boolean;
   videoUrl?: string;
   videoKey?: string;
+  isDemo?: boolean;
 }
 
 // Starter posts remain visible until the member follows ten real accounts.
@@ -836,14 +838,17 @@ interface PostCardProps {
   onOpenUser: (username: string) => void;
   onLike: (username: string, postId: number | string, liked: boolean) => void;
   onSharePost: (post: Post) => void;
+  onSubmitComment: (postId: number | string, text: string, isDemo: boolean) => Promise<Comment | null>;
 }
-const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike, onSharePost }) => {
+const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn, isFollowing, onToggleFollow, onDelete, onOpenUser, onLike, onSharePost, onSubmitComment }) => {
   const [isLiked, setIsLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [showHeart, setShowHeart] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<Comment[]>(post.comments || []);
   const [newComment, setNewComment] = useState("");
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const lastTouchTapRef = useRef(0);
 
   const handleDoubleTap = () => {
     if (!isLiked) {
@@ -865,16 +870,19 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
     if (!isOwn && !post.isDemo) onLike(post.user, post.id, !isLiked);
   };
 
-  const submitComment = (e?: React.FormEvent) => {
+  const submitComment = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!newComment.trim()) return;
-    const comment: Comment = {
-      id: Date.now(),
-      user: "alex_designs", // Mocked current user
-      text: newComment.trim(),
-    };
-    setComments(prev => [...prev, comment]);
-    setNewComment("");
+    const text = newComment.trim();
+    if (!text || isSubmittingComment) return;
+    setIsSubmittingComment(true);
+    try {
+      const comment = await onSubmitComment(post.id, text, Boolean(post.isDemo));
+      if (!comment) return;
+      setComments(prev => [...prev, comment]);
+      setNewComment("");
+    } finally {
+      setIsSubmittingComment(false);
+    }
   };
 
   return (
@@ -927,6 +935,17 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
       <div 
         className="relative mx-2 mb-2 w-[calc(100%-16px)] aspect-[4/5] rounded-[19px] bg-black overflow-hidden cursor-pointer shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]"
         onDoubleClick={handleDoubleTap}
+        onPointerUp={(event) => {
+          if (event.pointerType !== "touch") return;
+          const now = Date.now();
+          if (now - lastTouchTapRef.current < 320) {
+            lastTouchTapRef.current = 0;
+            handleDoubleTap();
+          } else {
+            lastTouchTapRef.current = now;
+          }
+        }}
+        style={{ touchAction: "manipulation" }}
       >
         {(post.videoUrl || post.videoKey) ? (
           <FeedAutoPlayVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} className="w-full h-full object-cover" />
@@ -1013,7 +1032,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, isSaved, onToggleSave, isOwn,
                 />
                 <button 
                   type="submit" 
-                  disabled={!newComment.trim()}
+                  disabled={!newComment.trim() || isSubmittingComment}
                   className="text-gold font-medium text-sm disabled:opacity-50 cursor-pointer disabled:cursor-default"
                 >
                   Post
@@ -1357,7 +1376,7 @@ interface ChatDetailProps {
   conversation: Conversation;
   currentUserId: string;
   onBack: () => void;
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<boolean>;
   onSendMedia: (file: File | Blob, type: "image" | "audio") => Promise<void>;
 }
 
@@ -1365,6 +1384,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
   const [inputText, setInputText] = useState("");
   const [recording, setRecording] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -1379,7 +1399,17 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
     scrollToBottom();
   }, [conversation.messages]);
 
-  const handleSend = () => { if (inputText.trim()) { onSend(inputText); setInputText(""); } };
+  const handleSend = async () => {
+    const body = inputText.trim();
+    if (!body || sending || mediaBusy) return;
+    setSending(true);
+    try {
+      const sent = await onSend(body);
+      if (sent) setInputText("");
+    } finally {
+      setSending(false);
+    }
+  };
   const handleGalleryImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; event.target.value = "";
     if (!file || !file.type.startsWith("image/")) return;
@@ -1570,7 +1600,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
           <button type="button" aria-label="Choose image" disabled={mediaBusy} onClick={() => fileInputRef.current?.click()} className="chat-tool-btn mb-0.5 h-10 w-10 shrink-0"><ImagePlus className="h-[18px] w-[18px]" strokeWidth={1.7} /></button>
           <textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Write a message…" rows={1} className="chat-message-input max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 focus:outline-none" />
           {inputText.trim() ? (
-            <button type="button" onClick={handleSend} disabled={mediaBusy} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" strokeWidth={2} /></button>
+            <button type="button" onClick={() => { void handleSend(); }} disabled={mediaBusy || sending} aria-label="Send message" className="chat-send-btn mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Send className="h-[17px] w-[17px]" strokeWidth={2} /></button>
           ) : (
             <button type="button" aria-label={recording ? "Stop recording" : "Record voice"} onClick={toggleRecording} disabled={mediaBusy} className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${recording ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" : "chat-tool-btn"}`}>{recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-[18px] w-[18px]" strokeWidth={1.7} />}</button>
           )}
@@ -2916,13 +2946,14 @@ interface HomeViewProps {
   onViewStory: (story: Story) => void;
   onLike: (username: string, postId: number | string, liked: boolean) => void;
   onSharePost: (post: Post) => void;
+  onSubmitComment: (postId: number | string, text: string, isDemo: boolean) => Promise<Comment | null>;
   onOpenNotifications: () => void;
   onOpenInbox: () => void;
   unreadNotifications: number;
   unreadMessages: number;
 }
 
-const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onSharePost, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
+const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPostIds, onToggleSave, following, onToggleFollow, currentUsername, onDeletePost, onDeleteStory, onOpenUser, onStoryReply, likedStoryIds, onToggleStoryLike, onViewStory, onLike, onSharePost, onSubmitComment, onOpenNotifications, onOpenInbox, unreadNotifications, unreadMessages }) => {
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const displayStories = following.length >= 10 ? stories : [...stories, ...DEFAULT_DEMO_STORIES];
     // Keep starter/demo posts visible until ten real, accepted follows are established.
@@ -2978,6 +3009,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
                         onOpenUser={onOpenUser}
                         onLike={onLike}
                         onSharePost={onSharePost}
+                        onSubmitComment={onSubmitComment}
                     />
                 ))}
             </div>
@@ -3996,6 +4028,24 @@ const App: React.FC = () => {
     }
   };
 
+  const handleSubmitPostComment = async (postId: number | string, body: string, isDemo: boolean): Promise<Comment | null> => {
+    if (!session?.user?.id || !body.trim()) return null;
+    if (isDemo) {
+      return { id: `demo-comment-${Date.now()}`, user: userProfile.username || "You", text: body.trim(), avatar: userProfile.avatar || "" };
+    }
+    const { data, error } = await supabase
+      .from("comments")
+      .insert({ post_id: String(postId), user_id: session.user.id, body: body.trim() })
+      .select("id")
+      .single();
+    if (error || !data) {
+      console.error("Could not save post comment", error);
+      alert("Comment could not be posted. Please try again.");
+      return null;
+    }
+    return { id: data.id, user: userProfile.username || "You", text: body.trim(), avatar: userProfile.avatar || "" };
+  };
+
   const handleLikeNotification = async (username: string, postId: number | string, liked: boolean) => {
     if (!session?.user?.id || !username || username === userProfile.username) return;
     const likeResult = liked
@@ -4421,11 +4471,11 @@ const App: React.FC = () => {
     void refreshConversations();
   };
 
-  const handleSendMessage = async (text: string) => {
+  const handleSendMessage = async (text: string): Promise<boolean> => {
     const body = text.trim();
     const conversationId = activeConversationId;
     const senderId = session?.user?.id;
-    if (!conversationId || !senderId || !body) return;
+    if (!conversationId || !senderId || !body) return false;
 
     const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const optimisticMessage = {
@@ -4455,7 +4505,7 @@ const App: React.FC = () => {
           : conversation
       ));
       alert(error?.message || "ارسال پیام انجام نشد.");
-      return;
+      return false;
     }
 
     const confirmedMessage = {
@@ -4472,12 +4522,13 @@ const App: React.FC = () => {
     ));
 
     void refreshConversations();
+    return true;
   };
 
   // Render content based on tab
   const renderContent = () => {
     switch(activeTab) {
-        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onSubmitComment={handleSubmitPostComment} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
         case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} onSharePost={setSharePostDraft} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
@@ -4503,11 +4554,55 @@ const App: React.FC = () => {
             />
         );
         case 'settings': return <SettingsDashboard currentEmail={session?.user?.email || ""} onSignOut={async () => { const { error } = await supabase.auth.signOut({ scope: "local" }); if (error) console.error("Sign out failed", error); }} />;
-        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
+        default: return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onSubmitComment={handleSubmitPostComment} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
     }
   };
 
-  if (authLoading) return <div className="min-h-screen bg-[#070707] flex items-center justify-center text-[#d4b98c] text-sm">Loading My Social...</div>;
+  if (authLoading) return (
+    <main className="min-h-screen bg-white px-4 py-5 text-[#191816] dark:bg-[#0b0b0a]" role="status" aria-label="Loading My Social">
+      <div className="mx-auto w-full max-w-[520px]">
+        <header className="flex items-center justify-between border-b border-black/[0.06] pb-5 dark:border-white/[0.08]">
+          <div className="flex items-center gap-3">
+            <div className="ms-skeleton h-9 w-9 rounded-2xl" />
+            <div className="space-y-2">
+              <div className="ms-skeleton h-3 w-24 rounded-full" />
+              <div className="ms-skeleton h-2 w-16 rounded-full opacity-60" />
+            </div>
+          </div>
+          <div className="ms-skeleton h-9 w-9 rounded-full" />
+        </header>
+        <section className="space-y-5 pt-6" aria-hidden="true">
+          <div className="flex gap-4 overflow-hidden">
+            {Array.from({ length: 5 }, (_, i) => <div key={i} className="shrink-0 space-y-2">
+              <div className="ms-skeleton h-14 w-14 rounded-full" />
+              <div className="ms-skeleton mx-auto h-2 w-10 rounded-full" />
+            </div>)}
+          </div>
+          <article className="overflow-hidden rounded-[24px] border border-black/[0.06] p-3 dark:border-white/[0.08]">
+            <div className="mb-3 flex items-center gap-3 px-1">
+              <div className="ms-skeleton h-10 w-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <div className="ms-skeleton h-3 w-28 rounded-full" />
+                <div className="ms-skeleton h-2 w-16 rounded-full" />
+              </div>
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+            </div>
+            <div className="ms-skeleton aspect-[4/5] w-full rounded-[18px]" />
+            <div className="flex gap-3 px-1 pt-4">
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+              <div className="ms-skeleton h-6 w-6 rounded-full" />
+            </div>
+            <div className="mt-4 space-y-2 px-1">
+              <div className="ms-skeleton h-3 w-24 rounded-full" />
+              <div className="ms-skeleton h-2 w-4/5 rounded-full" />
+            </div>
+          </article>
+        </section>
+        <p className="pt-5 text-center text-xs tracking-wide text-[#8b857a]">Preparing your space</p>
+      </div>
+    </main>
+  );
   if (!session) return <AuthScreen />;
 
   return (

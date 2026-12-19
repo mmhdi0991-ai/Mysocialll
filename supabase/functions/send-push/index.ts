@@ -20,8 +20,8 @@ Deno.serve(async (request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-  const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:admin@mysocial.app";
-  if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
+  const vapidSubject = Deno.env.get("VAPID_SUBJECT");
+  if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
     return new Response("Push service is not configured", { status: 503, headers: corsHeaders });
   }
 
@@ -47,11 +47,13 @@ Deno.serve(async (request) => {
     follow_accepted: "accepted your follow request",
   };
   const body = labels[String(record.type)] || "You have a new activity notification.";
+  const appUrl = new URL(Deno.env.get("APP_URL") || "https://mmhdi0991-ai.github.io/Mysocialll/");
+  appUrl.searchParams.set("open", "notifications");
   const payload = JSON.stringify({
     title: "My Social",
     body: actor + " " + body,
     tag: "mysocial-" + String(record.id),
-    url: (Deno.env.get("APP_URL") || "https://mmhdi0991-ai.github.io/Mysocialll/").replace(/\\/$/, "") + "/?open=notifications",
+    url: appUrl.toString(),
   });
 
   const results = await Promise.allSettled(subscriptions.map(async (subscription) => {

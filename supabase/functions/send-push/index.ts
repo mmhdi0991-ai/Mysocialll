@@ -51,7 +51,7 @@ Deno.serve(async (request) => {
     title: "My Social",
     body: actor + " " + body,
     tag: "mysocial-" + String(record.id),
-    url: Deno.env.get("APP_URL") || "https://mmhdi0991-ai.github.io/Mysocialll/",
+    url: (Deno.env.get("APP_URL") || "https://mmhdi0991-ai.github.io/Mysocialll/").replace(/\\/$/, "") + "/?open=notifications",
   });
 
   const results = await Promise.allSettled(subscriptions.map(async (subscription) => {

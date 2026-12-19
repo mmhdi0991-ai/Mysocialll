@@ -508,7 +508,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <span className="text-white font-medium text-lg">Notifications on this device</span>
-                    <p className="text-gray-400 text-sm mt-1">Receive My Social alerts on your phone screen, including when the app is closed.</p>
+                    <p className="text-gray-400 text-sm mt-1">Receive My Social alerts on your phone screen when push delivery is configured.</p>
                     <p className="text-xs text-[#cbb58e] mt-3">
                       {devicePushState === 'checking' ? 'Checking device support…' :
                        devicePushState === 'enabled' ? 'This device is subscribed.' :
@@ -526,7 +526,7 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
               <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-5 flex items-center justify-between mb-8 transition-colors duration-300 hover:bg-white/10">
                 <div className="flex flex-col">
                   <span className="text-white font-medium text-lg">In-app notification preferences</span>
-                  <span className="text-gray-400 text-sm mt-1">Choose which activity categories you want to see in My Social.</span>
+                  <span className="text-gray-400 text-sm mt-1">These local preferences do not yet filter server-delivered push alerts.</span>
                 </div>
                 <ToggleSwitch
                   isActive={settings.pushNotifications}

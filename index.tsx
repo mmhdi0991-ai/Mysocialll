@@ -1457,6 +1457,29 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
         html[data-ms-theme="dark"] .chat-message-input { color:#f7f5f0; }
         html[data-ms-theme="dark"] .chat-message-input::placeholder { color:#77736d; }
         html[data-ms-theme="dark"] .chat-send-btn { background:linear-gradient(145deg,#ead8b8,#bd9965); color:#17130d; }
+        .chat-shell { background:#090909; }
+        .chat-header { min-height:76px; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); background:rgba(12,12,11,.94); border-bottom:1px solid rgba(212,185,140,.12); box-shadow:0 10px 34px rgba(0,0,0,.18); }
+        .chat-icon-btn { width:42px; height:42px; border-radius:15px; background:rgba(255,255,255,.045); border-color:rgba(212,185,140,.18); color:#d4b98c; }
+        .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(212,185,140,.07),transparent 46%),#0d0d0c; }
+        .chat-date-pill { border-radius:999px; letter-spacing:.16em; background:rgba(255,255,255,.035); border-color:rgba(212,185,140,.13); }
+        .chat-bubble { box-shadow:0 8px 24px rgba(0,0,0,.13); }
+        .chat-bubble-incoming { background:linear-gradient(145deg,#242321,#1b1b19); border-color:rgba(255,255,255,.075); color:#f1eee8; }
+        .chat-bubble-outgoing { background:linear-gradient(145deg,#ead8b8,#c7a777); border-color:rgba(255,255,255,.18); color:#1d180f; }
+        .chat-composer-wrap { padding-bottom:max(12px,env(safe-area-inset-bottom)); background:rgba(9,9,8,.96); border-top:1px solid rgba(212,185,140,.12); }
+        .chat-composer { border-radius:24px; background:rgba(255,255,255,.045); border-color:rgba(212,185,140,.2); box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.04); }
+        .chat-tool-btn { width:40px; height:40px; border-color:rgba(212,185,140,.18); background:rgba(212,185,140,.08); }
+        .chat-send-btn { min-width:42px; min-height:42px; border-radius:15px; }
+        html[data-ms-theme="light"] .chat-shell { background:#f7f6f2; }
+        html[data-ms-theme="light"] .chat-header { background:rgba(255,255,255,.94); }
+        html[data-ms-theme="light"] .chat-message-area { background:radial-gradient(ellipse at 50% 0%,rgba(201,169,119,.1),transparent 46%),#f7f6f2; }
+        html[data-ms-theme="light"] .chat-composer-wrap { background:rgba(255,255,255,.96); }
+        html[data-ms-theme="light"] .chat-bubble-incoming { background:#fff; color:#39342c; }
+        @media (prefers-reduced-motion:no-preference) {
+          .inbox-row, .inbox-new-btn, .chat-icon-btn, .chat-tool-btn, .chat-send-btn { transition-duration:.22s; }
+          .chat-bubble { animation:ms-message-in .24s cubic-bezier(.2,.8,.2,1) both; }
+          @keyframes ms-message-in { from { opacity:0; transform:translateY(5px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
+        }
+
         .inbox-screen { color:#28241e; background:transparent; }
         .inbox-eyebrow { color:#a18a67; letter-spacing:.2em; }
         .inbox-title { color:#29251f; letter-spacing:-.04em; }
@@ -1594,6 +1617,7 @@ interface InboxViewProps {
 
 const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversation, onStartConversation, onRespondMessageRequest, currentUserId }) => {
   const [query, setQuery] = useState("");
+  const [filterMode, setFilterMode] = useState<"all" | "unread">("all");
   const [showNewMessage, setShowNewMessage] = useState(false);
   const [people, setPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
   const [searchingPeople, setSearchingPeople] = useState(false);
@@ -1601,6 +1625,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
   const incomingRequests = conversations.filter((conv) => conv.status === "pending" && conv.requestedBy !== currentUserId);
   const sentRequests = conversations.filter((conv) => conv.status === "pending" && conv.requestedBy === currentUserId);
   const filteredConversations = conversations.filter((conv) => conv.status === "accepted").filter((conv) =>
+    (filterMode === "all" || (conv.unreadCount || 0) > 0) &&
     [conv.user.name, conv.user.username, conv.messages[conv.messages.length - 1]?.text ?? ""]
       .some((value) => value.toLowerCase().includes(normalizedQuery))
   );
@@ -1666,6 +1691,22 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
         html[data-ms-theme="dark"] .inbox-avatar-inner { background:#292722; border-color:#10100f; }
         html[data-ms-theme="dark"] .inbox-preview,html[data-ms-theme="dark"] .inbox-time { color:#918a7f; }
         html[data-ms-theme="dark"] .inbox-section-label { color:#a99a82; }
+        .inbox-screen { max-width:680px; padding-top:max(12px,env(safe-area-inset-top)); }
+        .inbox-screen:before { content:""; position:fixed; inset:0 0 auto; height:260px; pointer-events:none; z-index:-1; background:radial-gradient(ellipse at 50% -12%,rgba(212,185,140,.12),transparent 68%); }
+        .inbox-title { font-size:clamp(30px,7vw,36px); font-weight:650; letter-spacing:-.055em; }
+        .inbox-new-btn { border-radius:16px; background:linear-gradient(145deg,rgba(212,185,140,.16),rgba(255,255,255,.035)); border-color:rgba(212,185,140,.24); box-shadow:0 8px 26px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08); }
+        .inbox-search { border-radius:18px; min-height:52px; background:rgba(255,255,255,.045); border-color:rgba(212,185,140,.17); box-shadow:0 12px 32px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.04); backdrop-filter:blur(18px); }
+        .inbox-row { margin:0 12px; width:calc(100% - 24px); padding:14px 12px; border:1px solid transparent; border-radius:19px; }
+        .inbox-row:hover { background:rgba(255,255,255,.035); border-color:rgba(212,185,140,.11); }
+        .inbox-avatar-ring { padding:1.5px; box-shadow:0 0 0 4px rgba(212,185,140,.035); }
+        .inbox-unread-badge { color:#17130d; background:linear-gradient(145deg,#ead8b8,#c3a171); box-shadow:0 3px 12px rgba(190,153,99,.18); }
+        html[data-ms-theme="dark"] .inbox-screen { background:transparent; }
+        html[data-ms-theme="dark"] .inbox-search { background:rgba(255,255,255,.045); }
+        html[data-ms-theme="dark"] .inbox-new-btn { background:linear-gradient(145deg,rgba(212,185,140,.17),rgba(255,255,255,.035)); }
+        html[data-ms-theme="light"] .inbox-screen:before { background:radial-gradient(ellipse at 50% -12%,rgba(212,185,140,.12),transparent 68%); }
+        html[data-ms-theme="light"] .inbox-search { background:rgba(255,255,255,.9); }
+        html[data-ms-theme="light"] .inbox-row:hover { background:rgba(201,169,119,.07); }
+
       `}</style>
       <div className="flex items-end justify-between px-5 pb-4 pt-4 mb-2">
         <div>
@@ -1791,6 +1832,10 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
               </div>
             </section>
           )}
+          <div className="mx-5 mb-4 flex items-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1.5">
+            <button type="button" onClick={() => setFilterMode("all")} aria-pressed={filterMode === "all"} className={`flex-1 rounded-xl px-3 py-2 text-[11px] font-semibold transition-all ${filterMode === "all" ? "bg-[#d4b98c] text-[#17130d] shadow-sm" : "text-zinc-400 hover:bg-white/[0.05]"}`}>All messages</button>
+            <button type="button" onClick={() => setFilterMode("unread")} aria-pressed={filterMode === "unread"} className={`flex-1 rounded-xl px-3 py-2 text-[11px] font-semibold transition-all ${filterMode === "unread" ? "bg-[#d4b98c] text-[#17130d] shadow-sm" : "text-zinc-400 hover:bg-white/[0.05]"}`}>Unread · {conversations.filter(c => c.status === "accepted" && (c.unreadCount || 0) > 0).length}</button>
+          </div>
           <div className="flex items-center justify-between px-5 pb-2.5">
             <h2 className="inbox-section-label text-[9px] font-bold uppercase">Recent conversations</h2>
             {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
@@ -1814,9 +1859,12 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
                       {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
-                  <p className="inbox-preview mt-1 truncate text-[11px] leading-5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p className="inbox-preview mt-1 min-w-0 flex-1 truncate text-[11px] leading-5">
                     {conv.messages.length > 0 ? `${conv.messages[conv.messages.length - 1].senderId === currentUserId ? "You: " : ""}${conv.messages[conv.messages.length - 1].mediaType === "image" ? "Photo" : conv.messages[conv.messages.length - 1].mediaType === "audio" ? "Voice message" : conv.messages[conv.messages.length - 1].text}` : "Start a conversation"}
-                  </p>
+                    </p>
+                    {(conv.unreadCount || 0) > 0 && <span className="inbox-unread-badge mt-1 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[9px] font-bold">{conv.unreadCount}</span>}
+                  </div>
                 </div>
               </button>
             ))}

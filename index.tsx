@@ -2673,6 +2673,50 @@ const NotificationsView: React.FC<{
   const [filter, setFilter] = useState<NotificationFilter>("all");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busyRequest, setBusyRequest] = useState<string | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState("");
+  const enablePushNotifications = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setPushStatus("");
+    try {
+      const vapidPublicKey = process.env.VITE_WEB_PUSH_PUBLIC_KEY || "";
+      if (!vapidPublicKey) throw new Error("Push configuration is missing. Check the VAPID public key in GitHub Actions Variables.");
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        throw new Error("This browser does not support web push. Install My Social as a PWA and try again.");
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("Notification permission was not granted. Enable notifications in your browser settings.");
+      const registration = await navigator.serviceWorker.ready;
+      const decodeBase64Url = (value: string) => {
+        const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+        return Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+      };
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeBase64Url(vapidPublicKey),
+      });
+      const json = subscription.toJSON();
+      const keys = json.keys;
+      if (!json.endpoint || !keys?.p256dh || !keys?.auth) throw new Error("The browser returned an incomplete push subscription.");
+      const { error: saveError } = await supabase.from("push_subscriptions").upsert({
+        user_id: userId,
+        endpoint: json.endpoint,
+        p256dh: keys.p256dh,
+        auth: keys.auth,
+        user_agent: navigator.userAgent,
+      }, { onConflict: "endpoint" });
+      if (saveError) throw saveError;
+      setPushStatus("Push notifications are enabled on this device.");
+    } catch (error) {
+      console.error("Could not enable push notifications", error);
+      setPushStatus(error instanceof Error ? error.message : "Could not enable push notifications. Please try again.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
 
   const loadNotifications = async () => {
     try {
@@ -2866,6 +2910,13 @@ const NotificationsView: React.FC<{
           <button type="button" onClick={() => setUnreadOnly(value => !value)} aria-label="Filter unread notifications" aria-pressed={unreadOnly} className={`flex h-11 w-11 items-center justify-center rounded-full ${unreadOnly ? "bg-[#111318] text-white" : "bg-[#f4f5f7] text-[#191b20]"}`}>
             <SlidersHorizontal className="h-5 w-5" />
           </button>
+        </div>
+        <div className="mt-4">
+          <button type="button" onClick={() => void enablePushNotifications()} disabled={pushBusy}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#e8dfcc] bg-[#fbf8f1] px-4 py-3 text-[13px] font-semibold text-[#78551b] disabled:opacity-60">
+            <Bell className="h-4 w-4" /> {pushBusy ? "Enabling notifications…" : "Enable phone notifications"}
+          </button>
+          {pushStatus && <p role="status" className="mt-2 px-1 text-[12px] leading-5 text-[#737b88]">{pushStatus}</p>}
         </div>
         <div className="mt-5 flex gap-1.5 overflow-x-auto rounded-full bg-[#f3f4f6] p-1.5 [scrollbar-width:none]">
           {filterTabs.map(tab => (

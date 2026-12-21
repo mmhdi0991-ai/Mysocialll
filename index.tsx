@@ -4562,6 +4562,30 @@ const App: React.FC = () => {
         .reels-topbar { background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,0)); }
         .reel-slide { scroll-snap-align: start; scroll-snap-stop: always; }
         .inbox-screen, .profile-screen { max-width: 640px; margin-inline: auto; }
+        /* The account profile is a deliberate dark luxury surface in both app themes.
+           Keep global light-theme readability overrides from washing out its palette. */
+        .profile-screen {
+          background: #070707 !important;
+          color: #f8f7f4 !important;
+          min-height: 100dvh;
+          box-shadow: 0 0 0 100vmax #070707;
+          isolation: isolate;
+        }
+        html[data-ms-theme="light"] .app-shell .profile-screen .text-white,
+        html[data-ms-theme="light"] .app-shell .profile-screen .text-zinc-100 { color: #f8f7f4 !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen .text-zinc-200 { color: #e4e4e7 !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen .text-zinc-300 { color: #d4d4d8 !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen .text-zinc-400 { color: #a1a1aa !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen .text-zinc-500 { color: #85858e !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen .text-zinc-600 { color: #71717a !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen [class*="border-white/"] { border-color: rgba(255,255,255,.14) !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen [class*="bg-white/"] { background-color: rgba(255,255,255,.025) !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen [class*="hover:bg-white/"]:hover { background-color: rgba(255,255,255,.07) !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen [class*="bg-[#070707]"],
+        html[data-ms-theme="light"] .app-shell .profile-screen [class*="bg-[#101010]"],
+        html[data-ms-theme="light"] .app-shell .profile-screen [class*="bg-[#171717]"] { background-color: #070707 !important; }
+        html[data-ms-theme="light"] .app-shell .profile-screen input,
+        html[data-ms-theme="light"] .app-shell .profile-screen textarea { color: #f8f7f4 !important; }
         @media (prefers-reduced-motion: reduce) { .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
       `}</style>
       <AnimatePresence mode="wait">

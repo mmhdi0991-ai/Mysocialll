@@ -2565,7 +2565,7 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
   };
 
   return (
-    <div ref={reelContainerRef} className="reels-screen fixed inset-x-0 top-0 bottom-[58px] z-30 overflow-y-auto bg-black text-white snap-y snap-mandatory">
+    <div ref={reelContainerRef} className="reels-screen fixed inset-x-0 top-0 bottom-[58px] z-30 flex flex-col overflow-y-scroll overflow-x-hidden bg-black text-white snap-y snap-mandatory">
       <header className="reels-topbar sticky top-0 z-20 -mb-14 flex h-14 items-center justify-between px-4">
         <h1 className="text-xl font-bold tracking-tight">Reels</h1>
         <button type="button" onClick={onExplore} aria-label="Explore" className="flex h-10 w-10 items-center justify-center rounded-full text-white">
@@ -4608,7 +4608,7 @@ const App: React.FC = () => {
   if (!session) return <AuthScreen />;
 
   return (
-    <div className="app-shell min-h-screen bg-background text-white font-sans selection:bg-gold/30 selection:text-white overflow-hidden">
+    <div className={`app-shell min-h-screen bg-background text-white font-sans selection:bg-gold/30 selection:text-white ${activeTab === 'reels' ? 'overflow-visible' : 'overflow-hidden'}`}>
       <style>{`
         :root { --ms-radius: 22px; --ms-shadow: 0 12px 34px rgba(35,29,20,.055); --ms-surface: #fff; --ms-line: #e9e4da; }
         html[data-ms-theme="light"] body { background: #fff !important; color: #202020 !important; }
@@ -4652,7 +4652,10 @@ const App: React.FC = () => {
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 58px !important; max-width: 560px !important; } }
 
         .reels-screen {
-          height: calc(100dvh - 58px);
+          display: flex !important;
+          flex-direction: column;
+          height: auto !important;
+          min-height: 0;
           overflow-y: scroll !important;
           overflow-x: hidden;
           -webkit-overflow-scrolling: touch;
@@ -4667,7 +4670,7 @@ const App: React.FC = () => {
         .reel-slide {
           height: calc(100dvh - 58px);
           min-height: calc(100dvh - 58px);
-          flex: 0 0 auto;
+          flex: 0 0 calc(100dvh - 58px) !important;
           scroll-snap-align: start;
           scroll-snap-stop: always;
         }

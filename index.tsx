@@ -1367,6 +1367,9 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
   const [recording, setRecording] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [showMessageSearch, setShowMessageSearch] = useState(false);
+  const [messageQuery, setMessageQuery] = useState("");
+  const visibleMessages = conversation.messages.filter((msg) => `${msg.text || ""} ${msg.mediaType || ""} ${msg.isSharedPost ? "shared post" : ""}`.toLowerCase().includes(messageQuery.trim().toLowerCase()));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -1529,10 +1532,13 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
           <h3 className="truncate text-[15px] font-semibold tracking-tight">{conversation.user.name}</h3>
           <p className="mt-0.5 truncate text-xs chat-muted">{conversation.user.isOnline ? "Active now" : `@${conversation.user.username}`}</p>
         </div>
+        <button type="button" onClick={() => { setShowMessageSearch(value => !value); setMessageQuery(""); }} aria-label="Search this conversation" aria-pressed={showMessageSearch} className="chat-icon-btn" style={{width:40,height:40}}><Search className="h-4 w-4" /></button>
         <div className="chat-secure-tag hidden items-center gap-1.5 rounded-full px-3 py-2 text-[10px] font-semibold tracking-wide sm:flex">
           <LockKeyhole className="h-3.5 w-3.5" /> Private conversation
         </div>
       </header>
+
+      {showMessageSearch && <div className="border-b border-white/10 bg-black/20 px-4 py-3"><div className="mx-auto flex max-w-3xl items-center gap-2 rounded-2xl border border-[#d4b98c]/20 bg-white/[0.05] px-3"><Search className="h-4 w-4 shrink-0 text-[#c5a474]" /><input autoFocus value={messageQuery} onChange={event => setMessageQuery(event.target.value)} placeholder="Search in this conversation..." aria-label="Search in this conversation" className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white outline-none placeholder:text-zinc-500" /><span className="text-[10px] text-zinc-500">{visibleMessages.length}/{conversation.messages.length}</span><button type="button" onClick={() => setMessageQuery("")} aria-label="Clear message search" className="text-zinc-400"><X className="h-4 w-4" /></button></div></div>}
 
       {previewImage && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="نمایش تصویر" onClick={() => setPreviewImage(null)}>
@@ -1551,7 +1557,8 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
               <p className="mt-1 text-xs leading-5 chat-muted">Send a message, photo or voice note to {conversation.user.name}.</p>
             </div>
           )}
-          {conversation.messages.map((msg) => {
+          {messageQuery.trim() && visibleMessages.length === 0 && <p className="py-12 text-center text-xs text-zinc-500">No messages match your search.</p>}
+          {visibleMessages.map((msg) => {
             const isMe = msg.senderId === currentUserId;
             return (
               <motion.div key={msg.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex w-full ${isMe ? "justify-end" : "justify-start"}`}>
@@ -1629,6 +1636,11 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
     [conv.user.name, conv.user.username, conv.messages[conv.messages.length - 1]?.text ?? ""]
       .some((value) => value.toLowerCase().includes(normalizedQuery))
   );
+  const sortedConversations = [...filteredConversations].sort((a, b) => {
+    const aTime = a.messages.length ? new Date(a.messages[a.messages.length - 1].timestamp).getTime() : 0;
+    const bTime = b.messages.length ? new Date(b.messages[b.messages.length - 1].timestamp).getTime() : 0;
+    return bTime - aTime;
+  });
 
   useEffect(() => {
     if (normalizedQuery.length < 2 || !currentUserId) {
@@ -1841,7 +1853,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
           </div>
           <div className="space-y-1">
-            {filteredConversations.map((conv) => (
+            {sortedConversations.map((conv) => (
               <button key={conv.id} type="button"
                 onClick={() => onSelectConversation(conv.id)}
                 className="inbox-row flex w-full items-center px-5 py-3.5 text-left">

@@ -214,6 +214,23 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       html[data-ms-theme="light"] .chat-message-input { color:#29251f; }
       html[data-ms-theme="light"] .chat-message-input::placeholder { color:#a09a90; }
       html[data-ms-theme="light"] .chat-send-btn { background:linear-gradient(145deg,#e7d2ad,#c5a16d); color:#211a10; }
+      /* Refined luxury controls for settings and notification preferences */
+      .settings-premium { background:radial-gradient(ellipse at 50% -12%,rgba(212,185,140,.10),transparent 38%),#f7f5f0; }
+      .settings-premium .settings-eyebrow { letter-spacing:.24em; }
+      .settings-premium .settings-account-strip { border-radius:20px; }
+      .settings-premium .settings-nav, .settings-premium .settings-panel { border-radius:24px; }
+      .settings-premium .settings-nav button { min-height:64px; }
+      .settings-premium .settings-nav button[aria-current="page"] { box-shadow:inset 3px 0 0 #c5a575,0 5px 16px rgba(119,91,49,.07); }
+      .settings-premium .settings-panel { box-shadow:0 22px 65px rgba(57,44,24,.075),inset 0 1px 0 rgba(255,255,255,.8); }
+      .settings-premium .settings-panel .space-y-4 > .bg-white\/5,
+      .settings-premium .settings-panel .space-y-3 > .bg-white\/5 { border-radius:18px; box-shadow:0 6px 20px rgba(50,40,24,.035); }
+      .settings-premium .settings-panel button:focus-visible,
+      .settings-premium .settings-nav button:focus-visible { outline:2px solid #c5a575; outline-offset:3px; }
+      .settings-premium .settings-panel .text-\\[\\#cbb58e\\] { color:#96794e !important; }
+      html[data-ms-theme="dark"] .settings-premium { background:radial-gradient(ellipse at 50% -12%,rgba(212,185,140,.08),transparent 38%),#0b0b0a; }
+      html[data-ms-theme="dark"] .settings-premium .settings-panel { box-shadow:0 22px 65px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.025); }
+      html[data-ms-theme="dark"] .settings-premium .settings-nav button[aria-current="page"] { background:linear-gradient(110deg,rgba(212,185,140,.15),rgba(255,255,255,.035)); border-color:rgba(212,185,140,.22); color:#f5f0e6; box-shadow:inset 3px 0 0 #c5a575; }
+      html[data-ms-theme="dark"] .settings-premium .settings-panel .text-\\[\\#cbb58e\\] { color:#d4b98c !important; }
       /* Champagne Luxury settings system */
       .settings-premium { background:#fff; color:#24211c; }
       .settings-premium .settings-eyebrow { color:#9a8058; letter-spacing:.2em; }

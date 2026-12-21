@@ -2900,7 +2900,30 @@ const NotificationsView: React.FC<{
   ];
 
   return (
-    <div className="min-h-screen bg-white pb-32 pt-[max(12px,env(safe-area-inset-top))] text-[#17191d]">
+    <div className="notifications-premium min-h-screen bg-[#090909] pb-32 pt-[max(12px,env(safe-area-inset-top))] text-[#f4f1e9]">
+      <style>{`
+        .notifications-premium { background:radial-gradient(ellipse at 50% -12%,rgba(212,185,140,.12),transparent 38%),#090909 !important; color:#f4f1e9 !important; }
+        .notifications-premium header { background:rgba(12,12,12,.94) !important; border-color:rgba(255,255,255,.09) !important; box-shadow:0 12px 35px rgba(0,0,0,.24); }
+        .notifications-premium header h1,.notifications-premium main h2 { color:#f5f1e8 !important; }
+        .notifications-premium header p,.notifications-premium main .text-\\[\\#737b88\\],.notifications-premium main .text-\\[\\#858c98\\] { color:#9a968d !important; }
+        .notifications-premium header button[aria-label="Back"],.notifications-premium header button[aria-label="Filter unread notifications"] { background:#1b1a17 !important; color:#dfc79e !important; border:1px solid rgba(212,185,140,.16); }
+        .notifications-premium header button[aria-label="Enable phone notifications"],.notifications-premium header button:not([aria-label]) { border-color:rgba(212,185,140,.25) !important; }
+        .notifications-premium header button[aria-label="Enable phone notifications"] { background:linear-gradient(110deg,#e6d1a9,#c4a574) !important; color:#211a10 !important; }
+        .notifications-premium header .bg-\\[\\#f3f4f6\\] { background:#171614 !important; }
+        .notifications-premium header button[aria-pressed="false"] { color:#c6c0b5 !important; }
+        .notifications-premium header button[aria-pressed="true"] { background:linear-gradient(110deg,#e6d1a9,#c4a574) !important; color:#211a10 !important; }
+        .notifications-premium header button span { background:rgba(255,255,255,.09) !important; color:inherit !important; }
+        .notifications-premium main > div > div.flex.items-center { border-color:rgba(255,255,255,.08) !important; }
+        .notifications-premium main .rounded-\\[22px\\] { background:linear-gradient(115deg,#191816,#131311) !important; border:1px solid rgba(255,255,255,.075); box-shadow:0 5px 18px rgba(0,0,0,.13); }
+        .notifications-premium main .text-\\[\\#191b20\\] { color:#eeeae2 !important; }
+        .notifications-premium main .text-\\[\\#7c8491\\],.notifications-premium main .text-\\[\\#737b88\\] { color:#969188 !important; }
+        .notifications-premium main .bg-\\[\\#f4f5f7\\],.notifications-premium main .bg-white { background:#211f1b !important; }
+        .notifications-premium main .border-\\[\\#cbd0d8\\] { border-color:#514a3e !important; color:#e9e2d5 !important; }
+        .notifications-premium main .bg-\\[\\#111318\\] { background:linear-gradient(110deg,#e6d1a9,#c4a574) !important; color:#211a10 !important; }
+        .notifications-premium main .bg-\\[\\#f7f8fa\\] { background:#171614 !important; border:1px solid rgba(255,255,255,.07); }
+        .notifications-premium main .text-\\[\\#242830\\] { color:#eeeae2 !important; }
+        .notifications-premium main .border-\\[\\#edf0f3\\] { border-color:rgba(255,255,255,.09) !important; }
+      `}</style>
       <header className="sticky top-0 z-20 border-b border-[#f0f1f3] bg-white/95 px-4 pb-4 pt-3 backdrop-blur-xl">
         <div className="flex items-center justify-between">
           <button type="button" onClick={onBack} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f4f5f7] text-[#191b20]"><ArrowLeft className="h-5 w-5" /></button>

@@ -7,6 +7,7 @@ import {
   Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
   Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal, Volume2, VolumeX,
+  BarChart3, BadgeCheck, Grid3X3, Clapperboard, UserSquare2, Pencil,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -3175,146 +3176,97 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onEditProfile, onOpe
   const [connectionsTab, setConnectionsTab] = useState<"followers" | "following" | null>(null);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(following.length);
-
-  useEffect(() => {
-    setFollowingCount(following.length);
-  }, [following]);
-
+  const [profileTab, setProfileTab] = useState<"posts" | "reels" | "tagged">("posts");
+  useEffect(() => { setFollowingCount(following.length); }, [following]);
   useEffect(() => {
     if (!userId) { setFollowerCount(0); return; }
     let cancelled = false;
-    const loadFollowerCount = async () => {
+    const load = async () => {
       const { count, error } = await supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userId);
       if (error) { console.error("Could not load follower count", error); return; }
       if (!cancelled) setFollowerCount(count ?? 0);
     };
-    void loadFollowerCount();
+    void load();
     return () => { cancelled = true; };
   }, [userId]);
-  const myPosts = (posts ?? []).filter((p) => p.user === profile.username && p.image);
-
+  const myPosts = (posts ?? []).filter(p => p.user === profile.username && p.image);
+  const myReels = myPosts.filter(p => p.isReel || p.videoUrl || p.videoKey);
+  const visiblePosts = profileTab === "posts" ? myPosts.filter(p => !p.isReel && !p.videoUrl && !p.videoKey) : profileTab === "reels" ? myReels : [];
   const handleShare = async () => {
-    const link = `https://${profile.website || "mysocial.app"}`;
+    const link = window.location.origin + window.location.pathname + "?profile=" + encodeURIComponent(profile.username);
     try {
-      await navigator.clipboard.writeText(link);
-      setShareStatus("copied");
-      setTimeout(() => setShareStatus("idle"), 2000);
-    } catch (e) {
-      console.error("Clipboard unavailable", e);
-    }
+      if (navigator.share) await navigator.share({ title: profile.name, url: link });
+      else { await navigator.clipboard.writeText(link); setShareStatus("copied"); window.setTimeout(() => setShareStatus("idle"), 2200); }
+    } catch (e) { if ((e as Error)?.name !== "AbortError") console.error("Profile share unavailable", e); }
   };
-
+  const actions = [
+    { label: "Insights", icon: BarChart3, action: onOpenSettings },
+    { label: "Edit profile", icon: Pencil, action: onEditProfile },
+    { label: "Share profile", icon: Share2, action: () => void handleShare() },
+    { label: "Settings", icon: Settings, action: onOpenSettings },
+  ];
   return (
-    <div className="profile-screen pb-36 max-w-3xl mx-auto">
-      <div className="px-6 pt-6">
-        <div className="mb-5 flex items-center justify-end">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Open settings"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-400 transition hover:border-gold/30 hover:text-gold active:scale-95"
-          >
-            <span className="text-xl leading-none" aria-hidden="true">⚙️</span>
+    <div className="profile-screen mx-auto max-w-3xl bg-[#070707] pb-36 text-white">
+      <div className="px-5 pt-5 sm:px-8">
+        <div className="relative mb-7 flex h-10 items-center justify-center">
+          <div className="absolute left-0 flex items-center gap-1" aria-label="My Social">
+            <span className="block h-7 w-3 -skew-x-[28deg] rounded-[2px] bg-gradient-to-b from-[#f2d58f] to-[#b58a3e]" />
+            <span className="block h-7 w-3 -skew-x-[28deg] rounded-[2px] bg-gradient-to-b from-[#e5c276] to-[#8f682e]" />
+          </div>
+          <h1 className="font-display text-[22px] font-semibold tracking-wide">Profile</h1>
+          <button type="button" onClick={onOpenSettings} aria-label="Profile settings" className="absolute right-0 flex h-10 w-10 items-center justify-center rounded-full text-[#d9b66d] transition hover:bg-white/[0.06] active:scale-95">
+            <SlidersHorizontal size={23} strokeWidth={1.7} />
           </button>
         </div>
-        <div className="flex items-center gap-6 md:gap-10">
-          <img
-            src={profile.avatar}
-            alt={profile.name}
-            className="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover ring-1 ring-gold/40 p-0.5"
-          />
-          <div className="flex-1 grid grid-cols-3 gap-2 text-center">
-            <div>
-              <span className="block font-display text-2xl">{myPosts.length}</span>
-              <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Posts</span>
+        <div className="grid grid-cols-[112px_1fr] items-center gap-5 sm:grid-cols-[150px_1fr] sm:gap-8">
+          <div className="relative mx-auto h-[108px] w-[108px] rounded-full p-[3px] sm:h-[144px] sm:w-[144px]" style={{ background: "linear-gradient(135deg,#f4d58e,#a77b35 48%,#e9ca82)", boxShadow: "0 0 24px rgba(207,168,91,.14)" }}>
+            <img src={profile.avatar} alt={profile.name} className="h-full w-full rounded-full border-[3px] border-[#090909] object-cover" />
+            <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#080808] bg-[#d5b36c] text-black"><BadgeCheck size={19} fill="currentColor" /></span>
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="truncate font-display text-[25px] font-semibold tracking-wide sm:text-[30px]">{profile.name}</h2>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#c9a45c]/70 px-2.5 py-1 text-[9px] font-semibold tracking-[0.13em] text-[#e2c47e]">✦ CREATOR</span>
             </div>
-            <div>
-              <button type="button" onClick={() => setConnectionsTab("followers")} className="group flex w-full flex-col items-center rounded-xl py-1 transition hover:bg-white/[0.04]" aria-label="View followers">
-                <span className="block font-display text-2xl transition group-hover:text-[#cbb58e]">{followerCount}</span>
-                <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Followers</span>
-              </button>
-            </div>
-            <div>
-              <button type="button" onClick={() => setConnectionsTab("following")} className="group flex w-full flex-col items-center rounded-xl py-1 transition hover:bg-white/[0.04]" aria-label="View following">
-                <span className="block font-display text-2xl transition group-hover:text-[#cbb58e]">{followingCount}</span>
-                <span className="block text-[9px] uppercase tracking-[0.1em] text-zinc-500 whitespace-nowrap">Following</span>
-              </button>
+            <p className="mt-1 truncate text-sm text-zinc-400">@{profile.username}</p>
+            <div className="mt-5 grid grid-cols-3 divide-x divide-white/[0.14] text-center">
+              <div className="pr-2"><span className="block font-display text-[21px] font-semibold tabular-nums">{myPosts.length}</span><span className="mt-0.5 block text-[11px] text-zinc-400">Posts</span></div>
+              <button type="button" onClick={() => setConnectionsTab("followers")} className="px-2 transition hover:text-[#e4c47e]" aria-label="View followers"><span className="block font-display text-[21px] font-semibold tabular-nums">{followerCount.toLocaleString()}</span><span className="mt-0.5 block text-[11px] text-zinc-400">Followers</span></button>
+              <button type="button" onClick={() => setConnectionsTab("following")} className="pl-2 transition hover:text-[#e4c47e]" aria-label="View following"><span className="block font-display text-[21px] font-semibold tabular-nums">{followingCount.toLocaleString()}</span><span className="mt-0.5 block text-[11px] text-zinc-400">Following</span></button>
             </div>
           </div>
         </div>
-
         <div className="mt-6">
-          <h2 className="font-display text-2xl tracking-wide">{profile.name}</h2>
-          <p className="text-zinc-400 text-sm whitespace-pre-wrap mt-1 leading-relaxed">{profile.bio}</p>
-          {profile.website && (
-            <a
-              href={`https://${profile.website}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gold text-sm mt-2 inline-block hover:underline underline-offset-4"
-            >
-              {profile.website}
-            </a>
-          )}
+          {profile.bio ? <p className="max-w-xl whitespace-pre-wrap text-[14px] leading-[1.8] text-zinc-200">{profile.bio}</p> : <p className="text-sm text-zinc-500">Add a little about yourself.</p>}
+          {profile.website && <a href={/^https?:\/\//i.test(profile.website) ? profile.website : "https://" + profile.website} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-[#d9b66d] underline-offset-4 hover:underline">{profile.website}</a>}
         </div>
-
-        <div className="flex gap-2 mt-6">
-          <button
-            type="button"
-            onClick={onEditProfile}
-            className="flex-1 h-10 rounded-xl bg-white text-black text-[12px] uppercase tracking-[0.16em] font-medium hover:bg-zinc-200 transition"
-          >
-            Edit profile
-          </button>
-          <button
-            type="button"
-            onClick={handleShare}
-            className="flex-1 h-10 rounded-xl border border-white/[0.1] text-[12px] uppercase tracking-[0.16em] font-medium hover:border-white/25 transition"
-          >
-            {shareStatus === "copied" ? "Link copied" : "Share profile"}
-          </button>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <button type="button" onClick={onEditProfile} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#e5c47e] via-[#d5b36d] to-[#bd954f] text-[13px] font-semibold text-[#17130c] shadow-[0_5px_22px_rgba(199,160,86,.12)] transition hover:brightness-105 active:scale-[.99]"><Pencil size={17} /> Edit profile</button>
+          <button type="button" onClick={() => void handleShare()} className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/[0.17] bg-white/[0.015] text-[13px] font-medium text-white transition hover:border-[#c9a45c]/60 hover:text-[#e4c47e] active:scale-[.99]"><Share2 size={18} /> {shareStatus === "copied" ? "Link copied" : "Share"}</button>
+        </div>
+        <button type="button" onClick={onOpenSettings} className="mt-7 w-full rounded-[24px] border border-white/[0.14] bg-gradient-to-br from-[#171717] via-[#101010] to-[#15130f] p-4 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.035)] transition hover:border-[#c9a45c]/40">
+          <div className="mb-4 flex items-center justify-between"><span className="flex items-center gap-2 text-[15px] font-semibold"><BarChart3 size={19} className="text-[#d9b66d]" /> Your space</span><span className="flex items-center gap-1 text-[11px] text-zinc-400">Manage account <ChevronLeft size={15} /></span></div>
+          <div className="grid grid-cols-3 divide-x divide-white/[0.12]">
+            <div className="pr-2"><span className="block text-[10px] text-zinc-500">Published posts</span><strong className="mt-1 block font-display text-[22px] font-semibold tabular-nums">{myPosts.length}</strong><span className="mt-1 block text-[10px] text-[#d2b16c]">Your creations</span></div>
+            <div className="px-3"><span className="block text-[10px] text-zinc-500">Followers</span><strong className="mt-1 block font-display text-[22px] font-semibold tabular-nums">{followerCount.toLocaleString()}</strong><span className="mt-1 block text-[10px] text-zinc-400">Your community</span></div>
+            <div className="pl-3"><span className="block text-[10px] text-zinc-500">Following</span><strong className="mt-1 block font-display text-[22px] font-semibold tabular-nums">{followingCount.toLocaleString()}</strong><span className="mt-1 block text-[10px] text-zinc-400">Connections</span></div>
+          </div>
+          <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3"><span className="text-[11px] text-zinc-400">A clear view of your profile activity</span><span className="text-[11px] font-medium text-[#d9b66d]">Open settings ↗</span></div>
+        </button>
+        <div className="mt-6 grid grid-cols-4 gap-2 pb-7">
+          {actions.map(({ label, icon: Icon, action }) => <button key={label} type="button" onClick={action} className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-2 text-center transition hover:bg-white/[0.04]"><span className="flex h-[58px] w-[58px] items-center justify-center rounded-full border border-white/[0.17] bg-white/[0.015] text-zinc-100 transition group-hover:border-[#c9a45c]/60 group-hover:text-[#e4c47e]"><Icon size={23} strokeWidth={1.55} /></span><span className="text-[10px] text-zinc-300">{label}</span></button>)}
         </div>
       </div>
-
-      <div className="mt-10 border-t border-white/[0.06]">
-        {myPosts.length === 0 ? (
-          <div className="flex flex-col items-center text-center py-20 px-6">
-            <p className="font-display text-2xl">No posts yet</p>
-            <p className="text-sm text-zinc-500 mt-2">Share your first piece of work.</p>
-            <button
-              type="button"
-              onClick={onCreatePost}
-              className="mt-5 h-9 px-5 rounded-full bg-gold text-black text-[11px] uppercase tracking-[0.16em] font-medium"
-            >
-              Create post
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-3 gap-1 mt-1">
-            {myPosts.map((post) => (
-              <div key={post.id} className="aspect-square overflow-hidden bg-zinc-950">
-                <img src={post.image} alt={post.caption} className="w-full h-full object-cover" />
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="border-b border-t border-white/[0.09]">
+        <div className="grid grid-cols-3">
+          {([{ key: "posts", label: "Posts", icon: Grid3X3 }, { key: "reels", label: "Reels", icon: Clapperboard }, { key: "tagged", label: "Tagged", icon: UserSquare2 }] as const).map(({ key, label, icon: Icon }) => <button key={key} type="button" onClick={() => setProfileTab(key)} className={"relative flex h-14 items-center justify-center gap-2 text-[13px] font-medium transition " + (profileTab === key ? "text-white" : "text-zinc-500 hover:text-zinc-300")}><Icon size={16} strokeWidth={1.7} /> {label}{profileTab === key && <span className="absolute bottom-0 left-[10%] right-[10%] h-[2px] rounded-full bg-gradient-to-r from-[#b88b43] via-[#f0d28a] to-[#b88b43]" />}</button>)}
+        </div>
       </div>
-      <AnimatePresence>
-        {connectionsTab && userId && (
-          <ConnectionsModal
-            profileId={userId}
-            initialTab={connectionsTab}
-            following={following}
-            currentUsername={profile.username}
-            onToggleFollow={onToggleFollow}
-            onClose={() => setConnectionsTab(null)}
-          />
-        )}
-      </AnimatePresence>
+      {profileTab === "tagged" ? <div className="flex flex-col items-center px-6 py-20 text-center"><UserSquare2 size={30} className="text-zinc-600" /><p className="mt-3 font-display text-xl">Tagged posts</p><p className="mt-1 text-xs text-zinc-500">Posts you are tagged in will appear here.</p></div> : visiblePosts.length === 0 ? <div className="flex flex-col items-center px-6 py-20 text-center"><div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/[0.12] text-[#d4b36e]">{profileTab === "reels" ? <Clapperboard size={27} /> : <Grid3X3 size={27} />}</div><p className="mt-4 font-display text-xl">{profileTab === "reels" ? "No reels yet" : "No posts yet"}</p><p className="mt-2 text-sm text-zinc-500">{profileTab === "reels" ? "Your videos will appear here." : "Share your first piece of work."}</p>{profileTab === "posts" && <button type="button" onClick={onCreatePost} className="mt-5 rounded-full bg-gradient-to-r from-[#e5c47e] to-[#bd954f] px-6 py-2.5 text-[11px] font-semibold text-black">Create post</button>}</div> : <div className="mt-1 grid grid-cols-3 gap-[2px]">{visiblePosts.map(post => <div key={post.id} className="aspect-square overflow-hidden bg-[#101010]">{(post.videoUrl || post.videoKey) ? <StoredVideo videoKey={post.videoKey} videoUrl={post.videoUrl} poster={post.image} muted playsInline className="h-full w-full object-cover" /> : <img src={post.image} alt={post.caption} loading="lazy" className="h-full w-full object-cover transition duration-500 hover:scale-[1.03]" />}</div>)}</div>}
+      <AnimatePresence>{connectionsTab && userId && <ConnectionsModal profileId={userId} initialTab={connectionsTab} following={following} currentUsername={profile.username} onToggleFollow={onToggleFollow} onClose={() => setConnectionsTab(null)} />}</AnimatePresence>
     </div>
   );
 };
-
 interface UserProfileModalProps {
   username: string;
   posts: Post[];

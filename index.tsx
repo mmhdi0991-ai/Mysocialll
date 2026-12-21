@@ -2923,6 +2923,24 @@ const NotificationsView: React.FC<{
         .notifications-premium main .bg-\\[\\#f7f8fa\\] { background:#171614 !important; border:1px solid rgba(255,255,255,.07); }
         .notifications-premium main .text-\\[\\#242830\\] { color:#eeeae2 !important; }
         .notifications-premium main .border-\\[\\#edf0f3\\] { border-color:rgba(255,255,255,.09) !important; }
+
+        /* Editorial notification center */
+        .notifications-premium { position:relative; isolation:isolate; }
+        .notifications-premium header { padding-left:max(18px,env(safe-area-inset-left)); padding-right:max(18px,env(safe-area-inset-right)); }
+        .notifications-premium header h1 { font-size:clamp(25px,4vw,32px); letter-spacing:-.045em; font-weight:650; }
+        .notifications-premium main { max-width:760px; margin-left:auto; margin-right:auto; }
+        .notifications-premium main .rounded-\\[22px\\] { border-radius:20px !important; padding:15px !important; transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+        .notifications-premium main .rounded-\\[22px\\]:hover { transform:translateY(-1px); border-color:rgba(212,185,140,.24) !important; box-shadow:0 12px 30px rgba(0,0,0,.2); }
+        .notifications-premium main button:focus-visible { outline:2px solid #d4b98c; outline-offset:3px; }
+        .notifications-premium main [role="tablist"] { padding:4px; border:1px solid rgba(212,185,140,.13); border-radius:999px; background:rgba(255,255,255,.035); }
+        .notifications-premium main img { border:1px solid rgba(212,185,140,.18); }
+        @media(max-width:640px) {
+          .notifications-premium main { padding-left:14px; padding-right:14px; }
+          .notifications-premium main .rounded-\\[22px\\] { padding:12px !important; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .notifications-premium *, .notifications-premium *:before, .notifications-premium *:after { transition-duration:.01ms !important; animation-duration:.01ms !important; }
+        }
       `}</style>
       <header className="sticky top-0 z-20 border-b border-[#f0f1f3] bg-white/95 px-4 pb-4 pt-3 backdrop-blur-xl">
         <div className="flex items-center justify-between">

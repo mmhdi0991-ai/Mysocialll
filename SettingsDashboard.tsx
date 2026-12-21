@@ -266,6 +266,42 @@ export const SettingsDashboard: React.FC<{ onSignOut?: () => void; currentEmail?
       html[data-ms-theme="dark"] .settings-premium .settings-title, html[data-ms-theme="dark"] .settings-premium .settings-panel h3, html[data-ms-theme="dark"] .settings-premium .settings-panel h4 { color:#f7f3eb !important; }
       html[data-ms-theme="dark"] .settings-premium .settings-panel input, html[data-ms-theme="dark"] .settings-premium .settings-panel textarea { background:#10100f !important; color:#f7f3eb !important; border-color:#383329 !important; }
       html[data-ms-theme="dark"] .settings-premium .settings-panel .rounded-2xl.border { background:#1d1b18; border-color:#383329; }
+
+      /* MY SOCIAL / Atelier settings refinement */
+      .settings-premium { position:relative; isolation:isolate; overflow:hidden; padding-top:clamp(28px,5vw,58px); }
+      .settings-premium:before { content:""; position:absolute; z-index:-1; pointer-events:none; width:min(72vw,760px); height:420px; top:-210px; left:50%; transform:translateX(-50%); background:radial-gradient(ellipse,rgba(205,174,126,.13),transparent 68%); }
+      .settings-premium > .max-w-5xl { position:relative; }
+      .settings-premium .settings-eyebrow { display:flex; align-items:center; gap:12px; color:#a18458; font-size:9px; font-weight:700; letter-spacing:.28em; }
+      .settings-premium .settings-eyebrow:after { content:""; display:block; width:42px; height:1px; background:linear-gradient(90deg,#c9aa7a,transparent); }
+      .settings-premium .settings-title { font-size:clamp(34px,5vw,48px); line-height:1.06; font-weight:600; }
+      .settings-premium .settings-account-strip { position:relative; overflow:hidden; padding:18px 20px; border-radius:18px; }
+      .settings-premium .settings-account-strip:after { content:""; position:absolute; right:0; top:0; width:110px; height:100%; pointer-events:none; background:linear-gradient(90deg,transparent,rgba(207,177,130,.09)); }
+      .settings-premium .settings-nav { gap:7px; padding:10px; border-radius:20px; backdrop-filter:blur(18px); }
+      .settings-premium .settings-nav button { min-height:70px; border-radius:14px; padding:11px 12px; transition:transform .22s ease,background .22s ease,border-color .22s ease; }
+      .settings-premium .settings-nav button:hover { transform:translateX(2px); }
+      .settings-premium .settings-nav button[aria-current="page"] { position:relative; }
+      .settings-premium .settings-nav button[aria-current="page"] span:first-child { box-shadow:inset 0 0 0 1px rgba(190,157,105,.22); }
+      .settings-premium .settings-panel { border-radius:22px; padding:clamp(20px,3.5vw,36px); }
+      .settings-premium .settings-panel > .space-y-6 > div:first-child { padding-bottom:18px; border-bottom:1px solid rgba(150,130,96,.16); }
+      .settings-premium .settings-panel h3 { font-size:20px; letter-spacing:-.025em; }
+      .settings-premium .settings-panel .rounded-2xl.border { transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease; }
+      .settings-premium .settings-panel .rounded-2xl.border:hover { border-color:rgba(190,157,105,.42); box-shadow:0 10px 26px rgba(60,45,24,.055); }
+      .settings-premium .settings-panel button:not(:disabled) { transition:filter .2s ease,transform .2s ease,border-color .2s ease; }
+      .settings-premium .settings-panel button:not(:disabled):active { transform:scale(.985); }
+      .settings-premium .settings-panel button:disabled { cursor:wait; opacity:.65; }
+      @media(max-width:767px) {
+        .settings-premium { padding-top:24px; }
+        .settings-premium .settings-account-strip { margin-bottom:20px; }
+        .settings-premium .settings-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+        .settings-premium .settings-nav > p { grid-column:1/-1; }
+        .settings-premium .settings-nav button { min-height:60px; padding:9px; gap:9px; }
+        .settings-premium .settings-nav button > span:nth-child(2) > span:last-child { display:none; }
+        .settings-premium .settings-nav button > span:first-child { width:34px; height:34px; }
+        .settings-premium .settings-panel { min-height:0; }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        .settings-premium *, .settings-premium *:before, .settings-premium *:after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
+      }
 `;
     // Keep the selected appearance active when the settings panel closes.
   }, [settings.theme, settings.accentColor]);

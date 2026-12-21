@@ -4651,10 +4651,26 @@ const App: React.FC = () => {
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } }
         @media (min-width: 768px) { .app-shell { padding-bottom: 24px; } .app-nav-dock ul { height: 58px !important; max-width: 560px !important; } }
 
-        .reels-screen { overscroll-behavior-y: contain; scrollbar-width: none; padding-bottom: env(safe-area-inset-bottom); }
+        .reels-screen {
+          height: calc(100dvh - 58px);
+          overflow-y: scroll !important;
+          overflow-x: hidden;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior-y: contain;
+          touch-action: pan-y;
+          scroll-snap-type: y mandatory;
+          scrollbar-width: none;
+          padding-bottom: env(safe-area-inset-bottom);
+        }
         .reels-screen::-webkit-scrollbar { display: none; }
         .reels-topbar { background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,0)); }
-        .reel-slide { scroll-snap-align: start; scroll-snap-stop: always; }
+        .reel-slide {
+          height: calc(100dvh - 58px);
+          min-height: calc(100dvh - 58px);
+          flex: 0 0 auto;
+          scroll-snap-align: start;
+          scroll-snap-stop: always;
+        }
         .inbox-screen, .profile-screen { max-width: 640px; margin-inline: auto; }
         /* The account profile is a deliberate dark luxury surface in both app themes.
            Keep global light-theme readability overrides from washing out its palette. */

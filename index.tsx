@@ -3073,8 +3073,7 @@ const HomeView: React.FC<HomeViewProps> = ({ stories, onAddStory, posts, savedPo
         <div className="home-screen pb-32 pt-2">
             <div className="home-top px-4 pb-2">
               <div className="flex items-center justify-between">
-                <div className="group flex items-center gap-2.5" aria-label="My Social">
-                  <img src="./icon.svg" alt="" className="h-[30px] w-[30px] rounded-[9px] object-contain drop-shadow-[0_2px_8px_rgba(212,185,140,.16)]" />
+                <div className="group flex items-center" aria-label="My Social">
                   <h1 className="flex items-baseline gap-[6px] font-display text-[25px] font-semibold uppercase leading-none tracking-[.105em] sm:text-[27px]">
                     <span className="text-[#f3f0e9]">MY</span>
                     <span className="relative text-[#d4b98c] after:absolute after:-bottom-[5px] after:left-0 after:h-px after:w-[68%] after:bg-gradient-to-r after:from-[#d4b98c] after:to-transparent">SOCIAL</span>

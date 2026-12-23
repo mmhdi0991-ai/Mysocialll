@@ -59,6 +59,7 @@ interface Story {
   videoUrl?: string;
   createdAt?: number;
   expiresAt?: string;
+  hasViewed?: boolean;
   viewers?: string[];
   isDemo?: boolean;
 }
@@ -495,14 +496,14 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
   }, [activeStory?.id, onViewStory]);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || isVideoStory) return;
     const intervalTime = 50;
     const step = 100 / (storyDuration / intervalTime);
     const timer = window.setInterval(() => {
       setProgress((previous) => Math.min(100, previous + step));
     }, intervalTime);
     return () => window.clearInterval(timer);
-  }, [currentIndex, storyDuration, paused]);
+  }, [currentIndex, storyDuration, paused, isVideoStory]);
 
   useEffect(() => {
     if (progress < 100) return;
@@ -611,7 +612,6 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                     <div>
                         <p className="text-white font-bold text-sm shadow-black drop-shadow-md">{currentStory.user}</p>
                         <p className="text-white/70 text-xs drop-shadow-md">{currentStory.isDemo ? "حساب نمونه" : storyAgeLabel}</p>
-                        <p className="text-white/70 text-xs drop-shadow-md">{storyAgeLabel}</p>
                     </div>
                 </div>
                 <div className="flex items-center space-x-4">
@@ -657,6 +657,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
                             autoPlay
                             muted={videoMuted}
                             onEnded={() => setProgress(100)}
+                            onTimeUpdate={(e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) setProgress(Math.min(100, (video.currentTime / video.duration) * 100)); }}
                             onLoadedMetadata={(e) => setVideoDuration(Number.isFinite(e.currentTarget.duration) ? Math.round(e.currentTarget.duration * 1000) : null)}
                             className="max-h-full max-w-full rounded-xl object-contain"
                         />
@@ -816,8 +817,8 @@ const StoriesRail: React.FC<StoriesRailProps> = ({ stories, onAddStory, onStoryC
             whileTap={{ scale: 0.95 }}
             onClick={() => onStoryClick(index)}
         >
-          <div className={`h-[58px] w-[58px] rounded-full p-[2px] ${story.isUser ? "bg-zinc-600/50" : "bg-gold"}`}>
-            <img src={story.img} alt={story.user} className="h-full w-full rounded-full border-2 border-[#090909] object-cover" loading="lazy" />
+          <div className={`h-[58px] w-[58px] rounded-full p-[2px] ${story.isUser ? "bg-zinc-600/50" : story.isDemo || stories.some((item) => (item.userId || item.user) === (story.userId || story.user) && !item.hasViewed) ? "bg-gradient-to-tr from-[#f6c76a] via-[#d9a441] to-[#fff0bd] shadow-[0_0_14px_rgba(217,164,65,.22)]" : "bg-zinc-600/60"}`}>
+            <img src={story.avatar || story.img} alt={story.user} className="h-full w-full rounded-full border-2 border-[#090909] object-cover" loading="lazy" />
           </div>
           <span className="max-w-[66px] truncate text-[10px] font-medium tracking-normal text-zinc-400">{story.user}</span>
         </motion.div>
@@ -3845,8 +3846,10 @@ const App: React.FC = () => {
 
   const [stories, setStories] = useState<Story[]>([]);
   const [likedStoryIds, setLikedStoryIds] = useState<string[]>([]);
+  const storiesRequestSequence = useRef(0);
 
   const refreshStories = useCallback(async () => {
+    const requestId = ++storiesRequestSequence.current;
     const currentUserId = session?.user?.id;
     if (!currentUserId) { setStories([]); setLikedStoryIds([]); return; }
     let mutualUserIds: string[];
@@ -3862,25 +3865,31 @@ const App: React.FC = () => {
       .in("user_id", mutualUserIds)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false });
+    if (requestId !== storiesRequestSequence.current) return;
     if (error) { console.error("Could not load stories", error); return; }
     const storyRows = rows || [];
     if (!storyRows.length) { setStories([]); setLikedStoryIds([]); return; }
     const userIds = [...new Set(storyRows.map((row) => row.user_id))];
     const ownStoryIds = storyRows.filter((row) => row.user_id === currentUserId).map((row) => row.id);
-    const [likedResult, profilesResult, viewsResult] = await Promise.all([
+    const [likedResult, profilesResult, viewsResult, myViewsResult] = await Promise.all([
       supabase.from("story_likes").select("story_id").eq("user_id", currentUserId).in("story_id", storyRows.map((row) => row.id)),
       supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", userIds),
       ownStoryIds.length
         ? supabase.from("story_views").select("story_id,viewer_id").in("story_id", ownStoryIds)
         : Promise.resolve({ data: [], error: null }),
+      supabase.from("story_views").select("story_id").eq("viewer_id", currentUserId).in("story_id", storyRows.map((row) => row.id)),
     ]);
     const { data: likedRows, error: likedRowsError } = likedResult;
     const { data: profiles, error: profileError } = profilesResult;
     const { data: viewerRowsResult, error: viewsError } = viewsResult;
+    const { data: myViews, error: myViewsError } = myViewsResult;
+    if (requestId !== storiesRequestSequence.current) return;
     if (likedRowsError) console.error("Could not load story likes", likedRowsError);
     else setLikedStoryIds((likedRows || []).map((row) => row.story_id));
     if (profileError) { console.error("Could not load story profiles", profileError); return; }
     if (viewsError) console.error("Could not load story views", viewsError);
+    if (myViewsError) console.error("Could not load my story view state", myViewsError);
+    const viewedStoryIds = new Set((myViews || []).map((view) => view.story_id));
     const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
     const viewerRows: Array<{ story_id: string; viewer_id: string }> = viewerRowsResult || [];
     const viewerIds = [...new Set(viewerRows.map((view) => view.viewer_id))];
@@ -3905,6 +3914,7 @@ const App: React.FC = () => {
         isUser: row.user_id === currentUserId,
         createdAt: new Date(row.created_at).getTime(),
         expiresAt: row.expires_at,
+        hasViewed: viewedStoryIds.has(row.id),
         viewers: viewerRows.filter((view) => view.story_id === row.id)
           .map((view) => viewerNameById.get(view.viewer_id) || "Member"),
       };
@@ -4181,12 +4191,16 @@ const App: React.FC = () => {
   };
 
   const handleViewStory = useCallback(async (story: Story) => {
-    if (!session?.user?.id || story.isUser || story.isDemo || typeof story.id !== "string") return;
+    if (!session?.user?.id || story.isUser || story.isDemo || typeof story.id !== "string" || story.hasViewed) return;
+    setStories((previous) => previous.map((item) => item.id === story.id ? { ...item, hasViewed: true } : item));
     const { error } = await supabase.from("story_views").upsert(
       { story_id: story.id, viewer_id: session.user.id },
       { onConflict: "story_id,viewer_id", ignoreDuplicates: true }
     );
-    if (error) console.error("Could not record story view", error);
+    if (error) {
+      console.error("Could not record story view", error);
+      setStories((previous) => previous.map((item) => item.id === story.id ? { ...item, hasViewed: false } : item));
+    }
   }, [session?.user?.id]);
 
   const [viewingUser, setViewingUser] = useState<string | null>(null);

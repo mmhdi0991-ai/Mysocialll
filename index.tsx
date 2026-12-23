@@ -3865,6 +3865,7 @@ const App: React.FC = () => {
       .in("user_id", mutualUserIds)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false });
+    if (requestId !== storiesRequestSequence.current) return;
     if (error) { console.error("Could not load stories", error); return; }
     const storyRows = rows || [];
     if (!storyRows.length) { setStories([]); setLikedStoryIds([]); return; }

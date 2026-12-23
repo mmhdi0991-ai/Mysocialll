@@ -172,27 +172,25 @@ export const AuthScreen: React.FC = () => {
   };
 
   return (
-    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#050505] px-4 py-8 text-white selection:bg-[#d7ad58]/30">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-44 h-[440px] w-[440px] rounded-full border border-[#d6a64b]/10 shadow-[0_0_90px_rgba(214,166,75,.08)]" />
-        <div className="absolute -right-48 top-[24%] h-[520px] w-[520px] rounded-full border border-[#d6a64b]/10 shadow-[0_0_100px_rgba(214,166,75,.08)]" />
-        <div className="absolute -bottom-48 -left-32 h-[440px] w-[440px] rounded-full border border-[#d6a64b]/10" />
-        <div className="absolute left-1/2 top-[18%] h-56 w-56 -translate-x-1/2 rounded-full bg-[#b9852e]/10 blur-[100px]" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#d8ad5b]/70 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#d8ad5b]/60 to-transparent" />
+    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#070707] px-4 py-6 text-white selection:bg-[#d7ad58]/30 sm:py-10 lg:px-8 lg:py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-40 h-[420px] w-[420px] rounded-full bg-[#b9852e]/[.07] blur-[120px]" />
+        <div className="absolute -right-48 bottom-[-8rem] h-[480px] w-[480px] rounded-full bg-[#b9852e]/[.05] blur-[140px]" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
       </div>
-      <div className="relative z-10 mx-auto w-full max-w-[440px]">
-        <header className="mb-7 flex flex-col items-center text-center">
-          <div className="relative mb-4 flex h-[104px] w-[104px] items-center justify-center rounded-[30px] border border-[#d9b66f]/45 bg-gradient-to-br from-[#242017] via-[#0d0d0d] to-black shadow-[0_0_0_5px_rgba(211,166,82,.05),0_0_48px_rgba(211,166,82,.22),inset_0_1px_0_rgba(255,255,255,.12)]">
-            <img src="./icon.svg" alt="My Social" className="h-[82px] w-[82px] object-contain" />
-            <span className="absolute -inset-2 -z-10 rounded-[36px] border border-[#d6a64b]/20" />
+      <div className="relative z-10 mx-auto grid w-full max-w-[980px] grid-cols-1 gap-7 lg:grid-cols-[.9fr_1.1fr] lg:items-center lg:gap-16">
+        <header className="mb-1 flex flex-col items-center text-center lg:mb-0 lg:items-start lg:text-left">
+          <div className="relative mb-4 flex h-20 w-20 items-center justify-center rounded-[24px] border border-[#d9b66f]/30 bg-[#111] shadow-[0_12px_36px_rgba(0,0,0,.4),inset_0_1px_0_rgba(255,255,255,.08)]">
+            <img src="./icon.svg" alt="My Social" className="h-16 w-16 object-contain" />
+            <span className="absolute -inset-1.5 -z-10 rounded-[27px] border border-[#d6a64b]/10" />
           </div>
-          <p className="text-[30px] font-semibold tracking-[-.04em] text-white">My <span className="bg-gradient-to-r from-[#f7dfaa] via-[#d7aa55] to-[#a9782c] bg-clip-text text-transparent">Social</span></p>
-          <p className="mt-1.5 text-[10px] font-medium tracking-[.34em] text-white/55">CONNECT <span className="text-[#d6aa59]">•</span> SHARE <span className="text-[#d6aa59]">•</span> EXPLORE</p>
+          <p className="text-3xl font-semibold tracking-[-.045em] text-white sm:text-[34px]">My <span className="bg-gradient-to-r from-[#f7dfaa] via-[#d7aa55] to-[#a9782c] bg-clip-text text-transparent">Social</span></p>
+          <p className="mt-2 text-[9px] font-medium tracking-[.28em] text-white/45">CONNECT <span className="text-[#d6aa59]">•</span> SHARE <span className="text-[#d6aa59]">•</span> EXPLORE</p>
+          <p className="mt-4 max-w-[340px] text-sm leading-7 text-white/45 lg:text-[15px]">فضای شخصی تو برای ارتباط، اشتراک‌گذاری و کشف لحظه‌های تازه.</p>
         </header>
-        <section className="relative overflow-hidden rounded-[30px] border border-[#d4aa60]/45 bg-[linear-gradient(145deg,rgba(30,27,22,.94),rgba(9,9,9,.97)_45%,rgba(19,16,12,.96))] p-5 shadow-[0_24px_90px_rgba(0,0,0,.62),0_0_36px_rgba(194,145,55,.10),inset_0_1px_0_rgba(255,255,255,.10)] sm:p-7">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#c8953e]/10 blur-[70px]" />
-          <div className="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-[#c8953e]/10 blur-[70px]" />
+        <section className="relative min-w-0 overflow-hidden rounded-[26px] border border-white/10 bg-[#101010]/95 p-5 shadow-[0_24px_80px_rgba(0,0,0,.48),inset_0_1px_0_rgba(255,255,255,.04)] sm:p-7 lg:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#c8953e]/[.06] blur-[80px]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-[#c8953e]/[.04] blur-[80px]" />
           <div className="relative mb-6 text-center">
             <p className="mb-2 text-[10px] font-semibold tracking-[.25em] text-[#d9b56f]">{verificationMode ? "SECURE VERIFICATION" : mode === "signin" ? "WELCOME BACK" : "YOUR SOCIAL SPACE"}</p>
             <h1 className="text-[25px] font-semibold tracking-tight text-white">{verificationMode ? "تأیید ایمیل" : mode === "signin" ? "خوش برگشتی" : "به My Social بپیوند"}</h1>
@@ -218,9 +216,9 @@ export const AuthScreen: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={submit} className="relative space-y-4">
-              {mode === "signup" && <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">نام کاربری</span><span className="flex h-[54px] items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 transition focus-within:border-[#d8ad5b] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><AtSign className="h-[18px] w-[18px] text-[#d6ad66]" /><input required minLength={3} maxLength={24} value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username" autoComplete="username" className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></span></label>}
-              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">آدرس ایمیل</span><span className="flex h-[54px] items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 transition focus-within:border-[#d8ad5b] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><Mail className="h-[18px] w-[18px] text-[#d6ad66]" /><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></span></label>
-              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">رمز عبور</span><span className="flex h-[54px] items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 transition focus-within:border-[#d8ad5b] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><LockKeyhole className="h-[18px] w-[18px] shrink-0 text-[#d6ad66]" /><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="حداقل ۶ کاراکتر" className="h-full w-full min-w-0 bg-transparent text-sm text-white outline-none placeholder:text-white/30" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label="نمایش یا مخفی‌کردن رمز عبور" className="p-1 text-white/45 hover:text-[#e8c77f]">{showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}</button></span></label>
+              {mode === "signup" && <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">نام کاربری</span><span className="flex h-[54px] items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] px-4 transition-colors focus-within:border-[#d8ad5b]/70 focus-within:bg-white/[.055] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><AtSign className="h-[18px] w-[18px] text-[#d6ad66]" /><input required minLength={3} maxLength={24} value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username" autoComplete="username" className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></span></label>}
+              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">آدرس ایمیل</span><span className="flex h-[54px] items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] px-4 transition-colors focus-within:border-[#d8ad5b]/70 focus-within:bg-white/[.055] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><Mail className="h-[18px] w-[18px] text-[#d6ad66]" /><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" /></span></label>
+              <label className="block"><span className="mb-2 block text-[11px] font-medium text-white/65">رمز عبور</span><span className="flex h-[54px] items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] px-4 transition-colors focus-within:border-[#d8ad5b]/70 focus-within:bg-white/[.055] focus-within:ring-4 focus-within:ring-[#d8ad5b]/10"><LockKeyhole className="h-[18px] w-[18px] shrink-0 text-[#d6ad66]" /><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="حداقل ۶ کاراکتر" className="h-full w-full min-w-0 bg-transparent text-sm text-white outline-none placeholder:text-white/30" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label="نمایش یا مخفی‌کردن رمز عبور" className="p-1 text-white/45 hover:text-[#e8c77f]">{showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}</button></span></label>
               {mode === "signin" && <div className="-mt-1 text-left"><button type="button" onClick={resetPassword} disabled={resetBusy} className="text-[11px] font-medium text-[#e1ba70] hover:text-[#ffe4ad]">{resetBusy ? "در حال ارسال…" : "رمز عبور را فراموش کرده‌ام"}</button></div>}
               {error && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2.5 text-xs leading-5 text-rose-200">{friendlyError(error, "عملیات انجام نشد. دوباره تلاش کن.")}</p>}
               {notice && <p role="status" className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2.5 text-xs leading-5 text-emerald-200">{notice}</p>}
@@ -229,7 +227,7 @@ export const AuthScreen: React.FC = () => {
           )}
           <div className="relative mt-6 border-t border-white/10 pt-5 text-center"><p className="text-[11px] text-white/50"><ShieldCheck className="mr-1 inline h-4 w-4 text-[#d8b36c]" /> اطلاعات حساب تو با اتصال امن محافظت می‌شود.</p></div>
         </section>
-        <footer className="mt-5 text-center"><p className="text-[10px] tracking-wide text-white/35">© My Social · ارتباط ساده‌تر، نزدیک‌تر</p></footer>
+        <footer className="mt-1 text-center lg:col-span-2"><p className="text-[10px] tracking-wide text-white/35">© My Social · ارتباط ساده‌تر، نزدیک‌تر</p></footer>
       </div>
     </main>
   );

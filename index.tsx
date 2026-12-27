@@ -4108,7 +4108,7 @@ const App: React.FC = () => {
   }, [session?.user?.id]);
 
   useEffect(() => {
-    if (!session?.user?.id) { setReelPosts([]); return; }
+    if (!session?.user?.id) { setReelPosts([]); setReelsLoading(false); return; }
     void refreshReels();
     let refreshTimer: number | undefined;
     const scheduleRefresh = () => {
@@ -4383,6 +4383,10 @@ const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (activeConversationId) void markConversationRead(activeConversationId);
+  }, [activeConversationId, session?.user?.id]);
+
   const loadConversationHistory = async (conversationId: string) => {
     const { data, error } = await supabase.from("messages")
       .select("id,conversation_id,sender_id,body,created_at")
@@ -4394,7 +4398,6 @@ const App: React.FC = () => {
     const [sharedPostById, signedByPath] = await Promise.all([resolveSharedPosts(rows), signMediaRows(rows)]);
     const fetched = rows.map(row => toUiMessage(row, sharedPostById, signedByPath));
     const fetchedIds = new Set(fetched.map(message => message.id));
-    void markConversationRead(conversationId);
     setConversations(current => sortByLastMessage(current.map(item => {
       if (item.id !== conversationId) return item;
       const extra = item.messages.filter(message => !fetchedIds.has(message.id));

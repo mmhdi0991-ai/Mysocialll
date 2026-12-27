@@ -1641,6 +1641,8 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
     const bTime = b.messages.length ? new Date(b.messages[b.messages.length - 1].timestamp).getTime() : 0;
     return bTime - aTime;
   });
+  const unreadConversations = sortedConversations.filter(conv => (conv.unreadCount || 0) > 0);
+  const readConversations = sortedConversations.filter(conv => !(conv.unreadCount || 0));
 
   useEffect(() => {
     if (normalizedQuery.length < 2 || !currentUserId) {
@@ -1673,6 +1675,40 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
       window.clearTimeout(timer);
     };
   }, [showNewMessage, normalizedQuery, currentUserId]);
+
+  const renderConversationRow = (conv: Conversation) => {
+    const lastMessage = conv.messages[conv.messages.length - 1];
+    const unread = (conv.unreadCount || 0) > 0;
+    return (
+      <button key={conv.id} type="button"
+        onClick={() => onSelectConversation(conv.id)}
+        className={`inbox-row flex w-full items-center px-5 py-3.5 text-left ${unread ? "inbox-row-unread" : ""}`}>
+        <div className="relative mr-3.5 shrink-0">
+          <div className="inbox-avatar-ring h-[54px] w-[54px] rounded-full">
+            {conv.user.avatar ? <img src={conv.user.avatar} alt="" className="inbox-avatar-inner h-full w-full rounded-full object-cover" /> :
+              <div className="inbox-avatar-inner flex h-full w-full items-center justify-center rounded-full text-base font-semibold text-[#9a805b]">{conv.user.name.slice(0, 1).toUpperCase()}</div>}
+          </div>
+          {conv.user.isOnline && <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-[2.5px] border-white bg-emerald-500" />}
+        </div>
+        <div className="min-w-0 flex-1 py-1">
+          <div className="flex justify-between items-baseline mb-1 gap-3">
+            <h3 className="inbox-name truncate text-[13px] font-semibold tracking-tight">{conv.user.name}</h3>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <time className="inbox-time text-[10px]">
+                {lastMessage && new Date(lastMessage.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </time>
+              {unread && <span className="inbox-unread-dot" role="img" aria-label={`${conv.unreadCount} unread messages`} title="Unread messages" />}
+            </span>
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <p className="inbox-preview mt-1 min-w-0 flex-1 truncate text-[11px] leading-5">
+              {lastMessage ? `${lastMessage.senderId === currentUserId ? "You: " : ""}${lastMessage.mediaType === "image" ? "Photo" : lastMessage.mediaType === "audio" ? "Voice message" : lastMessage.text}` : "Start a conversation"}
+            </p>
+          </div>
+        </div>
+      </button>
+    );
+  };
 
   return (
     <div className="inbox-screen min-h-screen pb-32 pt-3">
@@ -1712,6 +1748,12 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
         .inbox-row:hover { background:rgba(255,255,255,.035); border-color:rgba(212,185,140,.11); }
         .inbox-avatar-ring { padding:1.5px; box-shadow:0 0 0 4px rgba(212,185,140,.035); }
         .inbox-unread-badge { color:#17130d; background:linear-gradient(145deg,#ead8b8,#c3a171); box-shadow:0 3px 12px rgba(190,153,99,.18); }
+        .inbox-row-unread { background:rgba(237,73,86,.045); border-color:rgba(237,73,86,.10); }
+        .inbox-row-unread .inbox-name { font-weight:750; }
+        .inbox-row-unread .inbox-preview { color:#c24b55; font-weight:600; }
+        .inbox-unread-dot { display:block; width:7px; height:7px; flex:none; border-radius:999px; background:#ed4956; box-shadow:0 0 0 3px rgba(237,73,86,.12),0 0 12px rgba(237,73,86,.45); animation:inbox-unread-pulse 1.8s ease-in-out infinite; }
+        @keyframes inbox-unread-pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.5; transform:scale(.82); } }
+        @media (prefers-reduced-motion: reduce) { .inbox-unread-dot { animation:none; } }
         html[data-ms-theme="dark"] .inbox-screen { background:transparent; }
         html[data-ms-theme="dark"] .inbox-search { background:rgba(255,255,255,.045); }
         html[data-ms-theme="dark"] .inbox-new-btn { background:linear-gradient(145deg,rgba(212,185,140,.17),rgba(255,255,255,.035)); }
@@ -1849,42 +1891,26 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
             <button type="button" onClick={() => setFilterMode("unread")} aria-pressed={filterMode === "unread"} className={`flex-1 rounded-xl px-3 py-2 text-[11px] font-semibold transition-all ${filterMode === "unread" ? "bg-[#d4b98c] text-[#17130d] shadow-sm" : "text-zinc-400 hover:bg-white/[0.05]"}`}>Unread · {conversations.filter(c => c.status === "accepted" && (c.unreadCount || 0) > 0).length}</button>
           </div>
           <div className="flex items-center justify-between px-5 pb-2.5">
-            <h2 className="inbox-section-label text-[9px] font-bold uppercase">Recent conversations</h2>
+            <h2 className="inbox-section-label text-[9px] font-bold uppercase">{filterMode === "unread" ? "Unread conversations" : "Recent conversations"}</h2>
             {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
           </div>
           <div className="space-y-1">
-            {sortedConversations.map((conv) => (
-              <button key={conv.id} type="button"
-                onClick={() => onSelectConversation(conv.id)}
-                className="inbox-row flex w-full items-center px-5 py-3.5 text-left">
-                <div className="relative mr-3.5 shrink-0">
-                  <div className="inbox-avatar-ring h-[54px] w-[54px] rounded-full">
-                    {conv.user.avatar ? <img src={conv.user.avatar} alt="" className="inbox-avatar-inner h-full w-full rounded-full object-cover" /> :
-                      <div className="inbox-avatar-inner flex h-full w-full items-center justify-center rounded-full text-base font-semibold text-[#9a805b]">{conv.user.name.slice(0, 1).toUpperCase()}</div>}
-                  </div>
-                  {conv.user.isOnline && <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-[2.5px] border-white bg-emerald-500" />}
+            {filterMode === "all" && unreadConversations.length > 0 && (
+              <>
+                <div className="flex items-center justify-between px-5 pb-1 pt-2">
+                  <h3 className="text-[10px] font-bold uppercase tracking-[.16em] text-[#ed4956]">Unread</h3>
+                  <span className="text-[10px] font-semibold text-[#ed4956]">{unreadConversations.length}</span>
                 </div>
-                <div className="min-w-0 flex-1 py-1">
-                  <div className="flex justify-between items-baseline mb-1 gap-3">
-                    <h3 className="inbox-name truncate text-[13px] font-semibold tracking-tight">{conv.user.name}</h3>
-                    <span className="inbox-time shrink-0 text-[10px]">
-                      {conv.messages.length > 0 && new Date(conv.messages[conv.messages.length - 1].timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                  </div>
-                  <div className="flex min-w-0 items-center gap-2">
-                    <p className="inbox-preview mt-1 min-w-0 flex-1 truncate text-[11px] leading-5">
-                    {conv.messages.length > 0 ? `${conv.messages[conv.messages.length - 1].senderId === currentUserId ? "You: " : ""}${conv.messages[conv.messages.length - 1].mediaType === "image" ? "Photo" : conv.messages[conv.messages.length - 1].mediaType === "audio" ? "Voice message" : conv.messages[conv.messages.length - 1].text}` : "Start a conversation"}
-                    </p>
-                    {(conv.unreadCount || 0) > 0 && <span className="inbox-unread-badge mt-1 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[9px] font-bold">{conv.unreadCount}</span>}
-                  </div>
-                </div>
-              </button>
-            ))}
+                {unreadConversations.map(renderConversationRow)}
+                {readConversations.length > 0 && <div className="px-5 pb-1 pt-4"><h3 className="inbox-section-label text-[9px] font-bold uppercase">Earlier conversations</h3></div>}
+              </>
+            )}
+            {(filterMode === "unread" ? unreadConversations : readConversations).map(renderConversationRow)}
             {filteredConversations.length === 0 && (
               <div className="inbox-empty px-6 py-14 text-center">
                 <Search className="mx-auto mb-3 h-7 w-7 opacity-45" strokeWidth={1.5} />
-                <p className="text-sm font-medium">No conversations found</p>
-                <p className="mt-1 text-xs">Try another name or keyword.</p>
+                <p className="text-sm font-medium">{filterMode === "unread" ? "All caught up" : "No conversations found"}</p>
+                <p className="mt-1 text-xs">{filterMode === "unread" ? "You have no unread messages." : "Try another name or keyword."}</p>
               </div>
             )}
           </div>
@@ -2532,8 +2558,10 @@ interface ReelsViewProps {
   onLike: (username: string, postId: number | string, liked: boolean) => void;
   onExplore: () => void;
   onSharePost: (post: Post) => void;
+  onCreate: () => void;
+  loading: boolean;
 }
-const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore, onSharePost }) => {
+const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore, onSharePost, onCreate, loading }) => {
   const reelPosts = posts.filter((post) => Boolean(post.isReel || post.videoUrl || post.videoKey));
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [muted, setMuted] = useState(true);
@@ -2584,12 +2612,18 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
           <Search className="h-6 w-6" strokeWidth={1.8} />
         </button>
       </header>
-      {reelPosts.length === 0 ? (
+      {loading && reelPosts.length === 0 ? (
+        <div className="flex min-h-[72vh] flex-col items-center justify-center px-8 text-center" role="status" aria-live="polite">
+          <span className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-[#d4b98c]" />
+          <p className="text-sm text-white/65">Loading Reels…</p>
+        </div>
+      ) : reelPosts.length === 0 ? (
         <div className="flex min-h-[72vh] flex-col items-center justify-center px-8 text-center">
           <Video className="mb-4 h-12 w-12 text-white/60" strokeWidth={1.3} />
           <h2 className="text-lg font-semibold">No Reels yet</h2>
-          <p className="mt-2 max-w-xs text-sm text-white/55">Video posts shared on My Social will appear here.</p>
-          <button type="button" onClick={onExplore} className="mt-5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black">Explore posts</button>
+          <p className="mt-2 max-w-xs text-sm text-white/55">Your videos and videos from mutual connections will appear here.</p>
+          <button type="button" onClick={onCreate} className="mt-5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black">Create a Reel</button>
+          <button type="button" onClick={onExplore} className="mt-3 rounded-full border border-white/20 px-5 py-2.5 text-xs font-medium text-white/75">Explore posts</button>
         </div>
       ) : reelPosts.map((post) => {
         const isLiked = liked[post.id] ?? post.liked;
@@ -3579,6 +3613,29 @@ const ComingSoon: React.FC<ComingSoonProps> = ({ title, icon: Icon }) => (
 // ---------- Direct messages: shared mapping helpers ----------
 type DmMessageRow = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string };
 
+const dmReadCursorKey = (userId: string) => `mysocial_dm_read_cursors_v1_${userId}`;
+
+const loadDmReadCursors = (userId: string): Record<string, string> => {
+  if (typeof window === "undefined") return {};
+  try {
+    const value = JSON.parse(window.localStorage.getItem(dmReadCursorKey(userId)) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, string> : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveDmReadCursor = (userId: string, conversationId: string, readAt = new Date().toISOString()) => {
+  if (typeof window === "undefined") return;
+  try {
+    const cursors = loadDmReadCursors(userId);
+    cursors[conversationId] = readAt;
+    window.localStorage.setItem(dmReadCursorKey(userId), JSON.stringify(cursors));
+  } catch (error) {
+    console.warn("Could not persist this device's DM read state", error);
+  }
+};
+
 const parseMediaBody = (body: string): { type: "image" | "audio"; path: string } | null => {
   try {
     const media = JSON.parse(body.slice(8)) as { type: "image" | "audio"; path?: string };
@@ -3944,6 +4001,8 @@ const App: React.FC = () => {
     };
   }, [session?.user?.id, refreshStories]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [reelPosts, setReelPosts] = useState<Post[]>([]);
+  const [reelsLoading, setReelsLoading] = useState(false);
 
   // Home is built from shared Supabase records, limited to the signed-in user
   // and accounts with an accepted follow in both directions.
@@ -4022,6 +4081,76 @@ const App: React.FC = () => {
       .subscribe();
     return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
   }, [session?.user?.id, refreshFeed]);
+
+  // Keep Reels independent from Home's in-memory feed state and rendering.
+  const refreshReels = useCallback(async () => {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId) { setReelPosts([]); setReelsLoading(false); return; }
+    setReelsLoading(true);
+    try {
+      const mutualIds = await getMutualFollowIds(currentUserId);
+      const audienceIds = [...new Set([currentUserId, ...mutualIds])];
+      const { data: videoRows, error: videoError } = await supabase
+        .from("posts")
+        .select("id,user_id,media_url,media_type,caption,location,created_at")
+        .eq("media_type", "video")
+        .in("user_id", audienceIds)
+        .order("created_at", { ascending: false });
+      if (videoError) throw videoError;
+      if (!videoRows?.length) { setReelPosts([]); return; }
+
+      const postIds = videoRows.map(row => row.id);
+      const ownerIds = [...new Set(videoRows.map(row => row.user_id))];
+      const [{ data: likeRows, error: likeError }, { data: profiles, error: profileError }] = await Promise.all([
+        supabase.from("likes").select("post_id,user_id").in("post_id", postIds),
+        supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ownerIds),
+      ]);
+      if (likeError) console.warn("Could not load reel likes", likeError);
+      if (profileError) throw profileError;
+      const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+      setReelPosts(videoRows.map(row => {
+        const profile = profileById.get(row.user_id);
+        const postLikes = (likeRows || []).filter(like => like.post_id === row.id);
+        return {
+          id: row.id,
+          user: profile?.username || profile?.display_name || "Member",
+          avatar: profile?.avatar_url || "",
+          image: profile?.avatar_url || "",
+          videoUrl: row.media_url,
+          isReel: true,
+          likes: postLikes.length,
+          liked: postLikes.some(like => like.user_id === currentUserId),
+          caption: row.caption || "",
+          location: row.location || undefined,
+          comments: [],
+        } as Post;
+      }));
+    } catch (error) {
+      console.error("Could not load Reels", error);
+    } finally {
+      setReelsLoading(false);
+    }
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!session?.user?.id) { setReelPosts([]); setReelsLoading(false); return; }
+    void refreshReels();
+    let refreshTimer: number | undefined;
+    const scheduleRefresh = (relationshipsChanged = false) => {
+      if (relationshipsChanged) invalidateMutualFollowCache(session.user.id);
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => { void refreshReels(); }, 300);
+    };
+    const channel = supabase.channel(`reels-feed-${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => scheduleRefresh(true))
+      .subscribe();
+    return () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [session?.user?.id, refreshReels]);
 
   const [savedPostIds, setSavedPostIds] = useState<Array<number | string>>(() => {
     const saved = localStorage.getItem('savedPostIds');
@@ -4217,6 +4346,7 @@ const App: React.FC = () => {
     if (!otherIds.length) { setConversations([]); return; }
 
     const latestRows = await loadLatestMessages([...visibleIds]);
+    const readCursors = loadDmReadCursors(currentUserId);
     const latestByConversation = new Map(latestRows.map(row => [row.conversation_id, row]));
     const sharedPostById = await resolveSharedPosts(latestRows);
     const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
@@ -4235,7 +4365,8 @@ const App: React.FC = () => {
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
         messages: latest ? [toUiMessage(latest, sharedPostById, new Map())] : [],
-        unreadCount: 0,
+        unreadCount: latest && latest.sender_id !== currentUserId &&
+          new Date(latest.created_at).getTime() > new Date(readCursors[row.id] || 0).getTime() ? 1 : 0,
         historyLoaded: false,
       });
     }
@@ -4256,6 +4387,17 @@ const App: React.FC = () => {
       }));
     });
   };
+
+  const markConversationRead = async (conversationId: string) => {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId || !conversationId) return;
+    saveDmReadCursor(currentUserId, conversationId);
+    setConversations(current => current.map(item => item.id === conversationId ? { ...item, unreadCount: 0 } : item));
+  };
+
+  useEffect(() => {
+    if (activeConversationId) void markConversationRead(activeConversationId);
+  }, [activeConversationId, session?.user?.id]);
 
   const loadConversationHistory = async (conversationId: string) => {
     const { data, error } = await supabase.from("messages")
@@ -4293,12 +4435,17 @@ const App: React.FC = () => {
         const row = payload.new as DmMessageRow;
         const target = conversationsRef.current.find(item => item.id === row.conversation_id);
         if (!target) { scheduleRefresh(); return; }
+        if (activeConversationId === row.conversation_id && row.sender_id !== session.user.id) {
+          void markConversationRead(row.conversation_id);
+        }
         const body = typeof row.body === "string" ? row.body : "";
         if (body.startsWith("MSMEDIA:") || body.startsWith("MSPOST:")) { scheduleRefresh(); return; }
         if (target.messages.some(message => message.id === row.id)) return;
         const message = toUiMessage(row, new Map(), new Map());
         setConversations(current => sortByLastMessage(current.map(item =>
-          item.id === row.conversation_id ? { ...item, messages: [...item.messages, message] } : item
+          item.id === row.conversation_id
+            ? { ...item, messages: [...item.messages, message], unreadCount: row.sender_id === session.user.id ? item.unreadCount : activeConversationId === row.conversation_id ? 0 : 1 }
+            : item
         )));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
@@ -4307,7 +4454,7 @@ const App: React.FC = () => {
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, scheduleRefresh)
       .subscribe();
     return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, activeConversationId]);
 
   const handleUpdateProfile = async (updatedProfile: UserProfile) => {
     if (!session?.user) return;
@@ -4587,7 +4734,7 @@ const App: React.FC = () => {
   const renderContent = () => {
     switch(activeTab) {
         case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
-        case 'reels': return <ReelsView posts={posts} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} />;
+        case 'reels': return <ReelsView posts={reelPosts} loading={reelsLoading} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} onCreate={() => setIsCreateOpen(true)} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} onSharePost={setSharePostDraft} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
         case 'inbox': return (

@@ -1,0 +1,131 @@
+/* My Social — luxury layer.
+   Loaded from index.tsx after Tailwind CDN, so these rules win on equal specificity.
+   Palette: ivory + ink + warm gold. Serif for titles, Inter for UI. */
+
+:root {
+  --ms-gold: #d4b98c;
+  --ms-gold-hi: #f4e3bd;
+  --ms-gold-deep: #9d7837;
+  --ms-ink: #17150f;
+  --ms-hairline: rgba(157, 120, 55, 0.2);
+  --ms-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ms-shadow-soft: 0 16px 44px -24px rgba(35, 26, 10, 0.28);
+  --ms-shadow-lift: 0 26px 64px -26px rgba(35, 26, 10, 0.38);
+}
+
+.app-shell {
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Brand & titles ---------- */
+.ms-brand {
+  background: linear-gradient(120deg, var(--ms-gold-deep) 0%, var(--ms-gold-hi) 45%, var(--ms-gold) 55%, var(--ms-gold-deep) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+@keyframes ms-sheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.ms-title {
+  font-family: "Cormorant Garamond", serif;
+  font-weight: 600;
+}
+
+.ms-home-top::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 185, 140, 0.55), transparent);
+  pointer-events: none;
+}
+.ms-home-top { position: relative; }
+
+/* ---------- Stories ---------- */
+.ms-ring { padding: 2px; }
+.ms-ring--gold {
+  background: conic-gradient(from 200deg, #f4e3bd, #d4b98c, #9d7837, #f4e3bd, #d4b98c);
+  box-shadow: 0 6px 18px -8px rgba(157, 120, 55, 0.55);
+}
+.stories-rail > div:hover .ms-ring--gold { filter: brightness(1.06); }
+
+/* ---------- Feed cards ---------- */
+.app-shell .post-card.ms-card,
+.app-shell .post-card {
+  border-radius: 28px !important;
+  border-color: rgba(212, 185, 140, 0.14) !important;
+  box-shadow: var(--ms-shadow-soft) !important;
+  transition: box-shadow 0.6s var(--ms-ease), border-color 0.6s var(--ms-ease);
+}
+.app-shell .post-card:hover {
+  box-shadow: var(--ms-shadow-lift) !important;
+  border-color: rgba(212, 185, 140, 0.32) !important;
+}
+.app-shell .post-card .post-username {
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Explore ---------- */
+.explore-tile {
+  transition: box-shadow 0.6s var(--ms-ease);
+}
+.explore-tile:hover {
+  box-shadow: var(--ms-shadow-lift);
+}
+.explore-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(212, 185, 140, 0);
+  transition: box-shadow 0.6s var(--ms-ease);
+  pointer-events: none;
+}
+.explore-tile:hover::after {
+  box-shadow: inset 0 0 0 1px rgba(212, 185, 140, 0.5);
+}
+.explore-category {
+  letter-spacing: 0.16em;
+}
+.explore-category:not([aria-pressed="true"]):hover {
+  box-shadow: 0 0 0 1px rgba(212, 185, 140, 0.35);
+}
+
+/* ---------- Navigation dock ---------- */
+.app-nav-dock nav {
+  box-shadow: 0 20px 48px -18px rgba(23, 21, 15, 0.32), 0 0 0 1px var(--ms-hairline) !important;
+}
+
+/* ---------- Inbox & search ---------- */
+.inbox-search {
+  transition: border-color 0.3s var(--ms-ease), box-shadow 0.3s var(--ms-ease);
+}
+.inbox-search:focus-within {
+  border-color: rgba(212, 185, 140, 0.7) !important;
+  box-shadow: 0 0 0 4px rgba(212, 185, 140, 0.14) !important;
+}
+.inbox-row {
+  transition: background 0.2s var(--ms-ease);
+}
+
+/* ---------- Buttons: calm press feedback everywhere ---------- */
+.app-shell button:not(:disabled) {
+  transition-property: transform, box-shadow, background-color, border-color, color, opacity;
+  transition-duration: 0.25s;
+  transition-timing-function: var(--ms-ease);
+}
+.app-shell button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* ---------- Reduced motion: keep the look, drop the movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ms-brand { animation: none; }
+}

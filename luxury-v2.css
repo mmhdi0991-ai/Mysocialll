@@ -1,0 +1,109 @@
+/* My Social — luxury v2: one visual system across every screen.
+   Loaded from index.tsx after luxury.css. Works on existing class names; no markup rewrite. */
+
+:root {
+  --ms-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ms-focus: 0 0 0 4px rgba(212, 185, 140, 0.16);
+}
+
+/* ---------- Smart dock: hides while scrolling down, returns on scroll up ---------- */
+.app-nav-dock {
+  transition: transform 0.45s var(--ms-ease-out), opacity 0.45s var(--ms-ease-out);
+  will-change: transform;
+}
+html[data-scroll="down"] .app-nav-dock {
+  transform: translateY(160%);
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-scroll="up"] .app-nav-dock {
+  transform: none;
+  opacity: 1;
+}
+
+/* ---------- Typography: one scale everywhere ---------- */
+h1, h2, h3 {
+  letter-spacing: -0.015em;
+}
+.font-display {
+  font-family: "Cormorant Garamond", serif;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Inputs: the same gold focus language on every screen ---------- */
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])),
+textarea,
+select {
+  transition: border-color 0.3s var(--ms-ease-out), box-shadow 0.3s var(--ms-ease-out), background-color 0.3s;
+}
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])):focus,
+textarea:focus,
+select:focus {
+  border-color: rgba(212, 185, 140, 0.7) !important;
+  box-shadow: var(--ms-focus) !important;
+  outline: none;
+}
+
+/* ---------- Surfaces: soft elevation on rounded panels ---------- */
+.app-shell [class*="rounded-3xl"],
+.app-shell [class*="rounded-2xl"] {
+  box-shadow: 0 14px 36px -26px rgba(35, 26, 10, 0.28);
+}
+
+/* ---------- Loading: warm gold shimmer instead of flat pulse ---------- */
+.app-shell .animate-pulse {
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(212, 185, 140, 0.2) 50%, rgba(255, 255, 255, 0) 70%);
+  background-size: 200% 100%;
+  animation: ms-shimmer 1.6s linear infinite;
+}
+@keyframes ms-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* ---------- Chat composer: focus glow ---------- */
+.chat-composer {
+  transition: box-shadow 0.35s var(--ms-ease-out), border-color 0.35s var(--ms-ease-out);
+}
+.chat-composer:focus-within {
+  border-color: rgba(212, 185, 140, 0.6) !important;
+  box-shadow: var(--ms-focus), 0 8px 28px rgba(40, 32, 20, 0.055) !important;
+}
+
+/* ---------- Profile: gold-framed avatar and quieter grid ---------- */
+.profile-screen > div:first-child img {
+  box-shadow: 0 0 0 3px var(--ms-gold-hi), 0 14px 32px -14px rgba(157, 120, 55, 0.55);
+}
+.profile-screen .grid > div,
+.profile-screen .grid > button {
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform 0.5s var(--ms-ease-out);
+}
+.profile-screen .grid > div:hover img,
+.profile-screen .grid > button:hover img {
+  transform: scale(1.04);
+}
+.profile-screen .grid img {
+  transition: transform 0.6s var(--ms-ease-out);
+}
+
+/* ---------- Reels: keep text legible over any frame ---------- */
+.reels-screen .reel-slide .drop-shadow,
+.reels-screen .reel-slide p,
+.reels-screen .reel-slide span {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Notifications: calmer rows ---------- */
+.app-shell .space-y-1 > div[class*="rounded-[22px]"] {
+  transition: background-color 0.3s var(--ms-ease-out), transform 0.3s var(--ms-ease-out);
+}
+
+/* ---------- Motion: keep the feel, remove movement when asked ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .app-nav-dock,
+  .app-shell .animate-pulse,
+  .profile-screen .grid img,
+  .profile-screen .grid > div { transition: none !important; animation: none !important; }
+}

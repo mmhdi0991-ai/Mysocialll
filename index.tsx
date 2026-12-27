@@ -4136,14 +4136,15 @@ const App: React.FC = () => {
     if (!session?.user?.id) { setReelPosts([]); setReelsLoading(false); return; }
     void refreshReels();
     let refreshTimer: number | undefined;
-    const scheduleRefresh = () => {
+    const scheduleRefresh = (relationshipsChanged = false) => {
+      if (relationshipsChanged) invalidateMutualFollowCache(session.user.id);
       if (refreshTimer) window.clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => { void refreshReels(); }, 300);
     };
     const channel = supabase.channel(`reels-feed-${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, scheduleRefresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, scheduleRefresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => scheduleRefresh(true))
       .subscribe();
     return () => {
       if (refreshTimer) window.clearTimeout(refreshTimer);
@@ -4442,7 +4443,9 @@ const App: React.FC = () => {
         if (target.messages.some(message => message.id === row.id)) return;
         const message = toUiMessage(row, new Map(), new Map());
         setConversations(current => sortByLastMessage(current.map(item =>
-          item.id === row.conversation_id ? { ...item, messages: [...item.messages, message] } : item
+          item.id === row.conversation_id
+            ? { ...item, messages: [...item.messages, message], unreadCount: row.sender_id !== session.user.id ? 1 : item.unreadCount }
+            : item
         )));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {

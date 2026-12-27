@@ -4423,6 +4423,9 @@ const App: React.FC = () => {
         const row = payload.new as DmMessageRow;
         const target = conversationsRef.current.find(item => item.id === row.conversation_id);
         if (!target) { scheduleRefresh(); return; }
+        if (activeConversationId === row.conversation_id && row.sender_id !== session.user.id) {
+          void markConversationRead(row.conversation_id);
+        }
         const body = typeof row.body === "string" ? row.body : "";
         if (body.startsWith("MSMEDIA:") || body.startsWith("MSPOST:")) { scheduleRefresh(); return; }
         if (target.messages.some(message => message.id === row.id)) return;
@@ -4430,9 +4433,6 @@ const App: React.FC = () => {
         setConversations(current => sortByLastMessage(current.map(item =>
           item.id === row.conversation_id ? { ...item, messages: [...item.messages, message] } : item
         )));
-        if (activeConversationId === row.conversation_id && row.sender_id !== session.user.id) {
-          void markConversationRead(row.conversation_id);
-        }
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
         if (payload.eventType !== "INSERT") scheduleRefresh();

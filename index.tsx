@@ -2558,9 +2558,10 @@ interface ReelsViewProps {
   onLike: (username: string, postId: number | string, liked: boolean) => void;
   onExplore: () => void;
   onSharePost: (post: Post) => void;
+  onCreate: () => void;
   loading: boolean;
 }
-const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore, onSharePost, loading }) => {
+const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following, onToggleFollow, onOpenUser, onLike, onExplore, onSharePost, onCreate, loading }) => {
   const reelPosts = posts.filter((post) => Boolean(post.isReel || post.videoUrl || post.videoKey));
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [muted, setMuted] = useState(true);
@@ -2620,8 +2621,9 @@ const ReelsView: React.FC<ReelsViewProps> = ({ posts, currentUsername, following
         <div className="flex min-h-[72vh] flex-col items-center justify-center px-8 text-center">
           <Video className="mb-4 h-12 w-12 text-white/60" strokeWidth={1.3} />
           <h2 className="text-lg font-semibold">No Reels yet</h2>
-          <p className="mt-2 max-w-xs text-sm text-white/55">Video posts shared on My Social will appear here.</p>
-          <button type="button" onClick={onExplore} className="mt-5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black">Explore posts</button>
+          <p className="mt-2 max-w-xs text-sm text-white/55">Your videos and videos from mutual connections will appear here.</p>
+          <button type="button" onClick={onCreate} className="mt-5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black">Create a Reel</button>
+          <button type="button" onClick={onExplore} className="mt-3 rounded-full border border-white/20 px-5 py-2.5 text-xs font-medium text-white/75">Explore posts</button>
         </div>
       ) : reelPosts.map((post) => {
         const isLiked = liked[post.id] ?? post.liked;
@@ -3611,6 +3613,29 @@ const ComingSoon: React.FC<ComingSoonProps> = ({ title, icon: Icon }) => (
 // ---------- Direct messages: shared mapping helpers ----------
 type DmMessageRow = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string };
 
+const dmReadCursorKey = (userId: string) => `mysocial_dm_read_cursors_v1_${userId}`;
+
+const loadDmReadCursors = (userId: string): Record<string, string> => {
+  if (typeof window === "undefined") return {};
+  try {
+    const value = JSON.parse(window.localStorage.getItem(dmReadCursorKey(userId)) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, string> : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveDmReadCursor = (userId: string, conversationId: string, readAt = new Date().toISOString()) => {
+  if (typeof window === "undefined") return;
+  try {
+    const cursors = loadDmReadCursors(userId);
+    cursors[conversationId] = readAt;
+    window.localStorage.setItem(dmReadCursorKey(userId), JSON.stringify(cursors));
+  } catch (error) {
+    console.warn("Could not persist this device's DM read state", error);
+  }
+};
+
 const parseMediaBody = (body: string): { type: "image" | "audio"; path: string } | null => {
   try {
     const media = JSON.parse(body.slice(8)) as { type: "image" | "audio"; path?: string };
@@ -4320,14 +4345,7 @@ const App: React.FC = () => {
     if (!otherIds.length) { setConversations([]); return; }
 
     const latestRows = await loadLatestMessages([...visibleIds]);
-    const { data: unreadRows, error: unreadError } = await supabase.from("messages")
-      .select("conversation_id")
-      .in("conversation_id", [...visibleIds])
-      .neq("sender_id", currentUserId)
-      .is("read_at", null);
-    if (unreadError) console.warn("Could not load unread message state; apply the DM read-receipts migration.", unreadError);
-    const unreadCounts = new Map<string, number>();
-    (unreadRows || []).forEach(message => unreadCounts.set(message.conversation_id, (unreadCounts.get(message.conversation_id) || 0) + 1));
+    const readCursors = loadDmReadCursors(currentUserId);
     const latestByConversation = new Map(latestRows.map(row => [row.conversation_id, row]));
     const sharedPostById = await resolveSharedPosts(latestRows);
     const { data: profiles, error: profileError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", otherIds);
@@ -4346,7 +4364,8 @@ const App: React.FC = () => {
         requestedBy: row.requested_by || undefined,
         user: { name: profile.display_name || profile.username || "User", username: profile.username || "", avatar: profile.avatar_url || "", isOnline: false },
         messages: latest ? [toUiMessage(latest, sharedPostById, new Map())] : [],
-        unreadCount: unreadCounts.get(row.id) || 0,
+        unreadCount: latest && latest.sender_id !== currentUserId &&
+          new Date(latest.created_at).getTime() > new Date(readCursors[row.id] || 0).getTime() ? 1 : 0,
         historyLoaded: false,
       });
     }
@@ -4371,16 +4390,8 @@ const App: React.FC = () => {
   const markConversationRead = async (conversationId: string) => {
     const currentUserId = session?.user?.id;
     if (!currentUserId || !conversationId) return;
+    saveDmReadCursor(currentUserId, conversationId);
     setConversations(current => current.map(item => item.id === conversationId ? { ...item, unreadCount: 0 } : item));
-    const { error } = await supabase.from("messages")
-      .update({ read_at: new Date().toISOString() })
-      .eq("conversation_id", conversationId)
-      .neq("sender_id", currentUserId)
-      .is("read_at", null);
-    if (error) {
-      console.error("Could not mark incoming messages as read", error);
-      void refreshConversations();
-    }
   };
 
   useEffect(() => {
@@ -4720,7 +4731,7 @@ const App: React.FC = () => {
   const renderContent = () => {
     switch(activeTab) {
         case 'home': return <HomeView stories={stories} onAddStory={handleAddStory} posts={posts} savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onDeleteStory={handleDeleteStory} onOpenUser={setViewingUser} onStoryReply={handleStoryReply} likedStoryIds={likedStoryIds} onToggleStoryLike={handleToggleStoryLike} onViewStory={handleViewStory} onLike={handleLikeNotification} onSharePost={setSharePostDraft} onOpenNotifications={() => setActiveTab('notifications')} onOpenInbox={() => setActiveTab('inbox')} unreadNotifications={unreadNotifications} unreadMessages={conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0)} />;
-        case 'reels': return <ReelsView posts={reelPosts} loading={reelsLoading} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} />;
+        case 'reels': return <ReelsView posts={reelPosts} loading={reelsLoading} currentUsername={userProfile.username} following={following} onToggleFollow={handleToggleFollow} onOpenUser={setViewingUser} onLike={handleLikeNotification} onExplore={() => setActiveTab('search')} onSharePost={setSharePostDraft} onCreate={() => setIsCreateOpen(true)} />;
         case 'search': return <ExploreView savedPostIds={savedPostIds} onToggleSave={handleToggleSave} following={following} onToggleFollow={handleToggleFollow} currentUsername={userProfile.username} onDeletePost={handleDeletePost} onOpenUser={setViewingUser} onSharePost={setSharePostDraft} />;
         case 'notifications': return <NotificationsView userId={session?.user?.id || ''} onBack={() => setActiveTab('home')} onOpenUser={(username) => { setActiveTab('home'); setViewingUser(username); }} onUnreadChange={setUnreadNotifications} />;
         case 'inbox': return (

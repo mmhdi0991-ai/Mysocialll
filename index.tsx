@@ -4444,7 +4444,7 @@ const App: React.FC = () => {
         const message = toUiMessage(row, new Map(), new Map());
         setConversations(current => sortByLastMessage(current.map(item =>
           item.id === row.conversation_id
-            ? { ...item, messages: [...item.messages, message], unreadCount: row.sender_id !== session.user.id ? 1 : item.unreadCount }
+            ? { ...item, messages: [...item.messages, message], unreadCount: row.sender_id === session.user.id ? item.unreadCount : activeConversationId === row.conversation_id ? 0 : 1 }
             : item
         )));
       })

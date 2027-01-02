@@ -1649,33 +1649,36 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
             const isMe = msg.senderId === currentUserId;
             return (
               <motion.div key={msg.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex w-full ${isMe ? "justify-end" : "justify-start"}`}>
-                <div className={`chat-bubble relative max-w-[84%] px-3.5 py-2.5 text-sm leading-6 shadow-sm sm:max-w-[72%] ${isMe ? "chat-bubble-outgoing" : "chat-bubble-incoming"}`}>
+                <div className={`chat-bubble relative max-w-[84%] text-sm leading-6 shadow-sm sm:max-w-[72%] ${msg.isSharedPost ? "!border-0 !bg-transparent !p-0 !shadow-none" : "px-3.5 py-2.5"} ${isMe ? "chat-bubble-outgoing" : "chat-bubble-incoming"}`}>
                   {msg.isSharedPost ? (
                     msg.sharedPost ? (
-                      <article className="group w-[min(292px,72vw)] overflow-hidden rounded-[20px] border border-white/10 bg-[#171715] shadow-[0_12px_36px_rgba(0,0,0,0.22)]">
-                        <div className="flex items-center gap-2.5 px-3.5 py-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d4b98c]/25 bg-[#d4b98c]/10 text-[#d4b98c]"><Send className="h-4 w-4" strokeWidth={1.7} /></span>
+                      <article className="group relative w-[min(326px,76vw)] overflow-hidden rounded-[24px] border border-[#c9a56d]/45 bg-[#080807] text-white shadow-[0_16px_48px_rgba(0,0,0,.48),0_0_24px_rgba(201,165,109,.10)]">
+                        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(132deg,rgba(255,255,255,.055),transparent_22%,transparent_68%,rgba(201,165,109,.055))]" />
+                        <div className="relative flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.025] px-3.5 py-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#d4b98c]/55 bg-[radial-gradient(circle_at_30%_20%,rgba(212,185,140,.24),rgba(212,185,140,.04)_65%)] text-[#e0c18f] shadow-[0_0_16px_rgba(212,185,140,.12)]">
+                            {msg.sharedPost.mediaType === "video" ? <Film className="h-[18px] w-[18px]" /> : <ImageIcon className="h-[18px] w-[18px]" />}
+                          </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-[9px] font-semibold tracking-[0.18em] text-[#d4b98c]">SHARED {msg.sharedPost.mediaType === "video" ? "REEL" : "POST"}</p>
-                            <p className="mt-0.5 truncate text-xs font-medium text-white/85">@{msg.sharedPost.creator}</p>
+                            <p className="text-[9px] font-bold tracking-[.2em] text-[#d9b77f]">SHARED {msg.sharedPost.mediaType === "video" ? "REEL" : "POST"}</p>
+                            <p className="mt-0.5 truncate text-[13px] font-semibold text-white">@{msg.sharedPost.creator}</p>
                           </div>
-                          <span className="rounded-full border border-white/10 px-2 py-1 text-[9px] text-white/50">MY SOCIAL</span>
+                          <span className="rounded-full border border-[#d4b98c]/25 bg-[#d4b98c]/[0.07] px-2.5 py-1 text-[8px] font-semibold tracking-[.12em] text-[#d4b98c]">MY SOCIAL</span>
                         </div>
                         <div className="relative overflow-hidden bg-black">
                           {msg.sharedPost.mediaType === "video" ? (
-                            <video src={msg.sharedPost.mediaUrl} controls playsInline preload="metadata" className="max-h-[310px] min-h-[150px] w-full bg-black object-contain" />
+                            <video src={msg.sharedPost.mediaUrl} controls playsInline preload="metadata" controlsList="nodownload" className="aspect-[4/5] max-h-[390px] min-h-[190px] w-full bg-black object-contain" />
                           ) : (
-                            <img src={msg.sharedPost.mediaUrl} alt={`Post shared by @${msg.sharedPost.creator}`} className="max-h-[310px] min-h-[150px] w-full bg-black object-cover transition-transform duration-500 group-hover:scale-[1.015]" loading="lazy" />
+                            <img src={msg.sharedPost.mediaUrl} alt={`Post shared by @${msg.sharedPost.creator}`} className="aspect-[4/5] max-h-[390px] min-h-[190px] w-full bg-black object-cover transition-transform duration-500 group-hover:scale-[1.015]" loading="lazy" />
                           )}
-                          {msg.sharedPost.mediaType === "video" && <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[9px] font-medium tracking-wide text-white/90 backdrop-blur-md">REEL</span>}
+                          <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/20 bg-black/55 px-3 py-1.5 text-[9px] font-bold tracking-[.16em] text-white shadow-lg backdrop-blur-xl">{msg.sharedPost.mediaType === "video" ? "▶  REEL" : "POST"}</span>
                         </div>
-                        {msg.sharedPost.caption && <p className="line-clamp-3 px-3.5 py-3 text-xs leading-5 text-white/75">{msg.sharedPost.caption}</p>}
-                        <div className="flex items-center justify-between border-t border-white/[0.07] px-3.5 py-2.5">
-                          <span className="text-[9px] tracking-wide text-white/35">SHARED WITH YOU</span>
-                          <span className="text-[10px] font-medium text-[#d4b98c]">my social <span aria-hidden="true">↗</span></span>
+                        {msg.sharedPost.caption && <div className="relative px-4 py-3.5"><p className="line-clamp-3 break-words text-[12px] leading-[1.65] text-white/80">{msg.sharedPost.caption}</p></div>}
+                        <div className="relative flex items-center justify-between border-t border-white/[0.08] bg-white/[0.025] px-4 py-2.5">
+                          <span className="text-[9px] font-medium tracking-[.13em] text-white/35">SHARED IN CHAT</span>
+                          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-[#d9b77f]">Open in My Social <ArrowUpRight className="h-3 w-3" /></span>
                         </div>
                       </article>
-                    ) : <div className="rounded-xl border border-current/10 px-3 py-3 text-xs opacity-70">This post is no longer available or you don't have permission to view it.</div>
+                    ) : <div className="rounded-xl border border-[#d4b98c]/20 bg-[#11110f] px-3 py-3 text-xs text-white/65">This post is unavailable or you don't have permission to view it.</div>
                   ) : msg.mediaType === "image" && msg.mediaUrl ? (
                     <button type="button" onClick={() => setPreviewImage(msg.mediaUrl!)} aria-label="نمایش بزرگ تصویر" className="group block overflow-hidden rounded-[14px] focus:outline-none focus:ring-2 focus:ring-[#d4b98c]">
                       <img src={msg.mediaUrl} alt="Shared image" className="max-h-80 w-full rounded-[14px] object-cover transition-transform duration-300 group-hover:scale-[1.02]" />

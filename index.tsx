@@ -7,7 +7,7 @@ import {
   Share2, MoreHorizontal, Camera, Sparkles, ImagePlus, Mic, Square,
   MapPin, Music2, Send, Zap, Bookmark, ChevronLeft, Phone, Video, X, Settings,
   Trash2, Bell, ArrowLeft, CheckCheck, LockKeyhole, UserPlus, UserCheck, Clock3, SlidersHorizontal, Volume2, VolumeX,
-  BarChart3, BadgeCheck, Grid3X3, Clapperboard, UserSquare2, Pencil,
+  BarChart3, BadgeCheck, Grid3X3, Clapperboard, UserSquare2, Pencil, Eye, Users,
 } from "lucide-react";
 import { GoogleGenAI } from "@google/genai";
 import { SettingsDashboard } from "./SettingsDashboard";
@@ -48,6 +48,15 @@ const APP_NAME = "My Social";
 const API_KEY = process.env.API_KEY;
 
 // --- Types ---
+interface StoryViewerEntry {
+  id: string;
+  username: string;
+  displayName: string;
+  avatar?: string;
+  seenAt?: string;
+  relationship: "following" | "mutual" | "follow";
+}
+
 interface Story {
   id: number | string;
   user: string;
@@ -59,7 +68,7 @@ interface Story {
   videoUrl?: string;
   createdAt?: number;
   expiresAt?: string;
-  viewers?: string[];
+  viewers?: StoryViewerEntry[];
   isDemo?: boolean;
 }
 
@@ -467,6 +476,8 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
   const [paused, setPaused] = useState(false);
   const [videoMuted, setVideoMuted] = useState(true);
   const [showViewers, setShowViewers] = useState(false);
+  const [viewerSearch, setViewerSearch] = useState("");
+  const [viewerFilter, setViewerFilter] = useState<"all" | "following" | "mutual">("all");
   const storyVideoRef = useRef<HTMLVideoElement>(null);
   const activeStory = stories[currentIndex];
   const isVideoStory = Boolean(activeStory?.videoUrl || activeStory?.videoKey);
@@ -477,6 +488,8 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
     setReplyText("");
     setReplySent(false);
     setShowViewers(false);
+    setViewerSearch("");
+    setViewerFilter("all");
     setVideoMuted(true);
     setProgress(0);
   }, [currentIndex]);
@@ -677,26 +690,100 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
 
             {currentStory.isDemo && <div className="px-4 pb-2 text-center text-[11px] text-white/55">این استوری نمایشی است</div>}
             {currentStory.isUser && (
-              <div className="px-4 pb-2 z-20">
+              <div className="absolute inset-x-0 bottom-0 z-30">
+                <AnimatePresence>
+                  {showViewers && (
+                    <motion.div
+                      initial={{ y: 36, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: 36, opacity: 0 }}
+                      transition={{ type: "spring", stiffness: 340, damping: 32 }}
+                      className="mx-auto flex max-h-[76vh] w-full flex-col overflow-hidden rounded-t-[30px] border border-[#d6ad62]/45 bg-[linear-gradient(155deg,rgba(20,18,15,.98),rgba(4,4,4,.99)_48%)] shadow-[0_-12px_55px_rgba(0,0,0,.62),0_-2px_24px_rgba(212,169,91,.12)]"
+                    >
+                      <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-gradient-to-r from-[#9b7337] via-[#f4d18b] to-[#9b7337]" />
+                      <div className="flex items-center justify-between px-5 pb-3 pt-4">
+                        <div className="flex items-center gap-3">
+                          <Eye className="h-6 w-6 text-[#e8c27e]" />
+                          <div>
+                            <p className="text-[19px] font-semibold tracking-tight text-white">{(currentStory.viewers ?? []).length} viewers</p>
+                            <p className="text-[10px] tracking-[.2em] text-white/40">STORY AUDIENCE</p>
+                          </div>
+                        </div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#d6ad62]/20 bg-[#d6ad62]/10 text-[#e8c27e]">
+                          <BarChart3 className="h-5 w-5" />
+                        </div>
+                      </div>
+                      <div className="px-4 pb-3">
+                        <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.055] px-3.5 py-3 focus-within:border-[#d6ad62]/50">
+                          <Search className="h-4 w-4 shrink-0 text-white/45" />
+                          <input value={viewerSearch} onChange={(e) => setViewerSearch(e.target.value)} placeholder="Search viewers..." className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35" />
+                          {viewerSearch && <button type="button" onClick={() => setViewerSearch("")} aria-label="Clear search" className="text-white/45"><X className="h-4 w-4" /></button>}
+                        </div>
+                      </div>
+                      <div className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
+                        {([
+                          ["all", "All", (currentStory.viewers ?? []).length],
+                          ["following", "Following", (currentStory.viewers ?? []).filter(v => v.relationship === "following" || v.relationship === "mutual").length],
+                          ["mutual", "Mutual", (currentStory.viewers ?? []).filter(v => v.relationship === "mutual").length],
+                        ] as const).map(([key, label, count]) => (
+                          <button key={key} type="button" onClick={() => setViewerFilter(key)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-medium transition-all ${viewerFilter === key ? "border-[#e8c27e] bg-[#d6ad62]/15 text-[#f3d18e] shadow-[0_0_18px_rgba(214,173,98,.14)]" : "border-white/10 bg-white/[0.035] text-white/65"}`}>
+                            {label} <span className="ml-1 tabular-nums opacity-75">{count}</span>
+                          </button>
+                        ))}
+                        <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full border border-white/10 px-3 text-[11px] text-white/45"><Clock3 className="h-3.5 w-3.5" /> Recent</span>
+                      </div>
+                      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2">
+                        {(() => {
+                          const allViewers = currentStory.viewers ?? [];
+                          const normalizedSearch = viewerSearch.trim().toLowerCase().replace(/^@/, "");
+                          const visibleViewers = allViewers
+                            .filter(viewer => viewerFilter === "all" || (viewerFilter === "following" ? viewer.relationship !== "follow" : viewer.relationship === "mutual"))
+                            .filter(viewer => !normalizedSearch || viewer.username.toLowerCase().includes(normalizedSearch) || viewer.displayName.toLowerCase().includes(normalizedSearch))
+                            .sort((a, b) => new Date(b.seenAt || 0).getTime() - new Date(a.seenAt || 0).getTime());
+                          if (!visibleViewers.length) return <div className="py-12 text-center text-sm text-white/45">{allViewers.length ? "No viewers match this filter." : "No views yet."}</div>;
+                          return visibleViewers.map((viewer) => {
+                            const seenMs = viewer.seenAt ? Math.max(0, Date.now() - new Date(viewer.seenAt).getTime()) : 0;
+                            const seenLabel = !viewer.seenAt ? "Recently" : seenMs < 60000 ? "Just now" : seenMs < 3600000 ? `${Math.floor(seenMs / 60000)}m ago` : seenMs < 86400000 ? `${Math.floor(seenMs / 3600000)}h ago` : `${Math.floor(seenMs / 86400000)}d ago`;
+                            return (
+                              <div key={viewer.id} className="flex items-center gap-3 border-b border-white/[0.055] py-3 last:border-0">
+                                <div className="relative h-12 w-12 shrink-0 rounded-full bg-gradient-to-br from-[#f5d48e] via-[#b7833e] to-[#e45b9d] p-[2px]">
+                                  <div className="h-full w-full overflow-hidden rounded-full bg-[#171513] p-[1px]">
+                                    {viewer.avatar ? <img src={viewer.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-[#e8c27e]">{viewer.displayName.slice(0,1).toUpperCase()}</div>}
+                                  </div>
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-[13px] font-semibold text-white">{viewer.displayName}</p>
+                                  <p className="truncate text-[11px] text-white/45">@{viewer.username}</p>
+                                </div>
+                                <div className="hidden shrink-0 items-center gap-1 text-[10px] text-white/45 sm:flex"><Clock3 className="h-3 w-3" />{seenLabel}</div>
+                                <span className={`shrink-0 rounded-full border px-2.5 py-1.5 text-[10px] font-medium ${viewer.relationship === "follow" ? "border-white/10 bg-white/[0.04] text-white/75" : "border-[#d6ad62]/25 bg-[#d6ad62]/10 text-[#e8c27e]"}`}>
+                                  {viewer.relationship === "mutual" ? <><Users className="mr-1 inline h-3 w-3" />Mutual</> : viewer.relationship === "following" ? <><UserCheck className="mr-1 inline h-3 w-3" />Following</> : <><UserPlus className="mr-1 inline h-3 w-3" />Follow</>}
+                                </span>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                      <div className="border-t border-[#d6ad62]/20 bg-black/40 px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <Users className="h-6 w-6 text-[#e8c27e]" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-white"><span className="text-[#f0ca82]">{(currentStory.viewers ?? []).length}</span> people viewed your story</p>
+                            <p className="text-[10px] text-white/40">Your story audience · My Social</p>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
                 <button
                   type="button"
-                  onClick={() => setShowViewers((v) => !v)}
-                  className="w-full flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-white/80 py-2"
+                  onClick={() => { setShowViewers((v) => !v); setPaused((p) => !showViewers ? true : false); }}
+                  className={`mx-4 mb-5 flex w-[calc(100%-2rem)] items-center justify-between rounded-2xl border px-4 py-3 text-left shadow-lg backdrop-blur-xl transition-all ${showViewers ? "border-[#e8c27e]/50 bg-black/70 text-[#f0ca82]" : "border-white/15 bg-black/45 text-white/85"}`}
                 >
-                  <span>Seen by {(currentStory.viewers ?? []).length}</span>
-                  <span>{showViewers ? "Hide" : "View"}</span>
+                  <span className="flex items-center gap-2 text-xs font-semibold tracking-wide"><Eye className="h-4 w-4 text-[#e8c27e]" /> Seen by {(currentStory.viewers ?? []).length}</span>
+                  <span className="text-[10px] uppercase tracking-[.18em]">{showViewers ? "Close" : "View viewers"}</span>
                 </button>
-                {showViewers && (
-                  <div className="max-h-40 overflow-y-auto rounded-xl bg-black/60 border border-white/10 p-3">
-                    {(currentStory.viewers ?? []).length === 0 ? (
-                      <p className="text-sm text-white/60">No views yet.</p>
-                    ) : (
-                      (currentStory.viewers ?? []).map((v) => (
-                        <p key={v} className="text-sm text-white py-1">{v}</p>
-                      ))
-                    )}
-                  </div>
-                )}
               </div>
             )}
 
@@ -3925,14 +4012,22 @@ const App: React.FC = () => {
     const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
     const viewerRows: Array<{ story_id: string; viewer_id: string }> = viewerRowsResult || [];
     const viewerIds = [...new Set(viewerRows.map((view) => view.viewer_id))];
-    let viewerProfiles: Array<{ id: string; username: string | null; display_name: string | null }> = [];
+    let viewerProfiles: Array<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }> = [];
+    let viewerFollowRows: Array<{ follower_id: string; following_id: string }> = [];
     if (viewerIds.length) {
-      const { data, error: viewerProfileError } = await supabase.from("profiles")
-        .select("id,username,display_name").in("id", viewerIds);
-      if (viewerProfileError) console.error("Could not load story viewer profiles", viewerProfileError);
-      else viewerProfiles = data || [];
+      const [viewerProfilesResult, viewerFollowsResult] = await Promise.all([
+        supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", viewerIds),
+        supabase.from("follows").select("follower_id,following_id").eq("status", "accepted")
+          .or(`follower_id.eq.${currentUserId},following_id.eq.${currentUserId}`),
+      ]);
+      if (viewerProfilesResult.error) console.error("Could not load story viewer profiles", viewerProfilesResult.error);
+      else viewerProfiles = viewerProfilesResult.data || [];
+      if (viewerFollowsResult.error) console.error("Could not load story viewer relationships", viewerFollowsResult.error);
+      else viewerFollowRows = (viewerFollowsResult.data || []).filter(row => viewerIds.includes(row.follower_id) || viewerIds.includes(row.following_id));
     }
-    const viewerNameById = new Map(viewerProfiles.map((profile) => [profile.id, profile.username || profile.display_name || "Member"]));
+    const outgoingViewerIds = new Set(viewerFollowRows.filter(row => row.follower_id === currentUserId).map(row => row.following_id));
+    const incomingViewerIds = new Set(viewerFollowRows.filter(row => row.following_id === currentUserId).map(row => row.follower_id));
+    const viewerById = new Map(viewerProfiles.map(profile => [profile.id, profile]));
     const mappedStories = storyRows.map((row) => {
       const profile = profileById.get(row.user_id);
       const isVideo = row.media_type === "video";
@@ -3947,7 +4042,20 @@ const App: React.FC = () => {
         createdAt: new Date(row.created_at).getTime(),
         expiresAt: row.expires_at,
         viewers: viewerRows.filter((view) => view.story_id === row.id)
-          .map((view) => viewerNameById.get(view.viewer_id) || "Member"),
+          .map((view) => {
+            const viewer = viewerById.get(view.viewer_id);
+            const isFollowing = outgoingViewerIds.has(view.viewe
+r_id);
+            const followsYou = incomingViewerIds.has(view.viewer_id);
+            return {
+              id: view.viewer_id,
+              username: viewer?.username || viewer?.display_name || "member",
+              displayName: viewer?.display_name || viewer?.username || "Member",
+              avatar: viewer?.avatar_url || undefined,
+              seenAt: (view as { created_at?: string }).created_at,
+              relationship: isFollowing && followsYou ? "mutual" : isFollowing ? "following" : "follow",
+            } as StoryViewerEntry;
+          }),
       };
     });
     const storiesByOwner = new Map<string, Story[]>();

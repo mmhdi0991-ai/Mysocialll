@@ -1449,6 +1449,44 @@ interface ChatDetailProps {
   onSendMedia: (file: File | Blob, type: "image" | "audio") => Promise<void>;
 }
 
+let activeChatReel: HTMLVideoElement | null = null;
+
+const ChatAutoplayReel: React.FC<{ src: string }> = ({ src }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || typeof IntersectionObserver === "undefined") return;
+    let isVisible = false;
+    const syncPlayback = () => {
+      if (document.visibilityState !== "visible" || !isVisible) {
+        video.pause();
+        if (activeChatReel === video) activeChatReel = null;
+        return;
+      }
+      if (activeChatReel && activeChatReel !== video) activeChatReel.pause();
+      activeChatReel = video;
+      video.muted = true;
+      void video.play().catch(() => {
+        // Browser or connection policy may block autoplay; native controls remain available.
+      });
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting && entry.intersectionRatio >= 0.65;
+      syncPlayback();
+    }, { threshold: [0, 0.35, 0.65, 0.85, 1] });
+    const onVisibilityChange = () => syncPlayback();
+    observer.observe(video);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      video.pause();
+      if (activeChatReel === video) activeChatReel = null;
+    };
+  }, [src]);
+  return <video ref={videoRef} src={src} controls muted playsInline preload="metadata" controlsList="nodownload" className="aspect-[4/5] max-h-[390px] min-h-[190px] w-full bg-black object-contain" />;
+};
+
 const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, onBack, onSend, onSendMedia }) => {
   const [inputText, setInputText] = useState("");
   const [recording, setRecording] = useState(false);
@@ -1666,7 +1704,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                         </div>
                         <div className="relative overflow-hidden bg-black">
                           {msg.sharedPost.mediaType === "video" ? (
-                            <video src={msg.sharedPost.mediaUrl} controls playsInline preload="metadata" controlsList="nodownload" className="aspect-[4/5] max-h-[390px] min-h-[190px] w-full bg-black object-contain" />
+                            <ChatAutoplayReel src={msg.sharedPost.mediaUrl} />
                           ) : (
                             <img src={msg.sharedPost.mediaUrl} alt={`Post shared by @${msg.sharedPost.creator}`} className="aspect-[4/5] max-h-[390px] min-h-[190px] w-full bg-black object-cover transition-transform duration-500 group-hover:scale-[1.015]" loading="lazy" />
                           )}

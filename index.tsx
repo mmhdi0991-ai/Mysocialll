@@ -1734,6 +1734,11 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
   const [people, setPeople] = useState<Array<{ id: string; username: string; display_name: string | null; avatar_url: string | null }>>([]);
   const [searchingPeople, setSearchingPeople] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
+  const quickContacts = conversations
+    .filter(conv => conv.status === "accepted")
+    .slice()
+    .sort((a, b) => Number(b.user.isOnline) - Number(a.user.isOnline))
+    .slice(0, 8);
   const incomingRequests = conversations.filter((conv) => conv.status === "pending" && conv.requestedBy !== currentUserId);
   const sentRequests = conversations.filter((conv) => conv.status === "pending" && conv.requestedBy === currentUserId);
   const filteredConversations = conversations.filter((conv) => conv.status === "accepted").filter((conv) =>
@@ -1782,32 +1787,36 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
   return (
     <div className="inbox-screen min-h-screen pb-32 pt-3">
       <style>{`
-        .inbox-screen { color:#28241e; }
-        .inbox-eyebrow { color:#a18a67; letter-spacing:.2em; }
-        .inbox-title { color:#29251f; letter-spacing:-.04em; }
-        .inbox-count { color:#8d7654; background:#f5efe5; border:1px solid #ece1d0; }
-        .inbox-new-btn { color:#816745; background:#fff; border:1px solid #ebe4d9; box-shadow:0 5px 18px rgba(45,34,17,.045); }
-        .inbox-search { background:#fff; border:1px solid #eae4da; box-shadow:0 5px 20px rgba(40,32,20,.035); }
-        .inbox-search input { color:#302b24; }
-        .inbox-search input::placeholder { color:#aaa195; }
-        .inbox-row { border-bottom:1px solid rgba(52,42,26,.065); transition:background .18s; }
-        .inbox-row:active { background:rgba(194,160,108,.08); }
-        .inbox-avatar-ring { background:linear-gradient(145deg,#e7d3b1,#b99360); padding:2px; }
-        .inbox-avatar-inner { background:#f2eee7; border:2px solid #fff; }
-        .inbox-name { color:#302b24; }
-        .inbox-preview { color:#928a7e; }
-        .inbox-time { color:#a49b8e; }
-        .inbox-section-label { color:#9a8b75; letter-spacing:.18em; }
-        html[data-ms-theme="dark"] .inbox-screen { color:#f5f1e9; }
-        html[data-ms-theme="dark"] .inbox-title,html[data-ms-theme="dark"] .inbox-name { color:#f5f1e9; }
-        html[data-ms-theme="dark"] .inbox-count { color:#d4b98c; background:rgba(212,185,140,.09); border-color:rgba(212,185,140,.16); }
-        html[data-ms-theme="dark"] .inbox-new-btn,html[data-ms-theme="dark"] .inbox-search { color:#d4b98c; background:rgba(255,255,255,.045); border-color:rgba(255,255,255,.09); }
-        html[data-ms-theme="dark"] .inbox-search input { color:#f5f1e9; }
-        html[data-ms-theme="dark"] .inbox-search input::placeholder { color:#817b71; }
-        html[data-ms-theme="dark"] .inbox-row { border-bottom-color:rgba(255,255,255,.07); }
-        html[data-ms-theme="dark"] .inbox-avatar-inner { background:#292722; border-color:#10100f; }
-        html[data-ms-theme="dark"] .inbox-preview,html[data-ms-theme="dark"] .inbox-time { color:#918a7f; }
-        html[data-ms-theme="dark"] .inbox-section-label { color:#a99a82; }
+        .inbox-screen { color:#f5f1e9; background:#050505; }
+        .inbox-eyebrow { color:#c7a66d; letter-spacing:.2em; }
+        .inbox-title { color:#fff; letter-spacing:-.045em; }
+        .inbox-count { color:#f0ce91; background:rgba(212,169,91,.12); border:1px solid rgba(212,169,91,.25); }
+        .inbox-new-btn { color:#f0ce91; background:linear-gradient(145deg,rgba(212,169,91,.18),rgba(255,255,255,.035)); border:1px solid rgba(212,169,91,.32); box-shadow:0 8px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08); }
+        .inbox-search { background:rgba(255,255,255,.045); border:1px solid rgba(212,169,91,.2); box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.045); }
+        .inbox-search input { color:#f8f5ef; }
+        .inbox-search input::placeholder { color:#89837a; }
+        .inbox-row { border:1px solid rgba(255,255,255,.065); background:linear-gradient(125deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 8px 24px rgba(0,0,0,.13); transition:background .18s,border-color .18s,transform .18s; }
+        .inbox-row:active { background:rgba(212,169,91,.09); transform:scale(.992); }
+        .inbox-avatar-ring { background:linear-gradient(145deg,#ffe0a0,#b17b36 55%,#e6b96f); padding:2px; box-shadow:0 0 0 3px rgba(212,169,91,.07),0 0 18px rgba(212,169,91,.12); }
+        .inbox-avatar-inner { background:#171512; border:2px solid #090909; }
+        .inbox-name { color:#fff; }
+        .inbox-preview { color:#aaa39a; }
+        .inbox-time { color:#a69b8a; }
+        .inbox-section-label { color:#c3a574; letter-spacing:.18em; }
+        .inbox-quick-ring { background:conic-gradient(from 20deg,#f5d28b,#a87532,#e9bb6d,#f5d28b); padding:2px; box-shadow:0 0 18px rgba(212,169,91,.13); }
+        .inbox-quick-inner { border:2px solid #080808; background:#171512; }
+        .inbox-pill { border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.035); color:#c4beb5; }
+        .inbox-pill-active { border-color:#e6bd78; background:linear-gradient(135deg,#f1d08f,#b9843d); color:#17120b; box-shadow:0 0 20px rgba(214,170,91,.2); }
+        .inbox-screen { max-width:680px; padding-top:max(12px,env(safe-area-inset-top)); }
+        .inbox-screen:before { content:""; position:fixed; inset:0 0 auto; height:300px; pointer-events:none; z-index:-1; background:radial-gradient(ellipse at 48% -12%,rgba(212,169,91,.16),transparent 68%); }
+        .inbox-title { font-size:clamp(30px,7vw,36px); font-weight:680; }
+        .inbox-new-btn { border-radius:17px; }
+        .inbox-search { border-radius:19px; min-height:54px; backdrop-filter:blur(18px); }
+        .inbox-row { margin:0 12px; width:calc(100% - 24px); padding:13px 12px; border-radius:22px; }
+        .inbox-row:hover { background:rgba(255,255,255,.065); border-color:rgba(212,169,91,.2); }
+        .inbox-avatar-ring { padding:2px; }
+        .inbox-unread-badge { color:#17130d; background:linear-gradient(145deg,#ffe0a0,#c18b43); box-shadow:0 3px 12px rgba(190,153,99,.25); }
+        .inbox-screen:before { background:radial-gradient(ellipse at 50% -12%,rgba(212,169,91,.14),transparent 68%); }
         .inbox-screen { max-width:680px; padding-top:max(12px,env(safe-area-inset-top)); }
         .inbox-screen:before { content:""; position:fixed; inset:0 0 auto; height:260px; pointer-events:none; z-index:-1; background:radial-gradient(ellipse at 50% -12%,rgba(212,185,140,.12),transparent 68%); }
         .inbox-title { font-size:clamp(30px,7vw,36px); font-weight:650; letter-spacing:-.055em; }
@@ -1825,27 +1834,43 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
         html[data-ms-theme="light"] .inbox-row:hover { background:rgba(201,169,119,.07); }
 
       `}</style>
-      <div className="flex items-end justify-between px-5 pb-4 pt-4 mb-2">
+      <div className="mb-3 flex items-center justify-between px-5 pb-2 pt-4">
         <div>
-          <p className="inbox-eyebrow mb-1.5 text-[9px] font-bold">MY SOCIAL · PRIVATE</p>
-          <div className="flex items-center gap-2.5"><h1 className="inbox-title text-[30px] font-semibold leading-none">Messages</h1><span className="inbox-count rounded-full px-2.5 py-1 text-[10px] font-semibold">{conversations.length}</span></div>
-          <p className="mt-2 text-[11px] text-zinc-500">Your conversations, all in one place</p>
+          <p className="inbox-eyebrow mb-1.5 text-[9px] font-bold tracking-[.24em]">PRIVATE MESSAGING</p>
+          <h1 className="text-[31px] font-bold leading-none tracking-[-.055em] text-white">My <span className="bg-gradient-to-r from-[#ffe0a0] via-[#d6a85d] to-[#a87532] bg-clip-text text-transparent">Social</span></h1>
+          <p className="mt-2 text-[11px] text-zinc-500">Your conversations, beautifully connected</p>
         </div>
-        <button
-          type="button"
-          onClick={() => { setShowNewMessage((value) => !value); setQuery(""); setPeople([]); }}
-          aria-label={showNewMessage ? "Close new message" : "Start a conversation"}
-          aria-expanded={showNewMessage}
-          className="inbox-new-btn flex h-11 w-11 items-center justify-center rounded-2xl transition-all active:scale-95"
-        >
-          {showNewMessage ? <X className="h-5 w-5" /> : <Plus className="h-5 w-5" strokeWidth={1.8} />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => document.querySelector<HTMLInputElement>(".inbox-search input")?.focus()} aria-label="Search messages" className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[.045] text-zinc-200 transition active:scale-95"><Search className="h-5 w-5" /></button>
+          <button type="button" onClick={() => { setShowNewMessage((value) => !value); setQuery(""); setPeople([]); }} aria-label={showNewMessage ? "Close new message" : "Start a conversation"} aria-expanded={showNewMessage} className="inbox-new-btn flex h-11 w-11 items-center justify-center rounded-2xl transition-all active:scale-95">
+            {showNewMessage ? <X className="h-5 w-5" /> : <Pencil className="h-5 w-5" strokeWidth={1.8} />}
+          </button>
+        </div>
       </div>
 
       {showNewMessage && (
         <div className="mx-4 mb-4 rounded-2xl border border-gold/20 bg-gold/[0.06] px-4 py-3">
           <p className="text-sm font-semibold text-white">New message</p>
           <p className="text-xs text-zinc-400 mt-1">Search by username to start a real conversation.</p>
+        </div>
+      )}
+
+      {!showNewMessage && quickContacts.length > 0 && (
+        <div className="mb-4 border-b border-[#d6a85d]/15 pb-4 pt-1">
+          <div className="mb-3 flex items-center justify-between px-5"><p className="inbox-section-label text-[9px] font-bold uppercase">Quick access</p><span className="text-[10px] text-zinc-600">Recent & active</span></div>
+          <div className="flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+            {quickContacts.map((conv) => (
+              <button key={conv.id} type="button" onClick={() => onSelectConversation(conv.id)} className="flex w-[62px] shrink-0 flex-col items-center gap-2">
+                <span className="inbox-quick-ring relative h-[58px] w-[58px] rounded-full">
+                  <span className="inbox-quick-inner block h-full w-full overflow-hidden rounded-full p-[2px]">
+                    {conv.user.avatar ? <img src={conv.user.avatar} alt="" loading="lazy" className="h-full w-full rounded-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-[#e8c27e]">{conv.user.name.slice(0,1).toUpperCase()}</span>}
+                  </span>
+                  {conv.user.isOnline && <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-[#080808] bg-emerald-400" />}
+                </span>
+                <span className="max-w-full truncate text-[10px] text-zinc-300">{conv.user.name.split(" ")[0]}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -1949,12 +1974,13 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
               </div>
             </section>
           )}
-          <div className="mx-5 mb-4 flex items-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1.5">
-            <button type="button" onClick={() => setFilterMode("all")} aria-pressed={filterMode === "all"} className={`flex-1 rounded-xl px-3 py-2 text-[11px] font-semibold transition-all ${filterMode === "all" ? "bg-[#d4b98c] text-[#17130d] shadow-sm" : "text-zinc-400 hover:bg-white/[0.05]"}`}>All messages</button>
-            <button type="button" onClick={() => setFilterMode("unread")} aria-pressed={filterMode === "unread"} className={`flex-1 rounded-xl px-3 py-2 text-[11px] font-semibold transition-all ${filterMode === "unread" ? "bg-[#d4b98c] text-[#17130d] shadow-sm" : "text-zinc-400 hover:bg-white/[0.05]"}`}>Unread · {conversations.filter(c => c.status === "accepted" && (c.unreadCount || 0) > 0).length}</button>
+          <div className="mb-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+            <button type="button" onClick={() => setFilterMode("all")} aria-pressed={filterMode === "all"} className={`inbox-pill ${filterMode === "all" ? "inbox-pill-active" : ""} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[11px] font-semibold transition-all`}><MessageCircle className="h-3.5 w-3.5" />All chats <span className="opacity-70">{conversations.filter(c => c.status === "accepted").length}</span></button>
+            <button type="button" onClick={() => setFilterMode("unread")} aria-pressed={filterMode === "unread"} className={`inbox-pill ${filterMode === "unread" ? "inbox-pill-active" : ""} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[11px] font-semibold transition-all`}><span className="h-2 w-2 rounded-full bg-[#e6bd78]" />Unread <span className="opacity-70">{conversations.filter(c => c.status === "accepted" && (c.unreadCount || 0) > 0).length}</span></button>
+            <button type="button" onClick={() => { setShowNewMessage(true); setQuery(""); setPeople([]); }} className="inbox-pill flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[11px] font-semibold"><Plus className="h-3.5 w-3.5" />New chat</button>
           </div>
           <div className="flex items-center justify-between px-5 pb-2.5">
-            <h2 className="inbox-section-label text-[9px] font-bold uppercase">Recent conversations</h2>
+            <h2 className="inbox-section-label text-[9px] font-bold uppercase tracking-[.2em]">Your conversations</h2>
             {normalizedQuery && <span className="text-[11px] text-zinc-500">{filteredConversations.length} found</span>}
           </div>
           <div className="space-y-1">

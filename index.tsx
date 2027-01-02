@@ -1837,7 +1837,7 @@ const InboxView: React.FC<InboxViewProps> = ({ conversations, onSelectConversati
       <div className="mb-3 flex items-center justify-between px-5 pb-2 pt-4">
         <div>
           <p className="inbox-eyebrow mb-1.5 text-[9px] font-bold tracking-[.24em]">PRIVATE MESSAGING</p>
-          <h1 className="text-[31px] font-bold leading-none tracking-[-.055em] text-white">My <span className="bg-gradient-to-r from-[#ffe0a0] via-[#d6a85d] to-[#a87532] bg-clip-text text-transparent">Social</span></h1>
+          <h1 className="bg-gradient-to-r from-[#fff1cf] via-[#e3bd78] to-[#a87532] bg-clip-text text-[31px] font-bold leading-none tracking-[-.055em] text-transparent">Messages</h1>
           <p className="mt-2 text-[11px] text-zinc-500">Your conversations, beautifully connected</p>
         </div>
         <div className="flex items-center gap-2">

@@ -1656,7 +1656,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(132deg,rgba(255,255,255,.055),transparent_22%,transparent_68%,rgba(201,165,109,.055))]" />
                         <div className="relative flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.025] px-3.5 py-3">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#d4b98c]/55 bg-[radial-gradient(circle_at_30%_20%,rgba(212,185,140,.24),rgba(212,185,140,.04)_65%)] text-[#e0c18f] shadow-[0_0_16px_rgba(212,185,140,.12)]">
-                            {msg.sharedPost.mediaType === "video" ? <Film className="h-[18px] w-[18px]" /> : <ImageIcon className="h-[18px] w-[18px]" />}
+                            {msg.sharedPost.mediaType === "video" ? <Clapperboard className="h-[18px] w-[18px]" /> : <ImagePlus className="h-[18px] w-[18px]" />}
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="text-[9px] font-bold tracking-[.2em] text-[#d9b77f]">SHARED {msg.sharedPost.mediaType === "video" ? "REEL" : "POST"}</p>
@@ -1675,7 +1675,7 @@ const ChatDetail: React.FC<ChatDetailProps> = ({ conversation, currentUserId, on
                         {msg.sharedPost.caption && <div className="relative px-4 py-3.5"><p className="line-clamp-3 break-words text-[12px] leading-[1.65] text-white/80">{msg.sharedPost.caption}</p></div>}
                         <div className="relative flex items-center justify-between border-t border-white/[0.08] bg-white/[0.025] px-4 py-2.5">
                           <span className="text-[9px] font-medium tracking-[.13em] text-white/35">SHARED IN CHAT</span>
-                          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-[#d9b77f]">Open in My Social <ArrowUpRight className="h-3 w-3" /></span>
+                          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-[#d9b77f]">Open in My Social <span aria-hidden="true">↗</span></span>
                         </div>
                       </article>
                     ) : <div className="rounded-xl border border-[#d4b98c]/20 bg-[#11110f] px-3 py-3 text-xs text-white/65">This post is unavailable or you don't have permission to view it.</div>

@@ -3586,10 +3586,29 @@ const parseMediaBody = (body: string): { type: "image" | "audio"; path: string }
   } catch { return null; }
 };
 
+const isPostUuid = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
 const parsePostBody = (body: string): string | null => {
   try {
     const ref = JSON.parse(body.slice(7)) as { postId?: string };
-    return ref.postId ? String(ref.postId) : null;
+    // The posts.id column is UUID. Ignore legacy demo/timestamp IDs before
+    // they can poison a PostgREST in.(...) query with error 22P02.
+    return isPostUuid(ref.postId) ? ref.postId : null;
+  } catch { return null; }
+};
+
+const parseSharedPostSnapshot = (body: string): SharedPostPreview | null => {
+  try {
+    const ref = JSON.parse(body.slice(7)) as Partial<SharedPostPreview>;
+    if (!ref.postId || !ref.mediaUrl || !/^https?:\/\//i.test(ref.mediaUrl)) return null;
+    return {
+      postId: String(ref.postId),
+      creator: String(ref.creator || "Member").replace(/^@/, ""),
+      mediaUrl: ref.mediaUrl,
+      mediaType: ref.mediaType === "video" ? "video" : "image",
+      caption: String(ref.caption || ""),
+    };
   } catch { return null; }
 };
 
@@ -3598,10 +3617,14 @@ const toUiMessage = (row: DmMessageRow, sharedPostById: Map<string, SharedPostPr
   const timestamp = new Date(row.created_at);
   if (body.startsWith("MSPOST:")) {
     const postId = parsePostBody(body);
-    if (postId) {
-      const sharedPost = sharedPostById.get(postId) || null;
+    const snapshot = parseSharedPostSnapshot(body);
+    if (postId || snapshot) {
+      // Prefer the live post record; use the message snapshot when the post is
+      // hidden by RLS, deleted later, or temporarily unavailable.
+      const sharedPost = (postId ? sharedPostById.get(postId) : undefined) || snapshot || null;
       return { id: row.id, text: sharedPost?.mediaType === "video" ? "Shared a reel" : "Shared a post", senderId: row.sender_id, timestamp, isSharedPost: true, sharedPost };
     }
+    return { id: row.id, text: "Shared content is unavailable", senderId: row.sender_id, timestamp, isSharedPost: true, sharedPost: null };
   }
   if (body.startsWith("MSMEDIA:")) {
     const media = parseMediaBody(body);
@@ -4505,7 +4528,16 @@ const App: React.FC = () => {
       }
       conversationId = created.id;
     }
-    const body = "MSPOST:" + JSON.stringify({ postId: String(post.id) });
+    const mediaUrl = post.videoUrl || post.image;
+    if (!mediaUrl || !/^https?:\/\//i.test(mediaUrl)) { alert("This post has no shareable media."); return; }
+    const shareSnapshot = {
+      postId: String(post.id),
+      creator: String(post.user || "Member").replace(/^@/, ""),
+      mediaUrl,
+      mediaType: post.isReel || post.videoUrl ? "video" : "image",
+      caption: post.caption || "",
+    };
+    const body = "MSPOST:" + JSON.stringify(shareSnapshot);
     const { error } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: senderId, body });
     if (error) { console.error("Post share failed", error); alert(error.message || "Could not share this post."); return; }
     setSharePostDraft(null);

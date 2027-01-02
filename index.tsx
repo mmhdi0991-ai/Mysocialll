@@ -336,7 +336,7 @@ const FeedAutoPlayVideo: React.FC<{ videoKey?: string; videoUrl?: string; poster
 
   return (
     <div className="relative h-full w-full">
-      <StoredVideo videoRef={setVideoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted={muted} loop playsInline preload="auto" />
+      <StoredVideo videoRef={setVideoRef} videoKey={videoKey} videoUrl={videoUrl} poster={poster} className={className} muted={muted} loop playsInline preload="metadata" />
       <button
         type="button"
         onClick={toggleSound}
@@ -509,7 +509,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ stories, startIndex, onClose,
 
   useEffect(() => {
     if (paused) return;
-    const intervalTime = 50;
+    const intervalTime = 100;
     const step = 100 / (storyDuration / intervalTime);
     const timer = window.setInterval(() => {
       setProgress((previous) => Math.min(100, previous + step));
@@ -2127,7 +2127,7 @@ const ExploreReelPreview: React.FC<{ post: Post }> = ({ post }) => {
           loop
           playsInline
           autoPlay
-          preload="auto"
+          preload="metadata"
           className="absolute inset-0 w-full h-full object-cover"
         />
       )}
@@ -4109,14 +4109,15 @@ const App: React.FC = () => {
       .from("posts")
       .select("id,user_id,media_url,media_type,caption,location,created_at")
       .in("user_id", audienceIds)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(30);
     if (postError) { console.error("Could not load home feed", postError); return; }
     if (!postRows?.length) { setPosts([]); return; }
     const postIds = postRows.map(row => row.id);
     const actorIds = [...new Set(postRows.map(row => row.user_id))];
     const [{ data: likeRows, error: likeError }, { data: commentRows, error: commentError }, { data: profiles, error: profileError }] = await Promise.all([
       supabase.from("likes").select("post_id,user_id").in("post_id", postIds),
-      supabase.from("comments").select("id,post_id,user_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }),
+      supabase.from("comments").select("id,post_id,user_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: false }).limit(150),
       supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", actorIds),
     ]);
     if (likeError) console.error("Could not load feed likes", likeError);
@@ -4128,11 +4129,23 @@ const App: React.FC = () => {
       : { data: [], error: null };
     if (commentProfileError) console.error("Could not resolve comment authors", commentProfileError);
     const profileById = new Map([...(profiles || []), ...(commentProfiles || [])].map(profile => [profile.id, profile]));
+    const likesByPost = new Map<string, Array<{ post_id: string; user_id: string }>>();
+    (likeRows || []).forEach(like => {
+      const group = likesByPost.get(like.post_id) || [];
+      group.push(like);
+      likesByPost.set(like.post_id, group);
+    });
+    const commentsByPost = new Map<string, typeof commentRows>();
+    (commentRows || []).forEach(comment => {
+      const group = commentsByPost.get(comment.post_id) || [];
+      group.push(comment);
+      commentsByPost.set(comment.post_id, group);
+    });
     const mapped = postRows.map(row => {
       const profile = profileById.get(row.user_id);
       const isVideo = row.media_type === "video";
-      const postLikes = (likeRows || []).filter(like => like.post_id === row.id);
-      const postComments = (commentRows || []).filter(comment => comment.post_id === row.id).map(comment => {
+      const postLikes = likesByPost.get(row.id) || [];
+      const postComments = (commentsByPost.get(row.id) || []).slice().reverse().map(comment => {
         const author = profileById.get(comment.user_id);
         return { id: comment.id, user: author?.username || author?.display_name || "Member", text: comment.body, avatar: author?.avatar_url || "" };
       });
@@ -4164,8 +4177,8 @@ const App: React.FC = () => {
     };
     const channel = supabase.channel(`home-feed-${session.user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => scheduleRefresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, () => scheduleRefresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, () => scheduleRefresh())
+      // Likes and comments are updated optimistically in the UI. Avoid a full
+      // feed reload for every global interaction from unrelated users.
       .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => scheduleRefresh(true))
       .subscribe();
     return () => { if (refreshTimer) window.clearTimeout(refreshTimer); void supabase.removeChannel(channel); };

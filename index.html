@@ -67,6 +67,24 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
       }
+
+      /* Notifications: match the supplied black glass / diagonal gold reference. */
+      .app-shell .notifications-premium {
+        background-color: #030303 !important;
+        background-image:
+          radial-gradient(ellipse 34rem 15rem at 52% -4%, rgba(177, 132, 55, .12), transparent 68%),
+          radial-gradient(ellipse 22rem 10rem at 94% 28%, rgba(151, 112, 49, .055), transparent 72%),
+          linear-gradient(137deg, transparent 0 20.5%, rgba(255,255,255,.018) 20.7%, rgba(255,255,255,.006) 25%, transparent 25.3%),
+          linear-gradient(137deg, transparent 0 39%, rgba(190,151,83,.035) 39.2%, rgba(255,255,255,.012) 43%, transparent 43.3%),
+          linear-gradient(137deg, transparent 0 64%, rgba(255,255,255,.014) 64.2%, rgba(255,255,255,.004) 68%, transparent 68.3%),
+          linear-gradient(180deg, #050505 0%, #020202 48%, #030303 100%) !important;
+        background-attachment: scroll;
+      }
+      .app-shell .notifications-premium > header {
+        background: linear-gradient(135deg, rgba(8,8,8,.91), rgba(4,4,4,.96)) !important;
+        border-color: rgba(212,185,140,.10) !important;
+        box-shadow: 0 12px 35px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.025) !important;
+      }
     </style>
   </head>
   <body>

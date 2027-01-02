@@ -3999,7 +3999,7 @@ const App: React.FC = () => {
       supabase.from("story_likes").select("story_id").eq("user_id", currentUserId).in("story_id", storyRows.map((row) => row.id)),
       supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", userIds),
       ownStoryIds.length
-        ? supabase.from("story_views").select("story_id,viewer_id").in("story_id", ownStoryIds)
+        ? supabase.from("story_views").select("story_id,viewer_id,viewed_at").in("story_id", ownStoryIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
     const { data: likedRows, error: likedRowsError } = likedResult;
@@ -4010,7 +4010,7 @@ const App: React.FC = () => {
     if (profileError) { console.error("Could not load story profiles", profileError); return; }
     if (viewsError) console.error("Could not load story views", viewsError);
     const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
-    const viewerRows: Array<{ story_id: string; viewer_id: string }> = viewerRowsResult || [];
+    const viewerRows: Array<{ story_id: string; viewer_id: string; viewed_at?: string }> = viewerRowsResult || [];
     const viewerIds = [...new Set(viewerRows.map((view) => view.viewer_id))];
     let viewerProfiles: Array<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }> = [];
     let viewerFollowRows: Array<{ follower_id: string; following_id: string }> = [];
@@ -4044,15 +4044,14 @@ const App: React.FC = () => {
         viewers: viewerRows.filter((view) => view.story_id === row.id)
           .map((view) => {
             const viewer = viewerById.get(view.viewer_id);
-            const isFollowing = outgoingViewerIds.has(view.viewe
-r_id);
+            const isFollowing = outgoingViewerIds.has(view.viewer_id);
             const followsYou = incomingViewerIds.has(view.viewer_id);
             return {
               id: view.viewer_id,
               username: viewer?.username || viewer?.display_name || "member",
               displayName: viewer?.display_name || viewer?.username || "Member",
               avatar: viewer?.avatar_url || undefined,
-              seenAt: (view as { created_at?: string }).created_at,
+              seenAt: view.viewed_at,
               relationship: isFollowing && followsYou ? "mutual" : isFollowing ? "following" : "follow",
             } as StoryViewerEntry;
           }),
